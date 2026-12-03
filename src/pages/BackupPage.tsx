@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { langPendingReload } from '../i18n/lang';
 import { useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Download, FileUp } from 'lucide-react';
@@ -63,6 +64,7 @@ export default function BackupPage() {
       await restoreBackup(file);
       setRestore({ kind: 'none' });
       setRestored(true);
+      if (langPendingReload()) location.reload();
     } catch (e) {
       setRestore({ kind: 'none' });
       setRestoreError(`Nie udało się przywrócić kopii. Twoje dane zostały bez zmian. (${(e as Error).message})`);

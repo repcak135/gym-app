@@ -32,6 +32,8 @@ export default defineConfig({
   ],
   use: {
     baseURL: 'http://localhost:5173',
+    // Existing specs check the Polish UI; a new install follows the phone language.
+    locale: 'pl-PL',
   },
   webServer: [
     {

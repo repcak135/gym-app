@@ -3,6 +3,7 @@ import { canonicalExerciseId, remapMergedExercises } from './exercises';
 import { DEFAULT_SETTINGS, getSettings, migrateSound, updateSettings } from './settings';
 import { APP_VERSION } from '../version';
 import { getTheme, isThemeId, setTheme, type ThemeId } from '../theme/themes';
+import { chosenLang, isLang, storeLang, type Lang } from '../i18n/lang';
 import type {
   AppSettings, BodyEntry, Exercise, ExerciseAlias, ExerciseNote, Measure, Plan, Workout, WorkoutSet,
 } from './types';
@@ -48,6 +49,8 @@ export interface BackupFile {
   exportedAt: number;
   /** Colour theme (kept in localStorage, not in Dexie). Missing in files from before 0.9.7. */
   theme?: ThemeId;
+  /** App language (kept in localStorage). Missing in files from before 0.9.25. */
+  lang?: Lang;
   data: BackupData;
 }
 
@@ -74,6 +77,7 @@ export async function createBackup(now = Date.now()): Promise<BackupFile> {
       appVersion: APP_VERSION,
       exportedAt: now,
       theme: getTheme(),
+      lang: chosenLang(),
       data: {
         plans: await db.plans.toArray(),
         workouts: await db.workouts.toArray(),
@@ -175,6 +179,7 @@ export function parseBackup(text: string): BackupFile {
     appVersion: typeof raw.appVersion === 'string' ? raw.appVersion : '?',
     exportedAt: raw.exportedAt as number,
     ...(isThemeId(raw.theme) && { theme: raw.theme }),
+    ...(isLang(raw.lang) && { lang: raw.lang }),
     data: data as unknown as BackupData,
   };
 }
@@ -272,6 +277,8 @@ export async function restoreBackup(f: BackupFile): Promise<void> {
   });
   // Only after the data is safely in: a failed restore must not change the look either.
   if (f.theme) setTheme(f.theme);
+  // Applied on the next start (the restore screens reload when it changed: langPendingReload).
+  if (f.lang) storeLang(f.lang);
 }
 
 // ---------- reminder ----------

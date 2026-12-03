@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { langPendingReload } from '../i18n/lang';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, CloudDownload, CloudUpload } from 'lucide-react';
@@ -175,6 +176,7 @@ function RestoreFromCloud({
       await restoreFromCloud(preview.file);
       setPreview(null);
       setInfo('Dane przywrócone z kopii w chmurze.');
+      if (langPendingReload()) location.reload();
     } catch (e) {
       setError(cloudErrorText(e));
     }

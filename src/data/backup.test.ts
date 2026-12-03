@@ -160,6 +160,23 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify({ ...file, theme: 'neon' })).theme).toBeUndefined();
   });
 
+  it('carries the language; old files and bad values leave it alone', async () => {
+    await seedEverything();
+    localStorage.setItem('gym.lang', 'en');
+    const file = await createBackup(1);
+    expect(file.lang).toBe('en');
+    localStorage.setItem('gym.lang', 'pl');
+    await restoreBackup(parseBackup(JSON.stringify(file)));
+    expect(localStorage.getItem('gym.lang')).toBe('en');
+
+    localStorage.setItem('gym.lang', 'pl');
+    const { lang: _l, ...old } = file;
+    void _l;
+    await restoreBackup(parseBackup(JSON.stringify(old)));
+    expect(localStorage.getItem('gym.lang')).toBe('pl');
+    expect(parseBackup(JSON.stringify({ ...file, lang: 'de' })).lang).toBeUndefined();
+  });
+
   it('summary counts', async () => {
     await seedEverything();
     const sum = summarizeBackup(await createBackup(5));

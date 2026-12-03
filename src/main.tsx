@@ -11,22 +11,32 @@ import { applyTheme } from './theme/themes'
 import { getSettings } from './data/settings'
 import { presetHasSound, setBreakSilent, setSoundWanted } from './audio/beep'
 import { installErrorReporting, setErrorReports } from './errors/reporter'
+import { initLang } from './i18n/lang'
 
 installErrorReporting()
 applyTheme()
-
-void requestPersistentStorage()
-void seedExercises()
 listenForInstallPrompt()
-// Before the first tap: with sound off the app must never start audio (iPhone would pause music).
-void getSettings().then((s) => {
-  setSoundWanted(presetHasSound(s.restSoundPreset))
-  setBreakSilent(!!s.restSoundBreaksSilent)
-  setErrorReports(s.errorReports !== false)
-}).catch(() => {})
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+function start() {
+  void requestPersistentStorage()
+  void seedExercises()
+  // Before the first tap: with sound off the app must never start audio (iPhone would pause music).
+  void getSettings().then((s) => {
+    setSoundWanted(presetHasSound(s.restSoundPreset))
+    setBreakSilent(!!s.restSoundBreaksSilent)
+    setErrorReports(s.errorReports !== false)
+  }).catch(() => {})
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}
+
+// First start of 0.9.25+: existing users stay Polish, a new install follows the phone (spec
+// 2026-12-03). Decided before anything opens the database, or a new install would look existing.
+void initLang().catch(() => false).then((reload) => {
+  if (reload) location.reload()
+  else start()
+})
