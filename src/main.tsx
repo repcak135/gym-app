@@ -11,7 +11,7 @@ import { applyTheme } from './theme/themes'
 import { getSettings } from './data/settings'
 import { presetHasSound, setBreakSilent, setSoundWanted } from './audio/beep'
 import { installErrorReporting, setErrorReports } from './errors/reporter'
-import { initLang } from './i18n/lang'
+import { initLang, storedLang } from './i18n/lang'
 
 installErrorReporting()
 applyTheme()
@@ -36,7 +36,9 @@ function start() {
 
 // First start of 0.9.25+: existing users stay Polish, a new install follows the phone (spec
 // 2026-12-03). Decided before anything opens the database, or a new install would look existing.
-void initLang().catch(() => false).then((reload) => {
+// A chosen language (every start after the first) renders at once, with no wait.
+if (storedLang()) start()
+else void initLang().catch(() => false).then((reload) => {
   if (reload) location.reload()
   else start()
 })

@@ -3,6 +3,7 @@ import { pluralPl as p } from '../plural';
 
 const pl = {
   backup: {
+    filePrefix: 'gym-kopia',
     reminderAria: 'Przypomnienie o kopii',
     reminderTitle: 'Zrób kopię zapasową',
     lastBackup: (when: string) => `Ostatnia kopia: ${when}.`,

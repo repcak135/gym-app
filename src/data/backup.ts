@@ -104,7 +104,7 @@ export async function createBackup(now = Date.now()): Promise<BackupFile> {
 
 export function backupFileName(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `gym-kopia-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+  return `${S.data.backup.filePrefix}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
 }
 
 // ---------- validation ----------

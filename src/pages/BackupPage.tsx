@@ -112,7 +112,7 @@ export default function BackupPage() {
       <section className="settings-group" aria-labelledby="bk-restore">
         <h2 id="bk-restore" className="settings-group__title">{S.data.backupPage.restoreTitle}</h2>
         <p className="settings-group__hint">
-          {S.data.backupPage.restoreHintPre}<b>gym-kopia-…json</b>{S.data.backupPage.restoreHintPost}
+          {S.data.backupPage.restoreHintPre}<b>{S.data.backup.filePrefix}-…json</b>{S.data.backupPage.restoreHintPost}
         </p>
         <label className="plan-btn plan-btn--block imp-file bk-btn">
           <FileUp size={20} aria-hidden="true" />

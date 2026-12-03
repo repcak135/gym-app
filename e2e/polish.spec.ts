@@ -136,6 +136,8 @@ test('ograniczony ruch: ekrany i listy bez animacji', async ({ page }) => {
 
 test('bez ograniczenia ruchu ekran ma krótką animację wejścia', async ({ page }) => {
   await page.goto('/#/plany');
+  // The very first start renders after the language is decided (a few ms later).
+  await page.locator('.screen').first().waitFor({ state: 'attached' });
   const d = await page.evaluate(() => getComputedStyle(document.querySelector('.screen')!).animationDuration);
   expect(parseFloat(d)).toBeGreaterThan(0.1);
   expect(parseFloat(d)).toBeLessThanOrEqual(0.25);

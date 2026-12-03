@@ -4,6 +4,7 @@ import { pluralEn as p } from '../plural';
 
 const en: typeof pl = {
   backup: {
+    filePrefix: 'gym-backup',
     reminderAria: 'Backup reminder',
     reminderTitle: 'Make a backup',
     lastBackup: (when) => `Last backup: ${when}.`,

@@ -19,6 +19,15 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.25',
+    date: '2026-12-03',
+    items: [
+      'Nowe: angielska wersja aplikacji. Przełącznik „Język / Language” jest na samej górze Ustawień — cała aplikacja zmienia się od razu, razem z nazwami ćwiczeń, opisami i poradami.',
+      'Po polsku wszystko wygląda tak samo jak wcześniej. Nowa instalacja na telefonie po angielsku startuje po angielsku, a dotychczasowi użytkownicy zostają przy polskim.',
+      'Wybrany język zapisuje się w kopii zapasowej i wraca po jej przywróceniu.',
+    ],
+  },
+  {
     version: '0.9.24',
     date: '2026-11-28',
     items: [

@@ -186,6 +186,7 @@ const pl = {
     no: 'Nie',
   },
   start: {
+    title: 'Start',
     settings: 'Ustawienia',
     liveLabel: 'Trwa trening',
     liveTimer: (clock: string) => `Trwa trening · ${clock}`,

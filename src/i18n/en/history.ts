@@ -187,6 +187,7 @@ const en: typeof pl = {
     no: 'No',
   },
   start: {
+    title: 'Home',
     settings: 'Settings',
     liveLabel: 'Workout in progress',
     liveTimer: (clock) => `Workout in progress · ${clock}`,

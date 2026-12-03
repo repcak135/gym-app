@@ -1,4 +1,9 @@
 {
+  "0.9.25": [
+    "New: the app in English. The “Język / Language” switch is at the very top of Settings — the whole app changes at once, including exercise names, instructions and tips.",
+    "In Polish everything looks just as before. A new install on a phone set to English starts in English; existing users stay in Polish.",
+    "Your chosen language is saved in the backup and comes back when you restore it."
+  ],
   "0.9.24": [
     "Exercise database clean-up: 165 duplicate exercises merged into one (e.g. two “Farmer's walk” entries, “Dumbbell lateral raise” and “…standing”, “side view” and “form check” duplicates). Easier to find the right one.",
     "History, plans, PRs, notes and settings from merged exercises carried over to the remaining one — nothing is lost. Old names still work in search and import, and older backups restore cleanly too.",

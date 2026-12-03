@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
-import { S } from '../i18n';
+import { S, getLang } from '../i18n';
 import { setUserNames } from '../data/exercises';
 import { SLANG } from '../data/slang';
 import type { Exercise } from '../data/types';
@@ -13,7 +13,8 @@ import type { Exercise } from '../data/types';
 export default function OtherNames({ exercise }: { exercise: Exercise }) {
   const [text, setText] = useState('');
   const own = exercise.userNames ?? [];
-  const slang = SLANG[exercise.id] ?? [];
+  // Built-in slang is Polish gym talk: shown only in Polish (it still works in search).
+  const slang = getLang() === 'pl' ? (SLANG[exercise.id] ?? []) : [];
 
   const add = () => {
     const name = text.trim();

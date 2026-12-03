@@ -178,7 +178,7 @@ const en: typeof pl = {
       'How often: 3 times a week, with a rest day in between (e.g. Mon–Wed–Fri). You alternate workouts A and B: A-B-A one week, B-A-B the next. The app tells you which day is next.',
       'How it works: every workout trains the whole body. First three main exercises of 5 sets of 5 reps, then a few smaller exercises of 3 sets.' +
         extra,
-      'How to start: keep the first workouts light — even with just the bar — and focus on technique. Before a main exercise, use the “Build warm-up” button and the app will suggest lighter sets.',
+      'How to start: keep the first workouts light — even with just the bar — and focus on technique. Before a main exercise, use the “Pick a warm-up” button and the app will suggest lighter sets.',
       'How to progress: in the main exercises, once you complete all 5×5, the app suggests a bit more weight next time. In the smaller exercises you add reps first (up to 10), then weight. If nothing goes up for 3 workouts, you will see a suggestion to drop about 10% and build back up.',
       'You can change everything: once added, it is a normal plan — swap exercises, sets and rest times.',
     ],
