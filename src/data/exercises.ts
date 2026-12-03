@@ -1,4 +1,5 @@
 import { db } from './db';
+import { S } from '../i18n';
 import { getSettings, updateSettings } from './settings';
 import type { Exercise } from './types';
 import tips from './tips-pl.json';
@@ -383,9 +384,9 @@ export function customDelts(input: CustomExerciseInput): Delts | undefined {
 export async function createCustomExercise(
   input: CustomExerciseInput,
 ): Promise<Exercise> {
-  if (input.name.trim() === '') throw new Error('Podaj nazwę');
+  if (input.name.trim() === '') throw new Error(S.exercises.form.nameRequired);
   if (input.primaryMuscles.length === 0)
-    throw new Error('Wybierz co najmniej jeden mięsień');
+    throw new Error(S.exercises.form.musclesRequired);
 
   const exercise: Exercise = {
     id: `custom-${crypto.randomUUID()}`,
@@ -410,10 +411,10 @@ export async function updateCustomExercise(
   input: CustomExerciseInput,
 ): Promise<void> {
   const existing = await db.exercises.get(id);
-  if (!existing?.custom) throw new Error('Ćwiczenie nie jest własne');
-  if (input.name.trim() === '') throw new Error('Podaj nazwę');
+  if (!existing?.custom) throw new Error(S.exercises.form.notCustom);
+  if (input.name.trim() === '') throw new Error(S.exercises.form.nameRequired);
   if (input.primaryMuscles.length === 0)
-    throw new Error('Wybierz co najmniej jeden mięsień');
+    throw new Error(S.exercises.form.musclesRequired);
 
   const updated: Exercise = {
     ...existing,
@@ -439,7 +440,7 @@ export async function deleteCustomExercise(
   if (setCount > 0) {
     return {
       ok: false,
-      reason: 'Ćwiczenie jest używane w planie lub historii treningów.',
+      reason: S.exercises.form.inUse,
     };
   }
 
@@ -451,7 +452,7 @@ export async function deleteCustomExercise(
         if (item.exerciseId === id) {
           return {
             ok: false,
-            reason: 'Ćwiczenie jest używane w planie lub historii treningów.',
+            reason: S.exercises.form.inUse,
           };
         }
       }
@@ -489,9 +490,31 @@ export function loadPolishInstructions(): Promise<InstructionsPl> {
   return instructionsPl;
 }
 
-/** Polish steps when a complete translation exists, otherwise the English ones; blank steps dropped. */
-export function pickInstructions(exercise: Pick<Exercise, 'id' | 'instructions'>, pl: InstructionsPl | null): string[] {
-  const translated = pl?.[exercise.id];
-  const steps = translated && translated.length === exercise.instructions.length ? translated : exercise.instructions;
+export interface EnglishContent {
+  /** English steps for exercises whose catalogue steps are Polish (openGym, our extras). */
+  instructions: Record<string, string[]>;
+  tips: Record<string, string[]>;
+}
+
+let englishContent: Promise<EnglishContent> | null = null;
+
+/** English instructions and tips (own lazy chunk, loaded only in the English version). */
+export function loadEnglishContent(): Promise<EnglishContent> {
+  englishContent ??= import('./content-en.json').then((m) => m.default as EnglishContent);
+  return englishContent;
+}
+
+/**
+ * Polish: the translated steps when a complete translation exists, otherwise the originals.
+ * English (`exact` false): the English steps whenever we have them (their count may differ).
+ * Blank steps dropped.
+ */
+export function pickInstructions(
+  exercise: Pick<Exercise, 'id' | 'instructions'>,
+  translations: InstructionsPl | null,
+  exact = true,
+): string[] {
+  const translated = translations?.[exercise.id];
+  const steps = translated && (!exact || translated.length === exercise.instructions.length) ? translated : exercise.instructions;
   return steps.filter((step) => step.trim() !== '');
 }

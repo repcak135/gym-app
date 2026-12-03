@@ -1,4 +1,5 @@
 import { db } from './db';
+import { S } from '../i18n';
 import { getSettings } from './settings';
 import type { Plan, PlanItem } from './types';
 
@@ -23,7 +24,7 @@ export interface PlanTemplate {
   days: TemplateDay[];
 }
 
-export const TEMPLATE_CREDIT = 'Inspirowane książką „Fundamenty Treningu Siłowego” (Michał Sakowski)';
+export const TEMPLATE_CREDIT = S.plans.tpl.credit;
 
 const main = (exerciseId: string, fallback?: string[]): TemplateItem => ({
   exerciseId,
@@ -41,28 +42,22 @@ const acc = (exerciseId: string, sets = 3, repsMin = 8, repsMax = 10, fallback?:
 });
 const plank = (sets: number): TemplateItem => ({ exerciseId: 'Plank', sets, repsMin: 8, repsMax: 12, targetSec: 30 });
 
-const FBW_TAGLINE = '3 treningi w tygodniu, całe ciało, na zmianę A i B';
+const T = S.plans.tpl;
 
-const fbwDescription = (extra: string): string[] => [
-  'Dla kogo: dla osób, które dopiero zaczynają na siłowni albo wracają po dłuższej przerwie.',
-  'Jak często: 3 razy w tygodniu, z dniem odpoczynku pomiędzy (np. pon–śr–pt). Treningi A i B robisz na zmianę: w jednym tygodniu A-B-A, w kolejnym B-A-B. Aplikacja sama podpowie, który dzień jest następny.',
-  'Na czym polega: każdy trening ćwiczy całe ciało. Najpierw trzy główne ćwiczenia po 5 serii po 5 powtórzeń, potem kilka mniejszych ćwiczeń po 3 serie.' +
-    extra,
-  'Jak zacząć: pierwsze treningi zrób lekko — nawet z samym gryfem — i skup się na technice. Przed głównym ćwiczeniem użyj przycisku „Dobierz rozgrzewkę”, a aplikacja zaproponuje lżejsze serie.',
-  'Jak robić postępy: w głównych ćwiczeniach, gdy zrobisz wszystkie 5×5, następnym razem aplikacja zaproponuje trochę większy ciężar. W mniejszych ćwiczeniach najpierw dokładasz powtórzenia (do 10), potem ciężar. Gdy przez 3 treningi nic nie rośnie, zobaczysz propozycję, żeby zejść o ok. 10% i zbudować się od nowa.',
-  'Wszystko możesz zmienić: po dodaniu to zwykły plan — zamienisz ćwiczenia, serie i przerwy.',
-];
+const FBW_TAGLINE = T.fbwTagline;
+
+const fbwDescription = T.fbwDescription;
 
 export const PLAN_TEMPLATES: PlanTemplate[] = [
   {
     id: 'fbw-women',
-    name: 'FBW dla początkujących — kobiety',
+    name: T.womenName,
     tagline: FBW_TAGLINE,
-    description: fbwDescription(' Dodatki mocniej angażują pośladki i nogi.'),
+    description: fbwDescription(T.womenExtra),
     days: [
       {
         name: 'A',
-        note: 'Przysiad, wyciskanie, wiosłowanie + dodatki',
+        note: T.noteA,
         items: [
           main('Barbell_Squat'),
           main('Barbell_Bench_Press_-_Medium_Grip'),
@@ -75,7 +70,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
       },
       {
         name: 'B',
-        note: 'Martwy ciąg, wyciskanie nad głowę, podciąganie + dodatki',
+        note: T.noteB,
         items: [
           main('Barbell_Deadlift'),
           main('Standing_Military_Press'),
@@ -90,13 +85,13 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
   },
   {
     id: 'fbw-men',
-    name: 'FBW dla początkujących — mężczyźni',
+    name: T.menName,
     tagline: FBW_TAGLINE,
-    description: fbwDescription(' Dodatki to m.in. ramiona i brzuch.'),
+    description: fbwDescription(T.menExtra),
     days: [
       {
         name: 'A',
-        note: 'Przysiad, wyciskanie, wiosłowanie + dodatki',
+        note: T.noteA,
         items: [
           main('Barbell_Squat'),
           main('Barbell_Bench_Press_-_Medium_Grip'),
@@ -110,7 +105,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
       },
       {
         name: 'B',
-        note: 'Martwy ciąg, wyciskanie nad głowę, podciąganie + dodatki',
+        note: T.noteB,
         items: [
           main('Barbell_Deadlift'),
           main('Standing_Military_Press'),
@@ -125,20 +120,13 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
   },
   {
     id: 'intermediate-4',
-    name: 'Plan 4-dniowy dla średnio zaawansowanych',
-    tagline: '4 treningi w tygodniu: dzień siły, nogi, góra i lżejszy dzień całego ciała',
-    description: [
-      'Dla kogo: dla osób, które trenują już jakiś czas i ciężar przestał rosnąć z treningu na trening.',
-      'Jak często: 4 razy w tygodniu, np. poniedziałek, środa, czwartek i sobota.',
-      'Na czym polega: każdy dzień ma inne zadanie. Dzień 1 to siła — ciężko, mało powtórzeń (3–5). Dni 2 i 3 to budowa mięśni — średni ciężar, 8–10 powtórzeń; dzień 2 to nogi, dzień 3 górna część ciała. Dzień 4 jest lżejszy — więcej powtórzeń (12–15), żeby ciało odpoczęło, a mimo to pracowało.',
-      'Ćwiczenia dodatkowe: na końcu dni są mniejsze ćwiczenia po 2 serie. Wymień je na te, które Tobie są potrzebne — np. więcej barków albo pośladków.',
-      'Jak robić postępy: aplikacja przy każdej serii podpowie, czy dorzucić powtórzenie, czy ciężar. Ustaw w Ustawieniach, jak ciężko chcesz trenować, i oceniaj trudność serii — podpowiedź to uwzględni.',
-      'Wszystko możesz zmienić: po dodaniu to zwykły plan — zamienisz ćwiczenia, serie i przerwy.',
-    ],
+    name: T.i4Name,
+    tagline: T.i4Tagline,
+    description: T.i4Description,
     days: [
       {
-        name: '1 — Siła (całe ciało)',
-        note: 'Ciężko i krótko: 3–5 powtórzeń',
+        name: T.i4Day1,
+        note: T.i4Day1Note,
         items: [
           acc('Barbell_Squat', 4, 3, 5),
           acc('Barbell_Deadlift', 4, 3, 5),
@@ -149,8 +137,8 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
         ],
       },
       {
-        name: '2 — Nogi',
-        note: 'Średnio ciężko: 8–10 powtórzeń',
+        name: T.i4Day2,
+        note: T.i4Day2Note,
         items: [
           acc('Leg_Press', 4),
           acc('Romanian_Deadlift', 4),
@@ -162,8 +150,8 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
         ],
       },
       {
-        name: '3 — Góra',
-        note: 'Średnio ciężko: 8–10 powtórzeń',
+        name: T.i4Day3,
+        note: T.i4Day3Note,
         items: [
           acc('Barbell_Bench_Press_-_Medium_Grip', 4),
           acc('Wide-Grip_Lat_Pulldown', 4),
@@ -176,8 +164,8 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
         ],
       },
       {
-        name: '4 — Lżej (całe ciało)',
-        note: 'Lżejszy ciężar, więcej powtórzeń: 12–15',
+        name: T.i4Day4,
+        note: T.i4Day4Note,
         items: [
           acc('Leg_Press', 2, 12, 15),
           acc('Incline_Dumbbell_Press', 2, 12, 15),
@@ -202,7 +190,7 @@ function todayLocal(): string {
 /** Adds an editable copy of a template as a new plan; never changes the active plan. */
 export async function createPlanFromTemplate(templateId: string): Promise<Plan> {
   const tpl = PLAN_TEMPLATES.find((t) => t.id === templateId);
-  if (!tpl) throw new Error('Nie znaleziono szablonu');
+  if (!tpl) throw new Error(S.plans.templateNotFound);
   const settings = await getSettings();
 
   const wanted = new Set(tpl.days.flatMap((d) => d.items.flatMap((i) => [i.exerciseId, ...(i.fallback ?? [])])));

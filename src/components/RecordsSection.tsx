@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Trophy } from 'lucide-react';
 import { getExerciseRecords, getTimeDistanceRecords } from '../data/history';
@@ -11,26 +12,26 @@ export default function RecordsSection({ exerciseId }: { exerciseId: string }) {
   const rec = useLiveQuery(() => getExerciseRecords(exerciseId), [exerciseId]);
   const td = useLiveQuery(() => getTimeDistanceRecords(exerciseId), [exerciseId]);
   const extra = [
-    ...(td?.longestTime ? [{ label: 'Najdłużej', value: formatDuration(td.longestTime.sec), at: td.longestTime.at }] : []),
+    ...(td?.longestTime ? [{ label: S.history.recordsSection.longest, value: formatDuration(td.longestTime.sec), at: td.longestTime.at }] : []),
     ...(td?.longestDistance
-      ? [{ label: 'Najdalej', value: formatDistance(td.longestDistance.m, 'timeDistance'), at: td.longestDistance.at }]
+      ? [{ label: S.history.recordsSection.farthest, value: formatDistance(td.longestDistance.m, 'timeDistance'), at: td.longestDistance.at }]
       : []),
   ];
   if (!rec && extra.length === 0) return null;
   const tiles = [
-    ...(rec ? [{ label: 'Najcięższa seria', value: `${formatKg(rec.heaviest.weight)} kg × ${rec.heaviest.reps}`, at: rec.heaviest.at }] : []),
+    ...(rec ? [{ label: S.history.recordsSection.heaviestSet, value: `${formatKg(rec.heaviest.weight)} kg × ${rec.heaviest.reps}`, at: rec.heaviest.at }] : []),
     ...(rec
       ? [
-          { label: 'Szac. maks. (1RM)', value: `${formatKg(rec.e1rm.value)} kg`, at: rec.e1rm.at },
-          { label: 'Największa objętość', value: `${formatKg(rec.volume.value)} kg`, at: rec.volume.at },
+          { label: S.history.recordsSection.estMax, value: `${formatKg(rec.e1rm.value)} kg`, at: rec.e1rm.at },
+          { label: S.history.recordsSection.biggestVolume, value: `${formatKg(rec.volume.value)} kg`, at: rec.volume.at },
         ]
       : []),
     ...extra,
   ];
   return (
-    <section className="detail-section records" aria-label="Rekordy">
+    <section className="detail-section records" aria-label={S.history.recordsSection.title}>
       <p className="detail-section-title">
-        <Trophy size={14} aria-hidden="true" /> Rekordy
+        <Trophy size={14} aria-hidden="true" /> {S.history.recordsSection.title}
       </p>
       <div className="records__tiles">
         {tiles.map((t) => (
@@ -42,9 +43,9 @@ export default function RecordsSection({ exerciseId }: { exerciseId: string }) {
         ))}
       </div>
       {rec && (
-      <table className="records__table" aria-label="Najwięcej powtórzeń przy ciężarze">
+      <table className="records__table" aria-label={S.history.recordsSection.tableLabel}>
         <thead>
-          <tr><th scope="col">Ciężar</th><th scope="col">Najwięcej powt.</th><th scope="col">Kiedy</th></tr>
+          <tr><th scope="col">{S.history.recordsSection.weight}</th><th scope="col">{S.history.recordsSection.mostReps}</th><th scope="col">{S.history.recordsSection.when}</th></tr>
         </thead>
         <tbody>
           {rec?.repsAtWeight.map((r) => (

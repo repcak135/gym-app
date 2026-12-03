@@ -1,3 +1,4 @@
+import { S, getLang } from '../i18n';
 import { exerciseMuscleLabels, equipmentLabel } from '../data/exerciseLabels';
 import type { Exercise } from '../data/types';
 import { matchedAlias } from '../data/exercises';
@@ -16,10 +17,10 @@ export default function ExerciseRowContent({ exercise: ex, size = 56, query }: {
       <span className="exercise-row__info">
         <span className="exercise-row__name">
           {ex.name}
-          {ex.custom && <span className="badge-custom">Własne</span>}
+          {ex.custom && <span className="badge-custom">{S.exercises.custom}</span>}
         </span>
         {alias && <span className="exercise-row__alias">„{alias}”</span>}
-        {ex.nameEn && <span className="exercise-row__pl">{ex.nameEn}</span>}
+        {getLang() === 'pl' && ex.nameEn && <span className="exercise-row__pl">{ex.nameEn}</span>}
         <span className="exercise-row__meta">{meta}</span>
       </span>
     </>

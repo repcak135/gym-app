@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { S } from '../i18n';
 
 /** QR code drawn as one SVG path. The library (MIT) is loaded only when a code is shown. */
 export default function QrCode({ text, label }: { text: string; label: string }) {
@@ -26,7 +27,7 @@ export default function QrCode({ text, label }: { text: string; label: string })
     };
   }, [text]);
 
-  if (failed) return <p className="plan-muted">Nie udało się narysować kodu QR — wyślij link.</p>;
+  if (failed) return <p className="plan-muted">{S.plans.qr.failed}</p>;
   if (!qr) return <div className="qr qr--loading" aria-hidden="true" />;
   return (
     <svg

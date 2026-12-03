@@ -6,10 +6,12 @@ import {
   imageUrl,
   loadPolishInstructions,
   pickInstructions,
+  loadEnglishContent,
   type InstructionsPl,
 } from '../data/exercises';
 import { exerciseMuscleLabels, equipmentLabel, LEVEL_PL } from '../data/exerciseLabels';
 import type { Exercise } from '../data/types';
+import { S, getLang } from '../i18n';
 import EquipmentIcon from './EquipmentIcon';
 import '../pages/ExerciseDetailPage.css';
 
@@ -17,7 +19,7 @@ import '../pages/ExerciseDetailPage.css';
 // and the in-workout info sheet ("Opis"), so both always show the same thing.
 
 const FRAME_MS = 1600;
-const FRAME_LABELS = ['Zdjęcie 1', 'Zdjęcie 2'];
+const FRAME_LABELS = S.exercises.howTo.photoFrames;
 
 // Both photos (two positions of the movement; upstream order is not always start→end) stacked in one 3:2 frame; they alternate
 // like an animation until the user picks one. Both load up front, so both get
@@ -57,7 +59,7 @@ export function PhotoStrip({ images }: { images: string[] }) {
               className="detail-photo"
               data-active={i === current}
               src={imageUrl(img)}
-              alt={i === current ? (FRAME_LABELS[i] ?? `Zdjęcie ${i + 1}`) : ''}
+              alt={i === current ? (FRAME_LABELS[i] ?? S.exercises.howTo.photoN(i + 1)) : ''}
               crossOrigin="anonymous"
               decoding="async"
               onLoad={() => mark(setLoaded, i)}
@@ -67,7 +69,7 @@ export function PhotoStrip({ images }: { images: string[] }) {
         )}
       </div>
       {frames.length > 1 && (
-        <div className="detail-photo-switch" role="group" aria-label="Zdjęcia ćwiczenia">
+        <div className="detail-photo-switch" role="group" aria-label={S.exercises.howTo.photosGroup}>
           {frames.map((_, i) => (
             <button
               key={i}
@@ -85,7 +87,7 @@ export function PhotoStrip({ images }: { images: string[] }) {
             data-active={playing}
             onClick={() => setPlaying((p) => !p)}
           >
-            {playing ? 'Pauza' : 'Animuj'}
+            {playing ? S.exercises.howTo.pause : S.exercises.howTo.animate}
           </button>
         </div>
       )}
@@ -97,7 +99,7 @@ export function NoPhoto({ equipment }: { equipment: string | null }) {
   return (
     <div className="detail-nophoto">
       <EquipmentIcon equipment={equipment} size={44} />
-      <span>Brak zdjęcia — opis ruchu niżej</span>
+      <span>{S.exercises.howTo.noPhoto}</span>
     </div>
   );
 }
@@ -126,11 +128,19 @@ export function ExerciseChips({ exercise }: { exercise: Exercise }) {
 }
 
 export function ExerciseTips({ exerciseId }: { exerciseId: string }) {
-  const tips = getTips(exerciseId);
+  const en = getLang() === 'en';
+  const [enTips, setEnTips] = useState<Record<string, string[]> | null>(null);
+  useEffect(() => {
+    if (!en) return;
+    let cancelled = false;
+    void loadEnglishContent().then((c) => { if (!cancelled) setEnTips(c.tips); });
+    return () => { cancelled = true; };
+  }, [en]);
+  const tips = en ? (enTips?.[exerciseId] ?? []) : getTips(exerciseId);
   if (tips.length === 0) return null;
   return (
-    <section className="detail-section" aria-label="Rady">
-      <p className="detail-section-title">Rady</p>
+    <section className="detail-section" aria-label={S.exercises.howTo.tips}>
+      <p className="detail-section-title">{S.exercises.howTo.tips}</p>
       <ul className="detail-tips">
         {tips.map((tip, i) => <li key={i}>{tip}</li>)}
       </ul>
@@ -142,14 +152,15 @@ export function ExerciseInstructions({ exercise }: { exercise: Exercise }) {
   const [pl, setPl] = useState<InstructionsPl | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void loadPolishInstructions().then((v) => { if (!cancelled) setPl(v); });
+    const load = getLang() === 'en' ? loadEnglishContent().then((c) => c.instructions) : loadPolishInstructions();
+    void load.then((v) => { if (!cancelled) setPl(v); });
     return () => { cancelled = true; };
   }, []);
-  const steps = pickInstructions(exercise, pl);
+  const steps = pickInstructions(exercise, pl, getLang() === 'pl');
   if (steps.length === 0) return null;
   return (
-    <section className="detail-section" aria-label="Instrukcja">
-      <p className="detail-section-title">Instrukcja</p>
+    <section className="detail-section" aria-label={S.exercises.howTo.instructions}>
+      <p className="detail-section-title">{S.exercises.howTo.instructions}</p>
       <ol className="detail-instructions">
         {steps.map((step, i) => <li key={i}>{step}</li>)}
       </ol>
@@ -161,7 +172,7 @@ export function ExerciseInstructions({ exercise }: { exercise: Exercise }) {
 export default function ExerciseHowTo({ exercise }: { exercise: Exercise }) {
   return (
     <>
-      {exercise.nameEn && <p className="detail-name-pl">{exercise.nameEn}</p>}
+      {getLang() === 'pl' && exercise.nameEn && <p className="detail-name-pl">{exercise.nameEn}</p>}
       <ExercisePhotos exercise={exercise} />
       <ExerciseChips exercise={exercise} />
       <ExerciseTips exerciseId={exercise.id} />

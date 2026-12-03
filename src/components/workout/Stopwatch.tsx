@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { formatDuration } from '../../data/measure';
 import { playAlarmNow, presetHasSound, unlockAudio, vibrateRestEnd } from '../../audio/beep';
 import type { RestSoundPreset } from '../../data/types';
+import { S } from '../../i18n';
 
 interface Props {
   /** Target in seconds; the end sound plays once when it is reached. */
@@ -52,17 +53,17 @@ export default function Stopwatch({ targetSec, preset, vibration, onStop }: Prop
   };
 
   return (
-    <div className="stopwatch" role="group" aria-label="Stoper">
-      <output className="stopwatch__time" aria-label="Czas stopera">{formatDuration(elapsedSec)}</output>
-      {targetSec !== undefined && targetSec > 0 && <span className="stopwatch__target">cel {formatDuration(targetSec)}</span>}
+    <div className="stopwatch" role="group" aria-label={S.workout.stopwatch.label}>
+      <output className="stopwatch__time" aria-label={S.workout.stopwatch.time}>{formatDuration(elapsedSec)}</output>
+      {targetSec !== undefined && targetSec > 0 && <span className="stopwatch__target">{S.workout.stopwatch.target(formatDuration(targetSec))}</span>}
       <div className="stopwatch__buttons">
         {running ? (
-          <button type="button" className="stopwatch__btn stopwatch__btn--stop" onClick={stop}>Stop</button>
+          <button type="button" className="stopwatch__btn stopwatch__btn--stop" onClick={stop}>{S.workout.stopwatch.stop}</button>
         ) : (
           <>
-            <button type="button" className="stopwatch__btn stopwatch__btn--start" onClick={start}>Start</button>
+            <button type="button" className="stopwatch__btn stopwatch__btn--start" onClick={start}>{S.workout.stopwatch.start}</button>
             {stoppedMs > 0 && (
-              <button type="button" className="stopwatch__btn" onClick={() => setStoppedMs(0)}>Wyzeruj</button>
+              <button type="button" className="stopwatch__btn" onClick={() => setStoppedMs(0)}>{S.workout.stopwatch.reset}</button>
             )}
           </>
         )}

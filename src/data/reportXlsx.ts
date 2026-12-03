@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { S } from '../i18n';
 import { BODY_METRICS } from './body';
 import type { ReportData } from './report';
 import { rirToRpeLabel } from './difficulty';
@@ -6,21 +7,18 @@ import { formatDuration } from './measure';
 
 // Workbook for the coach report. Loaded with dynamic import() so ExcelJS stays out of the main bundle.
 
-export const SHEETS = ['Podsumowanie', 'Treningi', 'Serie', 'Progres ćwiczeń', 'Pomiary ciała'] as const;
+export const SHEETS: readonly string[] = [
+  S.history.xlsx.sheetSummary,
+  S.history.xlsx.sheetWorkouts,
+  S.history.xlsx.sheetSets,
+  S.history.xlsx.sheetProgress,
+  S.history.xlsx.sheetBody,
+];
 
 export const HEADERS: Record<'Treningi' | 'Serie' | 'Progres ćwiczeń', string[]> = {
-  Treningi: ['Data', 'Dzień', 'Czas (min)', 'Ćwiczenia', 'Serie robocze', 'Objętość (kg)'],
-  Serie: ['Data', 'Trening', 'Ćwiczenie', 'Seria', 'Ciężar (kg)', 'Powtórzenia', 'Czas', 'Dystans (m)', 'RPE', 'Rozgrzewka'],
-  'Progres ćwiczeń': [
-    'Ćwiczenie',
-    'Serie robocze',
-    'Najlepszy ciężar – początek (kg)',
-    'Najlepszy ciężar – koniec (kg)',
-    'Zmiana (kg)',
-    'Szac. 1RM – początek (kg)',
-    'Szac. 1RM – koniec (kg)',
-    'Zmiana 1RM (kg)',
-  ],
+  Treningi: S.history.xlsx.workoutsHeaders,
+  Serie: S.history.xlsx.setsHeaders,
+  'Progres ćwiczeń': S.history.xlsx.progressHeaders,
 };
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -78,7 +76,7 @@ function addTable(
 
 function durationText(sec: number): string {
   const min = Math.round(sec / 60);
-  return `${Math.floor(min / 60)} h ${min % 60} min`;
+  return S.history.xlsx.hoursMinutes(Math.floor(min / 60), min % 60);
 }
 
 export async function buildWorkbook(data: ReportData): Promise<ExcelJS.Workbook> {
@@ -87,7 +85,7 @@ export async function buildWorkbook(data: ReportData): Promise<ExcelJS.Workbook>
   wb.created = new Date();
 
   // Podsumowanie
-  const ws = wb.addWorksheet('Podsumowanie');
+  const ws = wb.addWorksheet(S.history.xlsx.sheetSummary);
   ws.columns = [{ width: 34 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }];
   const s = data.summary;
   const pair = (label: string, value: string | number, fmt?: string) => {
@@ -96,16 +94,16 @@ export async function buildWorkbook(data: ReportData): Promise<ExcelJS.Workbook>
     row.getCell(2).alignment = { horizontal: 'right' };
     if (fmt) row.getCell(2).numFmt = fmt;
   };
-  pair('Okres', `${dmy(data.from)} – ${dmy(data.to)}`);
-  pair('Treningi', s.workouts);
-  pair('Łączny czas', durationText(s.totalSec));
-  pair('Treningi z zapisanym czasem', s.timedWorkouts);
-  pair('Serie robocze', s.workingSets);
-  pair('Objętość (kg)', s.volume, VOL_FMT);
-  pair('Nowe rekordy', s.records.length);
+  pair(S.history.xlsx.period, `${dmy(data.from)} – ${dmy(data.to)}`);
+  pair(S.history.xlsx.workouts, s.workouts);
+  pair(S.history.xlsx.totalTime, durationText(s.totalSec));
+  pair(S.history.xlsx.timedWorkouts, s.timedWorkouts);
+  pair(S.history.xlsx.workingSets, s.workingSets);
+  pair(S.history.xlsx.volume, s.volume, VOL_FMT);
+  pair(S.history.xlsx.newRecords, s.records.length);
 
   ws.addRow([]);
-  styleHeader(ws.addRow(['Data', 'Ćwiczenie', 'Rekord', 'Wartość (kg)', 'Poprzednio (kg)']));
+  styleHeader(ws.addRow(S.history.xlsx.recordsHeaders));
   for (const r of s.records) {
     const row = ws.addRow([dateFromMs(r.date), r.exercise, r.kind, r.value, r.previous]);
     row.getCell(1).numFmt = DATE_FMT;
@@ -115,7 +113,7 @@ export async function buildWorkbook(data: ReportData): Promise<ExcelJS.Workbook>
   }
 
   ws.addRow([]);
-  styleHeader(ws.addRow(['Wymiar', 'Początek', 'Koniec', 'Zmiana']));
+  styleHeader(ws.addRow(S.history.xlsx.bodyHeaders));
   for (const b of s.body) {
     const row = ws.addRow([`${b.label} (${b.unit})`, b.start ?? null, b.end ?? null, b.change ?? null]);
     for (let c = 2; c <= 4; c++) row.getCell(c).numFmt = KG_FMT;
@@ -124,7 +122,7 @@ export async function buildWorkbook(data: ReportData): Promise<ExcelJS.Workbook>
 
   addTable(
     wb,
-    'Treningi',
+    S.history.xlsx.sheetWorkouts,
     HEADERS.Treningi,
     [14, 24, 12, 60, 14, 16],
     [DATE_FMT, undefined, undefined, undefined, undefined, VOL_FMT],
@@ -133,18 +131,18 @@ export async function buildWorkbook(data: ReportData): Promise<ExcelJS.Workbook>
 
   addTable(
     wb,
-    'Serie',
+    S.history.xlsx.sheetSets,
     HEADERS.Serie,
     [14, 24, 32, 8, 12, 13, 9, 12, 8, 12],
     [DATE_FMT, undefined, undefined, undefined, KG_FMT],
     data.sets.map((x) => [
-      dateFromMs(x.date), x.workout, x.exercise, x.set, x.weight, x.reps, x.durationSec !== undefined ? formatDuration(x.durationSec) : undefined, x.distanceM, x.rir !== undefined ? rirToRpeLabel(x.rir).replace(/^RPE /, '') : undefined, x.warmup ? 'Tak' : 'Nie',
+      dateFromMs(x.date), x.workout, x.exercise, x.set, x.weight, x.reps, x.durationSec !== undefined ? formatDuration(x.durationSec) : undefined, x.distanceM, x.rir !== undefined ? rirToRpeLabel(x.rir).replace(/^RPE /, '') : undefined, x.warmup ? S.history.xlsx.yes : S.history.xlsx.no,
     ]),
   );
 
   addTable(
     wb,
-    'Progres ćwiczeń',
+    S.history.xlsx.sheetProgress,
     HEADERS['Progres ćwiczeń'],
     [32, 14, 22, 22, 13, 20, 20, 16],
     [undefined, undefined, KG_FMT, KG_FMT, KG_FMT, KG_FMT, KG_FMT, KG_FMT],
@@ -156,8 +154,8 @@ export async function buildWorkbook(data: ReportData): Promise<ExcelJS.Workbook>
 
   addTable(
     wb,
-    'Pomiary ciała',
-    ['Data', ...BODY_METRICS.map((m) => `${m.label} (${m.unit})`)],
+    S.history.xlsx.sheetBody,
+    [S.history.xlsx.date, ...BODY_METRICS.map((m) => `${m.label} (${m.unit})`)],
     [14, ...BODY_METRICS.map(() => 16)],
     [DATE_FMT, ...BODY_METRICS.map(() => KG_FMT)],
     data.body.map((b) => [dateFromYmd(b.date), ...BODY_METRICS.map((m) => b.values[m.key])]),

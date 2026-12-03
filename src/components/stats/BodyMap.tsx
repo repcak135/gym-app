@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { S } from '../../i18n';
 import { BODY_PART_LABEL, type BodyPart } from '../../data/muscleMap';
 import { ANTERIOR, POSTERIOR, type BodyPolygon } from './bodyPolygons';
 import './BodyMap.css';
@@ -55,23 +56,15 @@ function daysBucket(days: number | undefined): 0 | 1 | 2 | 3 {
   return 3;
 }
 
-function setsWord(n: number): string {
-  if (n === 1) return 'seria';
-  const last = n % 10;
-  const last2 = n % 100;
-  if (last >= 2 && last <= 4 && !(last2 >= 12 && last2 <= 14)) return 'serie';
-  return 'serii';
-}
-
 function daysText(days: number | undefined): string {
-  if (days === undefined || !Number.isFinite(days)) return 'nigdy';
+  if (days === undefined || !Number.isFinite(days)) return S.history.bodyMap.never;
   const d = Math.round(days);
-  if (d <= 0) return 'dziś';
-  if (d === 1) return 'wczoraj';
-  return `${d} dni temu`;
+  if (d <= 0) return S.history.bodyMap.today;
+  if (d === 1) return S.history.bodyMap.yesterday;
+  return S.history.bodyMap.daysAgo(d);
 }
 
-const DAYS_LEGEND = ['do 3 dni', '4–7 dni', '8–14 dni', 'ponad 14 dni / nigdy'];
+const DAYS_LEGEND = S.history.bodyMap.legend;
 const SET_SWATCHES = [0, 1, 2, 3];
 
 export default function BodyMap({ values, mode }: Props) {
@@ -93,11 +86,11 @@ export default function BodyMap({ values, mode }: Props) {
   }
 
   function summary(): string {
-    if (selected === null) return 'Dotknij mięśnia, żeby zobaczyć szczegóły';
+    if (selected === null) return S.history.bodyMap.tapHint;
     const label = BODY_PART_LABEL[selected];
     if (mode === 'sets') {
       const n = Math.round(values[selected] ?? 0);
-      return `${label}: ${n} ${setsWord(n)}`;
+      return `${label}: ${S.common.sets(n)}`;
     }
     return `${label}: ${daysText(values[selected])}`;
   }
@@ -139,21 +132,21 @@ export default function BodyMap({ values, mode }: Props) {
   }
 
   return (
-    <div className="bodymap" aria-label="Sylwetka">
+    <div className="bodymap" aria-label={S.history.bodyMap.label}>
       <div className="bodymap__figures">
-        {renderFigure(FRONT, 'Przód')}
-        {renderFigure(BACK, 'Tył')}
+        {renderFigure(FRONT, S.history.bodyMap.front)}
+        {renderFigure(BACK, S.history.bodyMap.back)}
       </div>
       <p className="bodymap__summary" aria-live="polite">
         {summary()}
       </p>
       {mode === 'sets' ? (
         <div className="bodymap__legend">
-          <span>mniej</span>
+          <span>{S.history.bodyMap.less}</span>
           {SET_SWATCHES.map((i) => (
             <span key={i} className={`bodymap__swatch bodymap__swatch--set${i}`} />
           ))}
-          <span>więcej</span>
+          <span>{S.history.bodyMap.more}</span>
         </div>
       ) : (
         <div className="bodymap__legend bodymap__legend--days">

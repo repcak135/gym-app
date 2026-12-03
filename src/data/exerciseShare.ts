@@ -1,5 +1,6 @@
 import LZString from 'lz-string';
 import { db } from './db';
+import { S } from '../i18n';
 import { QR_MAX_URL, bad, isStrArray, CORRUPTED, shareUrl } from './planShare';
 import type { Exercise, Measure } from './types';
 import type { DeltHead, Delts } from './deltHeads';
@@ -43,7 +44,7 @@ function parseDelts(raw: unknown): Delts | undefined {
 
 export function encodeExercises(exercises: Exercise[]): string {
   if (exercises.length < 1 || exercises.length > MAX_SHARED_EXERCISES) {
-    throw new RangeError(`Można wysłać od 1 do ${MAX_SHARED_EXERCISES} ćwiczeń`);
+    throw new RangeError(S.exercises.share.limitError(MAX_SHARED_EXERCISES));
   }
   const payload: Payload = {
     v: 1,

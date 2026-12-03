@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Share2, Copy } from 'lucide-react';
 
 import { qrFits } from '../data/planShare';
+import { S } from '../i18n';
 import QrCode from './QrCode';
 import '../pages/PlansPage.css';
 import '../pages/PlanSharePage.css';
@@ -27,16 +28,16 @@ export default function ShareLinkPanel({ url, shareTitle, shareText, qrLabel, to
       await navigator.share({ title: shareTitle, text: shareText, url });
       setStatus(null);
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') setStatus('Nie udało się otworzyć udostępniania — skopiuj link.');
+      if ((e as Error)?.name !== 'AbortError') setStatus(S.plans.shareLink.shareFailed);
     }
   };
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      setStatus('Skopiowano link');
+      setStatus(S.plans.shareLink.copied);
     } catch {
-      setStatus('Nie udało się skopiować — zaznacz link poniżej i skopiuj go ręcznie.');
+      setStatus(S.plans.shareLink.copyFailed);
     }
   };
 
@@ -55,11 +56,11 @@ export default function ShareLinkPanel({ url, shareTitle, shareText, qrLabel, to
       <div className="pshare__actions">
         {canShare && (
           <button type="button" className="plan-btn plan-btn--primary plan-btn--block" onClick={() => void share()}>
-            <Share2 size={18} aria-hidden="true" /> Udostępnij link
+            <Share2 size={18} aria-hidden="true" /> {S.plans.shareLink.share}
           </button>
         )}
         <button type="button" className="plan-btn plan-btn--block" onClick={() => void copy()}>
-          <Copy size={18} aria-hidden="true" /> Kopiuj link
+          <Copy size={18} aria-hidden="true" /> {S.plans.shareLink.copy}
         </button>
       </div>
       {status && <p className="pshare__status" role="status">{status}</p>}

@@ -1,3 +1,5 @@
+import { S } from '../i18n';
+
 export const MAX_GROUP = 3;
 
 /** Consecutive items with an equal `group` form one superset / circuit (only groups of >= 2 are returned). */
@@ -14,8 +16,8 @@ export function groupsOf(items: { group?: string }[]): { start: number; end: num
   return out;
 }
 
-export function groupLabel(size: number): 'Superseria' | 'Obwód' {
-  return size >= 3 ? 'Obwód' : 'Superseria';
+export function groupLabel(size: number): string {
+  return size >= 3 ? S.workout.circuit : S.workout.superset;
 }
 
 export function newGroupId(): string {

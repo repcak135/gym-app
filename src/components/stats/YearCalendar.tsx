@@ -1,16 +1,14 @@
 import { useRef, useState } from 'react';
 import type { TouchEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { S } from '../../i18n';
 import { activityLevel, dayKey } from '../../data/motivation';
 import type { DayActivity } from '../../data/motivation';
-import { plural, setsLabel } from '../../data/plural';
+import { setsLabel } from '../../data/plural';
 import './YearCalendar.css';
 
-const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-const MONTHS_GEN = [
-  'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
-  'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia',
-];
+const MONTHS_SHORT = S.history.dates.monthsShort;
+const MONTHS_GEN = S.history.dates.monthsGen;
 
 interface Props {
   year: number;
@@ -46,18 +44,18 @@ export default function YearCalendar({ year, days, canPrev, canNext, onPrev, onN
   const n = days.size;
 
   return (
-    <div className="ycal" role="group" aria-label={`Aktywność ${year}`}>
+    <div className="ycal" role="group" aria-label={S.history.yearCalendar.activity(year)}>
       <div className="ycal__head">
-        <button type="button" className="icon-btn" aria-label="Poprzedni rok" disabled={!canPrev} onClick={onPrev}>
+        <button type="button" className="icon-btn" aria-label={S.history.yearCalendar.prevYear} disabled={!canPrev} onClick={onPrev}>
           <ChevronLeft size={20} />
         </button>
         <h3 className="ycal__year">{year}</h3>
-        <button type="button" className="icon-btn" aria-label="Następny rok" disabled={!canNext} onClick={onNext}>
+        <button type="button" className="icon-btn" aria-label={S.history.yearCalendar.nextYear} disabled={!canNext} onClick={onNext}>
           <ChevronRight size={20} />
         </button>
       </div>
       <p className="ycal__count">
-        {n} {plural(n, 'dzień treningowy', 'dni treningowe', 'dni treningowych')}
+        {S.history.yearCalendar.trainingDays(n)}
       </p>
       <div className="ycal__swipe" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="ycal__months" key={year}>
@@ -81,7 +79,7 @@ export default function YearCalendar({ year, days, canPrev, canNext, onPrev, onN
                   type="button"
                   data-level={level}
                   className={`ycal__day ycal__day--l${level}${today}`}
-                  aria-label={`${d} ${MONTHS_GEN[m]} ${year}: ${setsLabel(a.sets)}`}
+                  aria-label={S.history.yearCalendar.dayLabel(d, MONTHS_GEN[m], year, setsLabel(a.sets))}
                   onClick={() => onOpenDay(key, a)}
                 />,
               );
@@ -96,13 +94,13 @@ export default function YearCalendar({ year, days, canPrev, canNext, onPrev, onN
         </div>
       </div>
       <div className="ycal__legend">
-        <span>Mniej</span>
+        <span>{S.history.yearCalendar.less}</span>
         <span aria-hidden="true" className="ycal__sq" />
         <span aria-hidden="true" className="ycal__sq ycal__day--l1" />
         <span aria-hidden="true" className="ycal__sq ycal__day--l2" />
         <span aria-hidden="true" className="ycal__sq ycal__day--l3" />
         <span aria-hidden="true" className="ycal__sq ycal__day--l4" />
-        <span>Więcej</span>
+        <span>{S.history.yearCalendar.more}</span>
       </div>
     </div>
   );

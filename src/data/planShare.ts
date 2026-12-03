@@ -1,5 +1,6 @@
 import LZString from 'lz-string';
 import { db } from './db';
+import { S } from '../i18n';
 import { canonicalExerciseId } from './exercises';
 import { getSettings, updateSettings } from './settings';
 import { groupsOf, normalizeGroups } from './supersets';
@@ -8,7 +9,7 @@ import type { Exercise, Plan, PlanItem } from './types';
 export const SHARE_ROUTE = '/plan';
 export const QR_MAX_URL = 1800;
 
-export const CORRUPTED = 'Link jest uszkodzony';
+export const CORRUPTED = S.plans.corrupted;
 
 /** Optional 7th element: group index within the day (g), time target (s) and distance target (m). */
 interface PayloadItemExtra {
@@ -164,7 +165,7 @@ export function decodePlan(data: string): SharedPlan {
         }
         return it;
       });
-      return { name: rawName.trim().slice(0, 60).trim() || `Dzień ${i + 1}`, items: clean };
+      return { name: rawName.trim().slice(0, 60).trim() || S.plans.defaultDayName(i + 1), items: clean };
     });
     return { name, days, exercises };
   } catch {

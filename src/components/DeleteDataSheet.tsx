@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import type { UserDataCounts } from '../data/wipe';
-import { plural, setsLabel, workoutsLabel } from '../data/plural';
+import { setsLabel, workoutsLabel } from '../data/plural';
+import { S } from '../i18n';
 import './Sheet.css';
 import './DeleteDataSheet.css';
 
@@ -10,18 +11,18 @@ export type DeleteMode = 'imported' | 'all';
 
 export const isDeleteWord = (text: string) => {
   const t = text.trim().toLocaleUpperCase('pl-PL');
-  return t === 'USUŃ' || t === 'USUN';
+  return S.settings.deleteData.confirmWords.includes(t);
 };
 
 /** Lines describing what a deletion removes. */
 export function deletionSummary(mode: DeleteMode, c: UserDataCounts): string[] {
   if (mode === 'imported') return [`${workoutsLabel(c.importedWorkouts)}, ${setsLabel(c.importedSets)}`];
   const lines = [`${workoutsLabel(c.workouts)}, ${setsLabel(c.sets)}`];
-  lines.push(`${c.plans} ${plural(c.plans, 'plan', 'plany', 'planów')}`);
-  lines.push(`${c.notes} ${plural(c.notes, 'notatka', 'notatki', 'notatek')}`);
-  lines.push(`${c.measurements} ${plural(c.measurements, 'pomiar ciała', 'pomiary ciała', 'pomiarów ciała')}`);
-  lines.push(`${c.customExercises} ${plural(c.customExercises, 'własne ćwiczenie', 'własne ćwiczenia', 'własnych ćwiczeń')}`);
-  lines.push('ustawienia wrócą do domyślnych');
+  lines.push(S.settings.deleteData.plans(c.plans));
+  lines.push(S.settings.deleteData.notes(c.notes));
+  lines.push(S.settings.deleteData.measurements(c.measurements));
+  lines.push(S.settings.deleteData.customExercises(c.customExercises));
+  lines.push(S.settings.deleteData.settingsReset);
   return lines;
 }
 
@@ -35,7 +36,7 @@ interface Props {
 
 export default function DeleteDataSheet({ mode, counts, busy, onConfirm, onCancel }: Props) {
   const [text, setText] = useState('');
-  const title = mode === 'imported' ? 'Usunąć zaimportowaną historię?' : 'Usunąć wszystkie dane?';
+  const title = mode === 'imported' ? S.settings.deleteData.importedTitle : S.settings.deleteData.allTitle;
   const ok = isDeleteWord(text) && !busy;
 
   return (
@@ -49,17 +50,17 @@ export default function DeleteDataSheet({ mode, counts, busy, onConfirm, onCance
           <p className="confirm-sheet__title">{title}</p>
           <p className="action-sheet__message">
             {mode === 'imported'
-              ? 'Zostaną usunięte treningi z importu CSV razem z seriami. Treningi zrobione w aplikacji, plany i reszta zostają.'
-              : 'Zostanie usunięte wszystko poza wbudowaną bazą ćwiczeń. Tego nie da się cofnąć.'}
+              ? S.settings.deleteData.importedDescription
+              : S.settings.deleteData.allDescription}
           </p>
-          <ul className="del-sheet__list" aria-label="Co zostanie usunięte">
+          <ul className="del-sheet__list" aria-label={S.settings.deleteData.listAria}>
             {deletionSummary(mode, counts).map((l) => <li key={l}>{l}</li>)}
           </ul>
           <Link to="/ustawienia/kopia" className="del-sheet__backup" onClick={onCancel}>
-            Najpierw zrób kopię zapasową
+            {S.settings.deleteData.backupLink}
           </Link>
           <label className="name-sheet__label">
-            Wpisz USUŃ, aby potwierdzić
+            {S.settings.deleteData.confirmPrompt}
             <input
               className="name-sheet__input"
               type="text"
@@ -77,10 +78,10 @@ export default function DeleteDataSheet({ mode, counts, busy, onConfirm, onCance
               disabled={!ok}
               onClick={onConfirm}
             >
-              {busy ? 'Usuwam…' : 'Usuń'}
+              {busy ? S.settings.deleteData.deleting : S.settings.delete}
             </button>
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={onCancel}>
-              Anuluj
+              {S.settings.cancel}
             </button>
           </div>
         </div>

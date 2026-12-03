@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 
-import { CHANGELOG, type ChangelogEntry } from '../data/changelog';
+import { CHANGELOG, entryItems, type ChangelogEntry } from '../data/changelog';
+import { S } from '../i18n';
 import { getSettings } from '../data/settings';
 import { decideWhatsNew, entriesSince, hasUserData, markVersionSeen } from '../data/whatsNew';
 import { APP_VERSION } from '../version';
@@ -73,15 +74,15 @@ export default function WhatsNewSheet({
             <Sparkles size={20} aria-hidden="true" /> {title}
           </h2>
           {entries.length > 1 && (
-            <nav className="whats-new__nav" aria-label="Wersje">
-              <button type="button" className="whats-new__arrow" onClick={older} disabled={!canOlder} aria-label="Starsza wersja">
-                <ChevronLeft size={20} aria-hidden="true" /> Starsza
+            <nav className="whats-new__nav" aria-label={S.settings.whatsNew.versionsAria}>
+              <button type="button" className="whats-new__arrow" onClick={older} disabled={!canOlder} aria-label={S.settings.whatsNew.olderAria}>
+                <ChevronLeft size={20} aria-hidden="true" /> {S.settings.whatsNew.older}
               </button>
               <span className="whats-new__pos" aria-live="polite">
                 {index + 1} / {entries.length}
               </span>
-              <button type="button" className="whats-new__arrow" onClick={newer} disabled={!canNewer} aria-label="Nowsza wersja">
-                Nowsza <ChevronRight size={20} aria-hidden="true" />
+              <button type="button" className="whats-new__arrow" onClick={newer} disabled={!canNewer} aria-label={S.settings.whatsNew.newerAria}>
+                {S.settings.whatsNew.newer} <ChevronRight size={20} aria-hidden="true" />
               </button>
             </nav>
           )}
@@ -99,17 +100,17 @@ export default function WhatsNewSheet({
             else newer();
           }}
         >
-          <section key={entry.version} className="whats-new__entry" aria-label={`Wersja ${entry.version}`}>
+          <section key={entry.version} className="whats-new__entry" aria-label={S.settings.whatsNew.versionLabel(entry.version)}>
             <p className="whats-new__version">
-              Wersja {entry.version} <span>· {formatReleaseDate(entry.date)}</span>
-              {index < newCount && <span className="whats-new__badge">nowe</span>}
+              {S.settings.whatsNew.versionLabel(entry.version)} <span>· {formatReleaseDate(entry.date)}</span>
+              {index < newCount && <span className="whats-new__badge">{S.settings.whatsNew.newBadge}</span>}
             </p>
             <ul className="whats-new__items">
-              {entry.items.map((item, i) => <li key={i}>{item}</li>)}
+              {entryItems(entry).map((item, i) => <li key={i}>{item}</li>)}
             </ul>
           </section>
           <button type="button" className="plan-btn plan-btn--primary plan-btn--block" onClick={close} ref={closeRef}>
-            Super, zamknij
+            {S.settings.whatsNew.closeButton}
           </button>
         </div>
       </div>
@@ -138,7 +139,7 @@ export function WhatsNewOnLaunch() {
   if (newCount === null || pathname.startsWith('/trening')) return null;
   return (
     <WhatsNewSheet
-      title={`Co nowego w ${APP_VERSION}`}
+      title={S.settings.whatsNew.titleWithVersion(APP_VERSION)}
       entries={CHANGELOG}
       newCount={newCount}
       onClose={() => setNewCount(null)}

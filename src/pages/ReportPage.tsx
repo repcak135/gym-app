@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, FileSpreadsheet } from 'lucide-react';
 
+import { S } from '../i18n';
 import {
   buildReport,
   loadReportInput,
@@ -21,11 +22,11 @@ import './BackupPage.css';
 import './ReportPage.css';
 
 const PERIODS: { key: ReportPeriod; label: string }[] = [
-  { key: 'week', label: 'Tydzień' },
-  { key: 'month', label: 'Miesiąc' },
-  { key: 'year', label: 'Rok' },
-  { key: 'all', label: 'Od początku' },
-  { key: 'custom', label: 'Własny' },
+  { key: 'week', label: S.history.reportPage.periodWeek },
+  { key: 'month', label: S.history.reportPage.periodMonth },
+  { key: 'year', label: S.history.reportPage.periodYear },
+  { key: 'all', label: S.history.reportPage.periodAll },
+  { key: 'custom', label: S.history.reportPage.periodCustom },
 ];
 
 function ymd(d: Date): string {
@@ -95,7 +96,7 @@ export default function ReportPage() {
   };
 
   function fail(e: unknown) {
-    setStatus({ kind: 'error', message: `Nie udało się utworzyć raportu: ${(e as Error).message}` });
+    setStatus({ kind: 'error', message: S.history.reportPage.failed((e as Error).message) });
   }
 
   const changePeriod = (p: ReportPeriod) => {
@@ -105,42 +106,41 @@ export default function ReportPage() {
 
   return (
     <article className="stats report">
-      <Link to="/statystyki" className="plan-back" aria-label="Wróć do statystyk">
+      <Link to="/statystyki" className="plan-back" aria-label={S.history.reportPage.backToStats}>
         <ArrowLeft size={18} aria-hidden="true" />
-        Statystyki
+        {S.history.reportPage.stats}
       </Link>
-      <h1>Raport dla trenera</h1>
+      <h1>{S.history.reportPage.title}</h1>
       <p className="plan-muted">
-        Plik Excel z treningami, seriami, progresem ćwiczeń i pomiarami ciała z wybranego okresu.
+        {S.history.reportPage.intro}
       </p>
 
-      <Segmented label="Okres raportu" options={PERIODS} value={period} onChange={changePeriod} />
+      <Segmented label={S.history.reportPage.periodLabel} options={PERIODS} value={period} onChange={changePeriod} />
 
       {period === 'custom' && (
         <div className="report-dates">
           <label>
-            Od
+            {S.history.reportPage.from}
             <input type="date" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setStatus({ kind: 'idle' }); }} />
           </label>
           <label>
-            Do
+            {S.history.reportPage.to}
             <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setStatus({ kind: 'idle' }); }} />
           </label>
         </div>
       )}
 
-      {computed === null && <p className="plan-muted">Ładowanie…</p>}
+      {computed === null && <p className="plan-muted">{S.history.reportPage.loading}</p>}
       {computed && 'error' in computed && (
         <p className="report-error" role="alert">{computed.error}</p>
       )}
       {computed && 'data' in computed && (
-        <div className="report-card" role="group" aria-label="Zakres raportu">
+        <div className="report-card" role="group" aria-label={S.history.reportPage.rangeLabel}>
           <p className="report-card__range">
             {plDate(computed.data.from)} – {plDate(computed.data.to)}
           </p>
           <p className="plan-muted">
-            {workoutsLabel(computed.data.summary.workouts)} · serie robocze: {computed.data.summary.workingSets}
-            {' '}· pomiary ciała: {computed.data.body.length}
+            {S.history.reportPage.summary(workoutsLabel(computed.data.summary.workouts), computed.data.summary.workingSets, computed.data.body.length)}
           </p>
         </div>
       )}
@@ -153,23 +153,22 @@ export default function ReportPage() {
       >
         <FileSpreadsheet size={18} aria-hidden="true" />
         {status.kind === 'busy'
-          ? 'Tworzę raport…'
+          ? S.history.reportPage.busy
           : status.kind === 'ready'
-            ? 'Raport gotowy — dotknij, aby wysłać'
-            : 'Utwórz raport'}
+            ? S.history.reportPage.ready
+            : S.history.reportPage.create}
       </button>
 
       {status.kind === 'done' && (
         <p className="bk-ok" role="status">
-          {status.result === 'shared' ? 'Raport wysłany.' : 'Raport pobrany — znajdziesz go w Pobranych plikach.'}
+          {status.result === 'shared' ? S.history.reportPage.shared : S.history.reportPage.downloaded}
         </p>
       )}
-      {status.kind === 'cancelled' && <p className="bk-hint" role="status">Anulowano wysyłanie.</p>}
+      {status.kind === 'cancelled' && <p className="bk-hint" role="status">{S.history.reportPage.cancelled}</p>}
       {status.kind === 'error' && <p className="report-error" role="alert">{status.message}</p>}
 
       <p className="bk-hint">
-        Plik powstaje na telefonie. Nic nie jest wysyłane, dopóki go nie udostępnisz
-        (Messenger, mail, WhatsApp…).
+        {S.history.reportPage.hint}
       </p>
     </article>
   );

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Award, ChevronRight, Lock } from 'lucide-react';
+import { S } from '../i18n';
 import { db } from '../data/db';
 import { computeBadges, exerciseBests } from '../data/badges';
 import { clampGoal } from '../data/motivation';
@@ -27,23 +28,23 @@ export default function RecordsPage() {
     const exercises = await db.exercises.bulkGet(bests.map((b) => b.exerciseId));
     return {
       badges: computeBadges(input, clampGoal(settings.weeklyGoal), now),
-      bests: bests.map((b, i) => ({ ...b, name: exercises[i]?.name ?? 'Nieznane ćwiczenie' })),
+      bests: bests.map((b, i) => ({ ...b, name: exercises[i]?.name ?? S.history.recordsPage.unknownExercise })),
     };
   }, [now]);
   const earned = data ? data.badges.filter((b) => b.earnedAt !== undefined).length : 0;
 
   return (
     <article className="recs">
-      <Link to="/statystyki" className="plan-back" aria-label="Wróć do statystyk">
+      <Link to="/statystyki" className="plan-back" aria-label={S.history.recordsPage.backToStats}>
         <ArrowLeft size={18} aria-hidden="true" />
-        Statystyki
+        {S.history.recordsPage.stats}
       </Link>
-      <h1>Rekordy i odznaki</h1>
+      <h1>{S.history.recordsPage.title}</h1>
       <Segmented
-        label="Rekordy i odznaki"
+        label={S.history.recordsPage.title}
         options={[
-          { key: 'badges', label: 'Odznaki' },
-          { key: 'records', label: 'Rekordy' },
+          { key: 'badges', label: S.history.recordsPage.tabBadges },
+          { key: 'records', label: S.history.recordsPage.tabRecords },
         ]}
         value={tab}
         onChange={(t) => {
@@ -52,20 +53,20 @@ export default function RecordsPage() {
         }}
       />
       {!data ? (
-        <p className="stats-muted">Wczytywanie…</p>
+        <p className="stats-muted">{S.history.recordsPage.loading}</p>
       ) : tab === 'badges' ? (
         <>
           <p className="recs__count">
-            Zdobyte: {earned} z {data.badges.length}
+            {S.history.recordsPage.earned(earned, data.badges.length)}
           </p>
-          <ul className="badges" aria-label="Odznaki">
+          <ul className="badges" aria-label={S.history.recordsPage.badgesLabel}>
             {data.badges.map((b) => {
               const on = b.earnedAt !== undefined;
               return (
                 <li
                   key={b.id}
                   className={on ? 'badge badge--on' : 'badge'}
-                  aria-label={`${b.title}, ${on ? 'zdobyta' : 'zablokowana'}`}
+                  aria-label={S.history.recordsPage.badgeLabel(b.title, on)}
                 >
                   <span className="badge__icon" aria-hidden="true">
                     {on ? <Award size={26} /> : <Lock size={22} />}
@@ -73,7 +74,7 @@ export default function RecordsPage() {
                   <strong className="badge__title">{b.title}</strong>
                   <span className="badge__desc">{b.description}</span>
                   {on ? (
-                    <span className="badge__meta">zdobyta {formatDay(b.earnedAt!)}</span>
+                    <span className="badge__meta">{S.history.recordsPage.earnedOn(formatDay(b.earnedAt!))}</span>
                   ) : (
                     b.progress && (
                       <span className="badge__meta">
@@ -90,31 +91,31 @@ export default function RecordsPage() {
           </ul>
         </>
       ) : data.bests.length === 0 ? (
-        <p className="stats-muted">Brak rekordów — zrób pierwszy trening.</p>
+        <p className="stats-muted">{S.history.recordsPage.none}</p>
       ) : (
-        <ul className="bests" aria-label="Rekordy ćwiczeń">
+        <ul className="bests" aria-label={S.history.recordsPage.listLabel}>
           {data.bests.map((b) => (
             <li key={b.exerciseId}>
               <Link to={`/cwiczenia/${b.exerciseId}`} className="bests__row">
                 <span className="bests__body">
                   <strong>{b.name}</strong>
                   <span>
-                    Najcięższa: {formatKg(b.records.heaviest.weight)} kg × {b.records.heaviest.reps}
+                    {S.history.recordsPage.heaviest} {formatKg(b.records.heaviest.weight)} kg × {b.records.heaviest.reps}
                     <small> · {formatDay(b.records.heaviest.at)}</small>
                   </span>
                   <span>
-                    1RM: {formatKg(b.records.e1rm.value)} kg
+                    {S.history.recordsPage.oneRm} {formatKg(b.records.e1rm.value)} kg
                     <small> · {formatDay(b.records.e1rm.at)}</small>
                   </span>
                   {b.records.longestTime && (
                     <span>
-                      Najdłużej: {formatDuration(b.records.longestTime.sec)}
+                      {S.history.recordsPage.longest} {formatDuration(b.records.longestTime.sec)}
                       <small> · {formatDay(b.records.longestTime.at)}</small>
                     </span>
                   )}
                   {b.records.longestDistance && (
                     <span>
-                      Najdalej: {formatDistance(b.records.longestDistance.m, 'timeDistance')}
+                      {S.history.recordsPage.farthest} {formatDistance(b.records.longestDistance.m, 'timeDistance')}
                       <small> · {formatDay(b.records.longestDistance.at)}</small>
                     </span>
                   )}

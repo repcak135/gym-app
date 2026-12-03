@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { dots } from '../data/dots';
+import { S } from '../i18n';
 import '../components/Sheet.css';
 import '../components/workout/DifficultySheet.css';
 import '../components/workout/ProgressionHelpSheet.css';
@@ -16,28 +17,27 @@ export default function DotsHelpSheet({ onClose }: { onClose: () => void }) {
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
     >
-      <div role="dialog" aria-label="Jak liczymy punkty" aria-modal="true" className="sheet sheet--split diff-sheet help-sheet">
+      <div role="dialog" aria-label={S.data.dotsHelp.title} aria-modal="true" className="sheet sheet--split diff-sheet help-sheet">
         <div className="sheet__header">
-          <button type="button" className="diff-sheet__close" aria-label="Zamknij" onClick={onClose}>
+          <button type="button" className="diff-sheet__close" aria-label={S.data.dotsHelp.close} onClick={onClose}>
             <X size={22} aria-hidden="true" />
           </button>
           <div className="diff-sheet__head">
-            <h2 className="diff-sheet__title">Jak liczymy punkty</h2>
+            <h2 className="diff-sheet__title">{S.data.dotsHelp.title}</h2>
           </div>
         </div>
         <div className="sheet__body help-sheet__body">
-          <p>Liczy się najcięższe zaliczone wyciśnięcie sztangi na ławce płaskiej — choćby na 1 powtórzenie. Bez szacowania i bez serii rozgrzewkowych.</p>
+          <p>{S.data.dotsHelp.p1}</p>
           <p>
-            Punkty to DOTS — wzór z trójboju siłowego, który uwzględnia masę ciała i płeć, żeby dało się uczciwie porównać lżejsze i cięższe
-            osoby, kobiety i mężczyzn.
+            {S.data.dotsHelp.p2}
           </p>
-          <p>Masa ciała pochodzi z wpisu w Statystyki › Ciało z dnia tego wyciśnięcia (albo z najbliższego wcześniejszego wpisu).</p>
-          <p>To rekord wszech czasów: liczy się najlepszy wynik z całej historii treningów.</p>
-          <p className="help-sheet__example-title">Przykład:</p>
+          <p>{S.data.dotsHelp.p3}</p>
+          <p>{S.data.dotsHelp.p4}</p>
+          <p className="help-sheet__example-title">{S.data.dotsHelp.exampleTitle}</p>
           <ul className="help-sheet__example">
-            <li>100 kg przy 80 kg masy ciała (mężczyzna) ≈ {fmt(EXAMPLE_POINTS)} pkt</li>
+            <li>{S.data.dotsHelp.example(fmt(EXAMPLE_POINTS))}</li>
           </ul>
-          <p>Do serwera trafiają tylko punkty — nie ciężar, nie masa ciała, nie płeć.</p>
+          <p>{S.data.dotsHelp.p5}</p>
         </div>
       </div>
     </div>

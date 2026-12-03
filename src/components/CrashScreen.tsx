@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { reportError } from '../errors/reporter';
+import { S } from '../i18n';
 
 /**
  * A render crash shows this instead of an empty screen: the error for a screenshot, and a way out
@@ -23,8 +24,8 @@ export default class CrashScreen extends Component<{ children: ReactNode }, { er
     const where = location.hash || '#/';
     return (
       <div className="crash" role="alert">
-        <h1>Coś poszło nie tak</h1>
-        <p>Twoje treningi są bezpieczne w telefonie. Zrób zrzut tego ekranu dla autora.</p>
+        <h1>{S.settings.crash.title}</h1>
+        <p>{S.settings.crash.body}</p>
         <pre className="crash__msg">
           {where}
           {'\n'}
@@ -45,7 +46,7 @@ export default class CrashScreen extends Component<{ children: ReactNode }, { er
             location.reload();
           }}
         >
-          Wróć na Start
+          {S.settings.crash.backHome}
         </button>
       </div>
     );

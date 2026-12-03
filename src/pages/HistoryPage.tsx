@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
+import { S } from '../i18n';
 import { listFinishedWorkouts, workoutDays, type WorkoutListItem } from '../data/history';
 import { formatClock } from '../data/progression';
 import { exercisesLabel, formatDay } from './planFormat';
@@ -13,7 +14,7 @@ import SwipeRow from '../components/SwipeRow';
 import { historyView } from './historyView';
 import './HistoryPage.css';
 
-const WEEK_HEADER = ['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'];
+const WEEK_HEADER = S.history.historyPage.weekHeader;
 
 // Coming back from a workout's details returns to the month and day you were looking at.
 
@@ -55,11 +56,11 @@ export default function HistoryPage() {
 
   return (
     <article>
-      <h1>Historia</h1>
+      <h1>{S.history.historyPage.title}</h1>
 
       <section
         className="cal"
-        aria-label="Kalendarz"
+        aria-label={S.history.historyPage.calendar}
         onTouchStart={(e) => {
           const t = e.touches[0];
           touchStart.current = { x: t.clientX, y: t.clientY };
@@ -75,11 +76,11 @@ export default function HistoryPage() {
         }}
       >
         <div className="cal__head">
-          <button type="button" className="icon-btn" aria-label="Poprzedni miesiąc" onClick={() => shiftMonth(-1)}>
+          <button type="button" className="icon-btn" aria-label={S.history.historyPage.prevMonth} onClick={() => shiftMonth(-1)}>
             <ChevronLeft size={22} aria-hidden="true" />
           </button>
           <h2 className="cal__title">{MONTHS[month]} {year}</h2>
-          <button type="button" className="icon-btn" aria-label="Następny miesiąc" onClick={() => shiftMonth(1)}>
+          <button type="button" className="icon-btn" aria-label={S.history.historyPage.nextMonth} onClick={() => shiftMonth(1)}>
             <ChevronRight size={22} aria-hidden="true" />
           </button>
         </div>
@@ -97,7 +98,7 @@ export default function HistoryPage() {
                 key={day}
                 type="button"
                 className={`${cls} cal__cell--has${selectedDay === day ? ' cal__cell--selected' : ''}`}
-                aria-label={`${day} ${MONTHS_GENITIVE[month]}, trening`}
+                aria-label={S.history.historyPage.dayWithWorkout(day, MONTHS_GENITIVE[month])}
                 aria-pressed={selectedDay === day}
                 onClick={() => setSelectedDay(selectedDay === day ? null : day)}
               >
@@ -111,27 +112,27 @@ export default function HistoryPage() {
 
       {selectedDay !== null && (
         <button type="button" className="history-chip" onClick={() => setSelectedDay(null)}>
-          Cały miesiąc
+          {S.history.historyPage.wholeMonth}
         </button>
       )}
 
-      {items && shown.length === 0 && <p className="history-empty">Brak treningów w tym miesiącu.</p>}
+      {items && shown.length === 0 && <p className="history-empty">{S.history.historyPage.empty}</p>}
 
       {shown.length > 0 && (
-        <ul className="history-list list-in" aria-label="Treningi">
+        <ul className="history-list list-in" aria-label={S.history.historyPage.listLabel}>
           {shown.map(({ workout, sets, exercises, durationSec }, i) => (
             <li key={workout.id} style={{ '--i': i } as React.CSSProperties}>
               <SwipeRow
                 label={`${workout.name}, ${formatDay(workout.startedAt)}`}
                 onDelete={async () => {
                   const restore = await removeWorkoutUndoable(workout.id);
-                  showUndo(`Usunięto trening „${workout.name}”`, restore);
+                  showUndo(S.history.historyPage.deleted(workout.name), restore);
                 }}
               >
               <Link to={`/historia/${workout.id}`} className="history-item">
                 <span className="history-item__date">
                   {WEEKDAYS_SHORT[new Date(workout.startedAt).getDay()]}, {formatDay(workout.startedAt)}
-                  {workout.source === 'import' && <span className="history-badge">Import</span>}
+                  {workout.source === 'import' && <span className="history-badge">{S.history.historyPage.import}</span>}
                 </span>
                 <span className="history-item__name">{workout.name}</span>
                 <span className="history-item__meta">

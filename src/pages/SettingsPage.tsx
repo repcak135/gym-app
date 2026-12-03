@@ -23,16 +23,22 @@ import DeleteDataSheet, { type DeleteMode } from '../components/DeleteDataSheet'
 import { countUserData, deleteAllUserData, deleteImportedHistory, type UserDataCounts } from '../data/wipe';
 import { setsLabel, workoutsLabel } from '../data/plural';
 import { THEMES, getTheme, setTheme, type ThemeId } from '../theme/themes';
+import { S, getLang, setLang, type Lang } from '../i18n';
 import './PlansPage.css';
 import './SettingsPage.css';
 
-const kg = (n: number) => `${String(n).replace('.', ',')} kg`;
+const kg = (n: number) => S.settings.kg(n);
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 const AFTER_OPTIONS: [AfterExerciseDone, string][] = [
-  ['next', 'Przejdź do następnego ćwiczenia'],
-  ['list', 'Pokaż listę ćwiczeń'],
-  ['stay', 'Zostań na ćwiczeniu'],
+  ['next', S.settings.after.next],
+  ['list', S.settings.after.list],
+  ['stay', S.settings.after.stay],
+];
+
+const LANG_OPTIONS: [Lang, string][] = [
+  ['pl', S.settings.language.pl],
+  ['en', S.settings.language.en],
 ];
 
 type NumKey = Exclude<{
@@ -67,7 +73,7 @@ export default function SettingsPage() {
     try {
       if (del.mode === 'imported') {
         const r = await deleteImportedHistory();
-        setDeleted(`Usunięto zaimportowaną historię: ${workoutsLabel(r.workouts)}, ${setsLabel(r.sets)}.`);
+        setDeleted(S.settings.danger.importedDeleted(workoutsLabel(r.workouts), setsLabel(r.sets)));
       } else {
         await deleteAllUserData();
         navigate('/');
@@ -78,7 +84,7 @@ export default function SettingsPage() {
     }
   };
 
-  if (!settings) return <article><h1>Ustawienia</h1></article>;
+  if (!settings) return <article><h1>{S.settings.title}</h1></article>;
 
   const save = (key: NumKey) => (e: React.ChangeEvent<HTMLSelectElement>) =>
     void updateSettings({ [key]: Number(e.target.value) });
@@ -92,42 +98,60 @@ export default function SettingsPage() {
       <button
         type="button"
         className="plan-back settings-back"
-        aria-label="Wróć"
+        aria-label={S.settings.back}
         onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
       >
         <ArrowLeft size={18} aria-hidden="true" />
-        Wróć
+        {S.settings.back}
       </button>
-      <h1>Ustawienia</h1>
+      <h1>{S.settings.title}</h1>
+
+      <section className="settings-group" aria-labelledby="set-lang">
+        <h2 id="set-lang" className="settings-group__title">{S.settings.language.title}</h2>
+        <div role="radiogroup" aria-labelledby="set-lang">
+          {LANG_OPTIONS.map(([value, label]) => (
+            <label key={value} className="settings-row settings-radio">
+              <span className="settings-row__label">{label}</span>
+              <input
+                type="radio"
+                name="language"
+                aria-label={label}
+                checked={getLang() === value}
+                onChange={() => setLang(value)}
+              />
+            </label>
+          ))}
+        </div>
+      </section>
 
       <section className="settings-group" aria-labelledby="set-new">
-        <h2 id="set-new" className="settings-group__title">Nowe ćwiczenie w planie</h2>
+        <h2 id="set-new" className="settings-group__title">{S.settings.newExercise.title}</h2>
         <p className="settings-group__hint">
-          Te wartości dostaje każde nowo dodane ćwiczenie. Zmiana nie wpływa na ćwiczenia już zapisane w planach.
+          {S.settings.newExercise.hint}
         </p>
-        <SettingRow label="Przerwa" id="s-rest">
+        <SettingRow label={S.settings.newExercise.rest} id="s-rest">
           <select id="s-rest" value={settings.defaultRestSec} onChange={save('defaultRestSec')}>
             {rest.map((s) => <option key={s} value={s}>{formatRest(s)}</option>)}
           </select>
         </SettingRow>
-        <SettingRow label="Serie" id="s-sets">
+        <SettingRow label={S.settings.newExercise.sets} id="s-sets">
           <select id="s-sets" value={settings.defaultSets} onChange={save('defaultSets')}>
             {range(1, 10).map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </SettingRow>
-        <SettingRow label="Serie rozgrzewkowe" id="s-warm">
+        <SettingRow label={S.settings.newExercise.warmupSets} id="s-warm">
           <select id="s-warm" value={settings.defaultWarmupSets} onChange={save('defaultWarmupSets')}>
             {range(0, 5).map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </SettingRow>
         <div className="settings-row">
-          <span className="settings-row__label">Powtórzenia</span>
+          <span className="settings-row__label">{S.settings.newExercise.reps}</span>
           <span className="settings-row__range">
-            <select aria-label="Powtórzenia od" value={settings.defaultRepsMin} onChange={save('defaultRepsMin')}>
+            <select aria-label={S.settings.newExercise.repsFrom}value={settings.defaultRepsMin} onChange={save('defaultRepsMin')}>
               {range(1, 30).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
             <span aria-hidden="true">–</span>
-            <select aria-label="Powtórzenia do" value={settings.defaultRepsMax} onChange={save('defaultRepsMax')}>
+            <select aria-label={S.settings.newExercise.repsTo}value={settings.defaultRepsMax} onChange={save('defaultRepsMax')}>
               {range(1, 30).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </span>
@@ -135,7 +159,7 @@ export default function SettingsPage() {
       </section>
 
       <section className="settings-group" aria-labelledby="set-effort">
-        <h2 id="set-effort" className="settings-group__title">Jak ciężko trenujesz?</h2>
+        <h2 id="set-effort" className="settings-group__title">{S.settings.effort.title}</h2>
         <div role="radiogroup" aria-labelledby="set-effort">
           {EFFORT_OPTIONS.map((o) => (
             <label key={o.value} className="settings-row settings-radio">
@@ -153,15 +177,15 @@ export default function SettingsPage() {
             </label>
           ))}
         </div>
-        <p className="settings-group__hint">Jeśli oceniasz trudność serii, podpowiedź porówna ją z tym celem.</p>
+        <p className="settings-group__hint">{S.settings.effort.hint}</p>
       </section>
 
       <section className="settings-group" aria-labelledby="set-goal">
-        <h2 id="set-goal" className="settings-group__title">Motywacja</h2>
+        <h2 id="set-goal" className="settings-group__title">{S.settings.motivation.title}</h2>
         <p className="settings-group__hint">
-          Tydzień (od poniedziałku do niedzieli) liczy się do serii na ekranie Start, gdy zrobisz tyle treningów.
+          {S.settings.motivation.hint}
         </p>
-        <SettingRow label="Cel: treningi w tygodniu" id="s-goal">
+        <SettingRow label={S.settings.motivation.weeklyGoal} id="s-goal">
           <select id="s-goal" value={clampGoal(settings.weeklyGoal)} onChange={save('weeklyGoal')}>
             {range(1, 7).map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
@@ -169,9 +193,9 @@ export default function SettingsPage() {
       </section>
 
       <section className="settings-group" aria-labelledby="set-rest">
-        <h2 id="set-rest" className="settings-group__title">Koniec przerwy</h2>
+        <h2 id="set-rest" className="settings-group__title">{S.settings.restEnd.title}</h2>
         <p className="settings-group__hint">
-          Na koniec przerwy zawsze pojawia się duży napis „Koniec przerwy!”. Dźwięk gra też przy wyciszonym iPhonie, gdy aplikacja jest otwarta. Wibracja działa tylko na Androidzie (na iPhonie przy „Tylko wibracja” zobaczysz sam napis).
+          {S.settings.restEnd.hint}
         </p>
         <div role="radiogroup" aria-labelledby="set-rest">
           {REST_SOUND_PRESETS.map((o) => (
@@ -190,29 +214,29 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   className="settings-sound__play"
-                  aria-label={`Posłuchaj: ${o.label}`}
+                  aria-label={S.settings.restEnd.previewAria(o.label)}
                   onClick={() => void previewSound(o.value)}
                 >
-                  Posłuchaj
+                  {S.settings.restEnd.preview}
                 </button>
               )}
             </div>
           ))}
         </div>
         <ToggleRow
-          label="Odliczanie 3-2-1 (ciche tyknięcia)"
+          label={S.settings.restEnd.ticks}
           checked={settings.restTicks}
           disabled={!presetHasSound(settings.restSoundPreset)}
           onChange={(v) => void updateSettings({ restTicks: v })}
         />
         <ToggleRow
-          label="Wibracja"
+          label={S.settings.restEnd.vibration}
           checked={settings.restVibration}
           onChange={(v) => void updateSettings({ restVibration: v })}
         />
         {isAndroid() && (
           <ToggleRow
-            label="Graj w tle (eksperymentalne)"
+            label={S.settings.restEnd.backgroundAudio}
             checked={!!settings.restBackgroundAudio}
             disabled={!presetHasSound(settings.restSoundPreset)}
             onChange={(v) => void updateSettings({ restBackgroundAudio: v })}
@@ -220,7 +244,7 @@ export default function SettingsPage() {
         )}
         {isIOS() && (
           <ToggleRow
-            label="Graj przy wyciszonym iPhonie"
+            label={S.settings.restEnd.breakSilent}
             checked={!!settings.restSoundBreaksSilent}
             disabled={!presetHasSound(settings.restSoundPreset)}
             onChange={(v) => {
@@ -232,8 +256,8 @@ export default function SettingsPage() {
         {isIOS() && (
           <p className="settings-group__hint">
             {settings.restSoundBreaksSilent
-              ? 'Dźwięk zagra też z wyciszonym telefonem, ale zatrzyma muzykę z innych aplikacji (np. Spotify) — trzeba ją wznowić ręcznie.'
-              : 'Muzyka z innych aplikacji gra dalej (na moment się ścisza). Gdy telefon jest wyciszony przełącznikiem, dźwięku nie będzie — koniec przerwy widać na ekranie.'}
+              ? S.settings.restEnd.breakSilentOnHint
+              : S.settings.restEnd.breakSilentOffHint}
           </p>
         )}
         <RestLockNote background={!!settings.restBackgroundAudio} push={!!settings.restPush} />
@@ -241,8 +265,8 @@ export default function SettingsPage() {
       </section>
 
       <section className="settings-group" aria-labelledby="set-after">
-        <h2 id="set-after" className="settings-group__title">Po ukończeniu ćwiczenia</h2>
-        <p className="settings-group__hint">Co robi trening po zaliczeniu ostatniej serii ćwiczenia. Przerwa liczy się dalej.</p>
+        <h2 id="set-after" className="settings-group__title">{S.settings.afterExercise.title}</h2>
+        <p className="settings-group__hint">{S.settings.afterExercise.hint}</p>
         <div role="radiogroup" aria-labelledby="set-after">
           {AFTER_OPTIONS.map(([value, label]) => (
             <label key={value} className="settings-row settings-radio">
@@ -259,8 +283,8 @@ export default function SettingsPage() {
       </section>
 
       <section className="settings-group" aria-labelledby="set-theme">
-        <h2 id="set-theme" className="settings-group__title">Wygląd</h2>
-        <p className="settings-group__hint">Kolor przycisków i wyróżnień. Ustawienie tylko na tym telefonie.</p>
+        <h2 id="set-theme" className="settings-group__title">{S.settings.appearance.title}</h2>
+        <p className="settings-group__hint">{S.settings.appearance.hint}</p>
         <div role="radiogroup" aria-labelledby="set-theme">
           {THEMES.map((t) => (
             <label key={t.id} className="settings-row settings-radio">
@@ -284,17 +308,17 @@ export default function SettingsPage() {
       </section>
 
       <section className="settings-group" aria-labelledby="set-adv">
-        <h2 id="set-adv" className="settings-group__title">Zaawansowane</h2>
+        <h2 id="set-adv" className="settings-group__title">{S.settings.advanced.title}</h2>
         <p className="settings-group__hint">
-          Ocena trudności: przy każdej serii pojawi się przycisk „Trudność” z listą RPE (ile powtórzeń zostało jeszcze w zapasie). Pole jest opcjonalne.
+          {S.settings.advanced.hint}
         </p>
         <ToggleRow
-          label="Ocena trudności serii (RPE/RIR)"
+          label={S.settings.advanced.showRir}
           checked={settings.showRir}
           onChange={(v) => void updateSettings({ showRir: v })}
         />
         <ToggleRow
-          label="Pytaj o trudność po zaliczeniu serii"
+          label={S.settings.advanced.askDifficulty}
           checked={settings.showRir && settings.askDifficultyAfterSet}
           disabled={!settings.showRir}
           onChange={(v) => void updateSettings({ askDifficultyAfterSet: v })}
@@ -304,43 +328,43 @@ export default function SettingsPage() {
       <AccountSection settings={settings} />
 
       <section className="settings-group" aria-labelledby="set-data">
-        <h2 id="set-data" className="settings-group__title">Dane</h2>
+        <h2 id="set-data" className="settings-group__title">{S.settings.data.title}</h2>
         <Link to="/ustawienia/kopia" className="settings-row settings-link">
-          <span className="settings-row__label">Kopia zapasowa</span>
+          <span className="settings-row__label">{S.settings.data.backup}</span>
           <ChevronRight size={20} aria-hidden="true" />
         </Link>
         <Link to="/ustawienia/chmura" className="settings-row settings-link">
-          <span className="settings-row__label">Kopia w chmurze</span>
-          <span className="settings-cloud-state">{settings.cloudOn ? 'włączona' : 'wyłączona'}</span>
+          <span className="settings-row__label">{S.settings.data.cloud}</span>
+          <span className="settings-cloud-state">{settings.cloudOn ? S.settings.data.cloudOn : S.settings.data.cloudOff}</span>
           <ChevronRight size={20} aria-hidden="true" />
         </Link>
         {settings.cloudOn && <p className="settings-group__hint">{cloudStatusText(settings.cloudLastAt)}</p>}
         <Link to="/ustawienia/import" className="settings-row settings-link">
-          <span className="settings-row__label">Importuj historię</span>
+          <span className="settings-row__label">{S.settings.data.importHistory}</span>
           <ChevronRight size={20} aria-hidden="true" />
         </Link>
         <Link to="/ustawienia/plan-z-historii" className="settings-row settings-link">
-          <span className="settings-row__label">Odtwórz plan z historii</span>
+          <span className="settings-row__label">{S.settings.data.planFromHistory}</span>
           <ChevronRight size={20} aria-hidden="true" />
         </Link>
         <ToggleRow
-          label="Wysyłaj raporty błędów"
+          label={S.settings.data.errorReports}
           checked={settings.errorReports !== false}
           onChange={(v) => void updateSettings({ errorReports: v })}
         />
         <p className="settings-group__hint">
-          Gdy coś się zepsuje, aplikacja wysyła autorowi wersję, treść błędu, nazwę ekranu i model telefonu — bez treningów, ciężarów, notatek ani nazw.
+          {S.settings.data.errorReportsHint}
         </p>
       </section>
 
       <section className="settings-group" aria-labelledby="set-weight">
-        <h2 id="set-weight" className="settings-group__title">Ciężar</h2>
-        <SettingRow label="Krok ciężaru" id="s-step">
+        <h2 id="set-weight" className="settings-group__title">{S.settings.weight.title}</h2>
+        <SettingRow label={S.settings.weight.step} id="s-step">
           <select id="s-step" value={settings.defaultWeightStep} onChange={save('defaultWeightStep')}>
             {WEIGHT_STEP_OPTIONS.map((n) => <option key={n} value={n}>{kg(n)}</option>)}
           </select>
         </SettingRow>
-        <SettingRow label="Waga gryfu" id="s-bar">
+        <SettingRow label={S.settings.weight.bar} id="s-bar">
           <select id="s-bar" value={settings.barWeight} onChange={save('barWeight')}>
             {BAR_WEIGHT_OPTIONS.map((n) => <option key={n} value={n}>{kg(n)}</option>)}
           </select>
@@ -348,51 +372,51 @@ export default function SettingsPage() {
         <PlatesRow plates={settings.plates} />
         <button type="button" className="settings-row settings-link settings-calc" onClick={() => setCalcOpen(true)}>
           <span className="settings-row__label">
-            <Calculator size={18} aria-hidden="true" /> Kalkulator talerzy
+            <Calculator size={18} aria-hidden="true" /> {S.settings.weight.plateCalculator}
           </span>
           <ChevronRight size={20} aria-hidden="true" />
         </button>
       </section>
       {calcOpen && <PlateCalculatorSheet onClose={() => setCalcOpen(false)} />}
       {installOpen && <InstallGuideSheet onClose={() => setInstallOpen(false)} />}
-      {newsOpen && <WhatsNewSheet title="Co nowego" entries={CHANGELOG} showVersions onClose={() => setNewsOpen(false)} />}
+      {newsOpen && <WhatsNewSheet title={S.settings.whatsNew.title} entries={CHANGELOG} showVersions onClose={() => setNewsOpen(false)} />}
 
       <section className="settings-group" aria-labelledby="set-about">
-        <h2 id="set-about" className="settings-group__title">O aplikacji</h2>
+        <h2 id="set-about" className="settings-group__title">{S.settings.about.title}</h2>
         <button type="button" className="settings-row settings-link settings-calc" onClick={() => setInstallOpen(true)}>
           <span className="settings-row__label">
-            <Smartphone size={18} aria-hidden="true" /> Jak zainstalować na telefonie
+            <Smartphone size={18} aria-hidden="true" /> {S.settings.about.installGuide}
           </span>
           <ChevronRight size={20} aria-hidden="true" />
         </button>
         <div className="settings-row">
-          <span className="settings-row__label">Wersja</span>
+          <span className="settings-row__label">{S.settings.about.version}</span>
           <span className="settings-version">{APP_VERSION}</span>
         </div>
         <button type="button" className="settings-row settings-link settings-calc" onClick={() => setNewsOpen(true)}>
           <span className="settings-row__label">
-            <Sparkles size={18} aria-hidden="true" /> Co nowego
+            <Sparkles size={18} aria-hidden="true" /> {S.settings.about.whatsNew}
           </span>
           <ChevronRight size={20} aria-hidden="true" />
         </button>
         <p className="settings-group__hint settings-about">
-          Licencja GNU AGPL v3.0 —{' '}
-          <a href="https://github.com/repcak135/gym-app" target="_blank" rel="noreferrer">kod źródłowy</a>.
-          Ćwiczenia: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">free-exercise-db</a>{' '}
-          (ze zdjęciami) i opisy z katalogu{' '}
-          <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noreferrer">openGym</a> (AGPL v3.0, bez zdjęć).
+          {S.settings.about.licensePrefix}{' '}
+          <a href="https://github.com/repcak135/gym-app" target="_blank" rel="noreferrer">{S.settings.about.sourceCode}</a>.{' '}
+          {S.settings.about.exercisesPrefix} <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">free-exercise-db</a>{' '}
+          {S.settings.about.withPhotos}{' '}
+          <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noreferrer">openGym</a> {S.settings.about.noPhotos}
         </p>
       </section>
 
       <section className="settings-group settings-group--danger" aria-labelledby="set-danger">
-        <h2 id="set-danger" className="settings-group__title">Usuń dane</h2>
-        <p className="settings-group__hint">Tego nie da się cofnąć. Najpierw zrób kopię zapasową.</p>
+        <h2 id="set-danger" className="settings-group__title">{S.settings.danger.title}</h2>
+        <p className="settings-group__hint">{S.settings.danger.hint}</p>
         {deleted && <p className="settings-deleted" role="status">{deleted}</p>}
         <button type="button" className="settings-danger" onClick={() => void askDelete('imported')}>
-          Usuń zaimportowaną historię
+          {S.settings.danger.deleteImported}
         </button>
         <button type="button" className="settings-danger" onClick={() => void askDelete('all')}>
-          Usuń wszystkie dane
+          {S.settings.danger.deleteAll}
         </button>
       </section>
       {del && (
@@ -423,8 +447,8 @@ function RestLockNote({ background, push }: { background: boolean; push: boolean
     return (
       <p className="settings-group__hint settings-rest-lock">
         {background
-          ? 'Graj w tle: przerwa gra jako cichy plik audio z dźwiękiem na końcu, więc zagra też przy wygaszonym ekranie. Zużywa więcej baterii i może zatrzymać muzykę z innych aplikacji (np. Spotify); wibracja przy wygaszonym ekranie nie działa.'
-          : 'Wygaszony ekran: Android usypia aplikację, więc dźwięk może zagrać dopiero po powrocie do niej. Na treningu aplikacja sama nie wygasza ekranu — nie wyłączaj go przyciskiem albo włącz „Graj w tle”.'}
+          ? S.settings.restEnd.androidBgHint
+          : S.settings.restEnd.androidNoBgHint}
       </p>
     );
   }
@@ -432,8 +456,8 @@ function RestLockNote({ background, push }: { background: boolean; push: boolean
     return (
       <p className="settings-group__hint settings-rest-lock">
         {push
-          ? 'Zablokowany telefon: iPhone usypia aplikację, więc dźwięk aplikacji nie zagra — zamiast niego przyjdzie powiadomienie „Koniec przerwy”.'
-          : 'Zablokowany telefon: iPhone usypia aplikację i dźwięk zagra dopiero po powrocie do niej. Na treningu aplikacja sama nie wygasza ekranu — nie blokuj go przyciskiem.'}
+          ? S.settings.restEnd.iosPushHint
+          : S.settings.restEnd.iosNoPushHint}
       </p>
     );
   }
@@ -455,38 +479,38 @@ function PlatesRow({ plates }: { plates: number[] }) {
   const sorted = [...plates].sort((a, b) => b - a);
   const add = () => {
     const n = parseWeight(text);
-    if (n === null || n <= 0 || n > 100) return setError('Wpisz ciężar talerza, np. 0,5');
+    if (n === null || n <= 0 || n > 100) return setError(S.settings.weight.plateError);
     setError(null);
     setText('');
     if (!plates.includes(n)) void updateSettings({ plates: [...plates, n].sort((a, b) => b - a) });
   };
   return (
     <div className="settings-plates">
-      <span className="settings-row__label">Dostępne talerze</span>
-      <ul className="settings-plates__list" aria-label="Dostępne talerze">
+      <span className="settings-row__label">{S.settings.weight.platesLabel}</span>
+      <ul className="settings-plates__list" aria-label={S.settings.weight.platesLabel}>
         {sorted.map((p) => (
           <li key={p}>
             {kg(p)}
             <button
               type="button"
-              aria-label={`Usuń talerz ${kg(p)}`}
+              aria-label={S.settings.weight.removePlateAria(kg(p))}
               onClick={() => void updateSettings({ plates: plates.filter((x) => x !== p) })}
             >
               <X size={14} aria-hidden="true" />
             </button>
           </li>
         ))}
-        {sorted.length === 0 && <li className="settings-plates__empty">brak — sam gryf</li>}
+        {sorted.length === 0 && <li className="settings-plates__empty">{S.settings.weight.noPlates}</li>}
       </ul>
       <form className="settings-plates__add" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input
           inputMode="decimal"
-          aria-label="Nowy talerz (kg)"
-          placeholder="np. 0,5"
+          aria-label={S.settings.weight.newPlateAria}
+          placeholder={S.settings.weight.newPlatePlaceholder}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="submit">Dodaj talerz</button>
+        <button type="submit">{S.settings.weight.addPlate}</button>
       </form>
       {error && <p className="settings-plates__error" role="alert">{error}</p>}
     </div>

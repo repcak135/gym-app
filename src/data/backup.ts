@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, getSettings, migrateSound, updateSettings } from './s
 import { APP_VERSION } from '../version';
 import { getTheme, isThemeId, setTheme, type ThemeId } from '../theme/themes';
 import { chosenLang, isLang, storeLang, type Lang } from '../i18n/lang';
+import { S } from '../i18n';
 import type {
   AppSettings, BodyEntry, Exercise, ExerciseAlias, ExerciseNote, Measure, Plan, Workout, WorkoutSet,
 } from './types';
@@ -114,14 +115,14 @@ const str = (v: unknown) => typeof v === 'string' && v.length > 0;
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 
 const TABLE_CHECKS: Record<Exclude<keyof BackupData, 'settings'>, [label: string, ok: (r: Row) => boolean]> = {
-  plans: ['plany', (r) => str(r.id) && typeof r.name === 'string' && Array.isArray(r.days)],
-  workouts: ['treningi', (r) => str(r.id) && num(r.startedAt)],
-  sets: ['serie', (r) => str(r.id) && str(r.workoutId) && str(r.exerciseId) && num(r.weight) && num(r.reps)],
-  notes: ['notatki', (r) => str(r.exerciseId) && typeof r.text === 'string'],
-  aliases: ['dopasowania ćwiczeń', (r) => str(r.sourceName) && str(r.exerciseId)],
-  body: ['pomiary', (r) => str(r.id) && str(r.date)],
-  customExercises: ['własne ćwiczenia', (r) => str(r.id) && typeof r.name === 'string'],
-  exerciseOverrides: ['ustawienia ćwiczeń', (r) => str(r.id)],
+  plans: [S.data.backup.tablePlans, (r) => str(r.id) && typeof r.name === 'string' && Array.isArray(r.days)],
+  workouts: [S.data.backup.tableWorkouts, (r) => str(r.id) && num(r.startedAt)],
+  sets: [S.data.backup.tableSets, (r) => str(r.id) && str(r.workoutId) && str(r.exerciseId) && num(r.weight) && num(r.reps)],
+  notes: [S.data.backup.tableNotes, (r) => str(r.exerciseId) && typeof r.text === 'string'],
+  aliases: [S.data.backup.tableAliases, (r) => str(r.sourceName) && str(r.exerciseId)],
+  body: [S.data.backup.tableBody, (r) => str(r.id) && str(r.date)],
+  customExercises: [S.data.backup.tableCustomExercises, (r) => str(r.id) && typeof r.name === 'string'],
+  exerciseOverrides: [S.data.backup.tableExerciseOverrides, (r) => str(r.id)],
 };
 
 /** Upgrades an older file to the current layout. Tables added later are empty in older files. */
@@ -136,7 +137,7 @@ function migrate(raw: Row): Row {
 const SOUND_PRESETS: string[] = ['bell', 'gong', 'twoTones', 'beeps', 'vibrate', 'silent'];
 
 function cleanSettings(raw: unknown): BackupSettings {
-  if (!isObj(raw)) throw new BackupError('Plik jest uszkodzony (ustawienia).');
+  if (!isObj(raw)) throw new BackupError(S.data.backup.errSettings);
   const out: Record<string, unknown> = {};
   for (const [k, def] of Object.entries(DEFAULT_SETTINGS)) {
     if (DEVICE_ONLY.has(k)) continue;
@@ -155,21 +156,21 @@ export function parseBackup(text: string): BackupFile {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new BackupError('To nie jest plik kopii (nie da się go odczytać).');
+    throw new BackupError(S.data.backup.errUnreadable);
   }
   if (!isObj(raw) || raw.app !== 'gym-app' || !num(raw.formatVersion)) {
-    throw new BackupError('To nie jest plik kopii tej aplikacji.');
+    throw new BackupError(S.data.backup.errNotThisApp);
   }
   if ((raw.formatVersion as number) > BACKUP_FORMAT_VERSION) {
-    throw new BackupError('Ta kopia pochodzi z nowszej wersji aplikacji. Zaktualizuj aplikację (zamknij ją i otwórz ponownie) i spróbuj jeszcze raz.');
+    throw new BackupError(S.data.backup.errNewer);
   }
-  if (!num(raw.exportedAt)) throw new BackupError('Plik kopii jest uszkodzony (brak daty).');
+  if (!num(raw.exportedAt)) throw new BackupError(S.data.backup.errNoDate);
   const file = migrate(raw);
   const data = file.data as Row;
   for (const [table, [label, ok]] of Object.entries(TABLE_CHECKS)) {
     const rows = data[table];
     if (!Array.isArray(rows) || !rows.every((r) => isObj(r) && ok(r))) {
-      throw new BackupError(`Plik kopii jest uszkodzony (${label}).`);
+      throw new BackupError(S.data.backup.errCorrupt(label));
     }
   }
   data.settings = cleanSettings(data.settings);

@@ -1,5 +1,8 @@
 // "Co nowego" — what changed in each version, in plain Polish for the people using the app.
-// Newest first. Every user-visible release bumps the version in package.json and adds an entry here.
+// Newest first. Every user-visible release bumps the version in package.json and adds an entry here,
+// plus the same items in English in changelog-en.json (shown in the English version).
+import { getLang } from '../i18n/lang';
+import changelogEn from './changelog-en.json';
 
 export interface ChangelogEntry {
   /** Same as package.json, e.g. "0.9.0". */
@@ -7,6 +10,11 @@ export interface ChangelogEntry {
   /** Release day, YYYY-MM-DD. */
   date: string;
   items: string[];
+}
+
+/** The entry's items in the app language (English falls back to Polish when missing). */
+export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
+  return (lang === 'en' && (changelogEn as Record<string, string[]>)[entry.version]) || entry.items;
 }
 
 export const CHANGELOG: ChangelogEntry[] = [

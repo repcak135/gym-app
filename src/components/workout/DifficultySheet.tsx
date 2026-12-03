@@ -3,6 +3,7 @@ import type { WorkoutSet } from '../../data/types';
 import { DIFFICULTY_LEVELS } from '../../data/difficulty';
 import { formatKg } from '../../data/progression';
 import { updateSet } from '../../data/workouts';
+import { S } from '../../i18n';
 import '../Sheet.css';
 import './DifficultySheet.css';
 
@@ -26,15 +27,15 @@ export default function DifficultySheet({ set, onClose, onPick }: Props) {
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
     >
-      <div role="dialog" aria-label="Jak ciężka była ta seria?" aria-modal="true" className="sheet diff-sheet">
-        <button type="button" className="diff-sheet__close" aria-label="Zamknij" onClick={onClose}>
+      <div role="dialog" aria-label={S.workout.difficulty.title} aria-modal="true" className="sheet diff-sheet">
+        <button type="button" className="diff-sheet__close" aria-label={S.workout.difficulty.close} onClick={onClose}>
           <X size={22} aria-hidden="true" />
         </button>
         <div className="diff-sheet__head">
-          <h2 className="diff-sheet__title">Jak ciężka była ta seria?</h2>
+          <h2 className="diff-sheet__title">{S.workout.difficulty.title}</h2>
           <p className="diff-sheet__sub">{formatKg(set.weight)} kg × {set.reps}</p>
         </div>
-        <div className="diff-sheet__list" role="radiogroup" aria-label="Trudność serii">
+        <div className="diff-sheet__list" role="radiogroup" aria-label={S.workout.difficulty.group}>
           {DIFFICULTY_LEVELS.map((l) => {
             const active = set.rir !== undefined && Math.min(5, set.rir) === l.rir;
             return (
@@ -43,7 +44,7 @@ export default function DifficultySheet({ set, onClose, onPick }: Props) {
                 type="button"
                 role="radio"
                 aria-checked={active}
-                aria-label={`RPE ${l.rpe} — ${l.label}, ${l.spoken}`}
+                aria-label={S.workout.difficulty.rowLabel(l.rpe, l.label, l.spoken)}
                 className={`diff-row${active ? ' diff-row--active' : ''}`}
                 style={{ ['--diff-color' as string]: l.color }}
                 onClick={() => void pick(l.rir)}
@@ -59,7 +60,7 @@ export default function DifficultySheet({ set, onClose, onPick }: Props) {
           })}
         </div>
         <button type="button" className="diff-sheet__clear" onClick={() => void pick(null)}>
-          Wyczyść ocenę
+          {S.workout.difficulty.clear}
         </button>
       </div>
     </div>

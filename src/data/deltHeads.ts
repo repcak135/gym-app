@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import type { Exercise } from './types';
 import overridesData from './delt-overrides.json' with { type: 'json' };
 
@@ -7,10 +8,10 @@ export interface Delts {
   secondary: DeltHead[];
 }
 
-export const DELT_LABEL: Record<DeltHead, string> = { front: 'przód', side: 'bok', rear: 'tył' };
+export const DELT_LABEL: Record<DeltHead, string> = S.exercises.deltHeads;
 
 export function deltChipLabel(h: DeltHead): string {
-  return `Barki — ${DELT_LABEL[h]}`;
+  return S.exercises.deltChip(DELT_LABEL[h]);
 }
 
 /** Heads of an exercise in the given role; none when the exercise has no `delts`. */

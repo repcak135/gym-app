@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
+import { S } from '../i18n';
 import { setUserNames } from '../data/exercises';
 import { SLANG } from '../data/slang';
 import type { Exercise } from '../data/types';
@@ -23,16 +24,16 @@ export default function OtherNames({ exercise }: { exercise: Exercise }) {
 
   return (
     <section className="detail-section" aria-labelledby="other-names">
-      <p className="detail-section-title" id="other-names">Inne nazwy</p>
+      <p className="detail-section-title" id="other-names">{S.exercises.otherNames.title}</p>
       {(own.length > 0 || slang.length > 0) && (
-        <ul className="other-names" aria-label="Inne nazwy">
+        <ul className="other-names" aria-label={S.exercises.otherNames.title}>
           {own.map((n) => (
             <li key={`u:${n}`} className="chip chip--primary other-names__chip">
               {n}
               <button
                 type="button"
                 className="other-names__remove"
-                aria-label={`Usuń nazwę ${n}`}
+                aria-label={S.exercises.otherNames.remove(n)}
                 onClick={() => void setUserNames(exercise.id, own.filter((x) => x !== n))}
               >
                 <X size={14} aria-hidden="true" />
@@ -54,18 +55,18 @@ export default function OtherNames({ exercise }: { exercise: Exercise }) {
         <input
           type="text"
           className="detail-select"
-          placeholder="np. nazwa z Twojej siłowni"
-          aria-label="Nowa inna nazwa"
+          placeholder={S.exercises.otherNames.placeholder}
+          aria-label={S.exercises.otherNames.inputLabel}
           value={text}
           maxLength={60}
           onChange={(e) => setText(e.target.value)}
           autoCorrect="off"
         />
         <button type="submit" className="detail-btn detail-btn--edit other-names__btn" disabled={!text.trim()}>
-          <Plus size={16} aria-hidden="true" /> Dodaj
+          <Plus size={16} aria-hidden="true" /> {S.exercises.otherNames.add}
         </button>
       </form>
-      <p className="other-names__hint">Wyszukiwarka znajdzie ćwiczenie także po tych nazwach.</p>
+      <p className="other-names__hint">{S.exercises.otherNames.hint}</p>
     </section>
   );
 }

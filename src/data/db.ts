@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type { Exercise, ExerciseNote, Plan, Workout, WorkoutSet, AppSettings, ExerciseAlias, BodyEntry } from './types';
+import { getLang } from '../i18n/lang';
 
 export class GymDatabase extends Dexie {
   exercises!: Table<Exercise, string>;
@@ -27,3 +28,14 @@ export class GymDatabase extends Dexie {
 }
 
 export const db = new GymDatabase();
+
+/**
+ * English mode: a built-in exercise reads with its English name as `name` and the Polish one in
+ * `nameEn` (so search and the CSV import still match both). Only custom exercises (no `nameEn`)
+ * are ever written back whole, so the swapped names never reach the database.
+ */
+export function englishNames(ex: Exercise): Exercise {
+  return ex && ex.nameEn && !ex.custom ? { ...ex, name: ex.nameEn, nameEn: ex.name } : ex;
+}
+
+if (getLang() === 'en') db.exercises.hook('reading', englishNames);

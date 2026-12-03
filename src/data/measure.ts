@@ -1,4 +1,5 @@
 import type { Exercise, Measure } from './types';
+import { S } from '../i18n';
 
 export function measureOf(ex: Pick<Exercise, 'measure' | 'measureOverride'> | undefined): Measure {
   return ex?.measureOverride ?? ex?.measure ?? 'reps';
@@ -17,9 +18,9 @@ export function formatDuration(sec: number): string {
 /** distance: "40 m"; timeDistance: "2,5 km" from 1000 m, "800 m" below. */
 export function formatDistance(m: number, measure: Measure): string {
   if (measure === 'timeDistance' && m >= 1000) {
-    return `${String(Math.round(m / 100) / 10).replace('.', ',')} km`;
+    return `${String(Math.round(m / 100) / 10).replace('.', S.workout.decimalSep)} km`;
   }
-  return `${String(Math.round(m * 10) / 10).replace('.', ',')} m`;
+  return `${String(Math.round(m * 10) / 10).replace('.', S.workout.decimalSep)} m`;
 }
 
 /** "45" → 45, "1:30" → 90, "1:02:05" → 3725; null when it is not a duration. */
@@ -32,8 +33,8 @@ export function parseDuration(text: string): number | null {
 }
 
 export const MEASURE_OPTIONS: { value: Measure; label: string }[] = [
-  { value: 'reps', label: 'Powtórzenia' },
-  { value: 'time', label: 'Czas (np. deska)' },
-  { value: 'distance', label: 'Dystans (np. spacer farmera)' },
-  { value: 'timeDistance', label: 'Czas i dystans (cardio)' },
+  { value: 'reps', label: S.workout.measure.reps },
+  { value: 'time', label: S.workout.measure.time },
+  { value: 'distance', label: S.workout.measure.distance },
+  { value: 'timeDistance', label: S.workout.measure.timeDistance },
 ];

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 
+import { S } from '../../i18n';
 import { workoutsLabel } from '../../data/plural';
 
-const SHORT_MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const SHORT_MONTHS = S.history.dates.monthsShort;
 const W = 320;
 const H = 120;
 const AXIS = 16; // room for month labels under the bars
@@ -42,7 +43,7 @@ export default function WeekBars({ weeks }: { weeks: { weekStart: number; count:
   const avgY = TOP + plotH - (avg / max) * plotH;
   return (
     <div className="weekbars">
-      <svg viewBox={`0 0 ${W} ${H}`} className="weekbars__svg" role="img" aria-label={`Treningi w tygodniu, średnio ${avg.toFixed(1).replace('.', ',')} na tydzień`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="weekbars__svg" role="img" aria-label={S.history.weekBars.label(avg.toFixed(1).replace('.', S.history.dates.decimal))}>
         {[...Array(max + 1).keys()]
           .filter((v) => v > 0 && (max <= 4 || v % 2 === 0))
           .map((v) => {
@@ -86,7 +87,7 @@ export default function WeekBars({ weeks }: { weeks: { weekStart: number; count:
       <p className="weekbars__caption" aria-live="polite">
         {selected
           ? `${weekLabel(selected.weekStart)}: ${workoutsLabel(selected.count)}`
-          : `Średnio ${avg.toFixed(1).replace('.', ',')} / tydzień (przerywana linia)`}
+          : S.history.weekBars.average(avg.toFixed(1).replace('.', S.history.dates.decimal))}
       </p>
     </div>
   );

@@ -12,6 +12,7 @@ import type { PlanDay } from '../data/types';
 import NameSheet from '../components/NameSheet';
 import ConfirmSheet from '../components/ConfirmSheet';
 import { useStartDay } from '../components/useStartDay';
+import { S } from '../i18n';
 import { formatDate, exercisesLabel } from './planFormat';
 import '../components/Sheet.css';
 import './ExercisesPage.css';
@@ -35,14 +36,14 @@ export default function PlanDetailPage() {
   const { start, sheet: startSheet } = useStartDay();
 
   if (plan === undefined) {
-    return <article><p className="plan-muted">Ładowanie…</p></article>;
+    return <article><p className="plan-muted">{S.plans.loading}</p></article>;
   }
 
   if (plan === null) {
     return (
       <article>
-        <p>Nie znaleziono planu</p>
-        <Link to="/plany" className="plan-btn">Wróć do planów</Link>
+        <p>{S.plans.planNotFound}</p>
+        <Link to="/plany" className="plan-btn">{S.plans.backToPlans}</Link>
       </article>
     );
   }
@@ -51,14 +52,14 @@ export default function PlanDetailPage() {
 
   const removeDay = async (day: PlanDay) => {
     const restore = await removeDayUndoable(plan.id, day.id);
-    showUndo(`Usunięto dzień „${day.name}”`, restore);
+    showUndo(S.plans.detail.removedDay(day.name), restore);
   };
 
   return (
     <article>
-      <Link to="/plany" className="plan-back" aria-label="Wróć do planów">
+      <Link to="/plany" className="plan-back" aria-label={S.plans.backToPlans}>
         <ArrowLeft size={18} aria-hidden="true" />
-        Plany
+        {S.plans.plansTitle}
       </Link>
 
       <div className="plan-title-row">
@@ -66,7 +67,7 @@ export default function PlanDetailPage() {
         <button
           type="button"
           className="icon-btn"
-          aria-label="Zmień nazwę planu"
+          aria-label={S.plans.detail.renamePlan}
           onClick={() => setModal({ kind: 'renamePlan' })}
         >
           <Pencil size={18} aria-hidden="true" />
@@ -74,12 +75,12 @@ export default function PlanDetailPage() {
       </div>
 
       <div className="plan-sub">
-        <span>Start: {formatDate(plan.startedAt)}</span>
+        <span>{S.plans.startLabel(formatDate(plan.startedAt))}</span>
         {isActive ? (
-          <span className="badge-custom">Aktywny</span>
+          <span className="badge-custom">{S.plans.active}</span>
         ) : (
           <button type="button" className="plan-btn" onClick={() => void setActivePlan(plan.id)}>
-            Ustaw jako aktywny
+            {S.plans.setActive}
           </button>
         )}
       </div>
@@ -95,7 +96,7 @@ export default function PlanDetailPage() {
             <button
               type="button"
               className="day-row__start"
-              aria-label={`Rozpocznij trening: ${day.name}`}
+              aria-label={S.plans.detail.startWorkout(day.name)}
               disabled={day.items.length === 0}
               onClick={() => start(plan.id, day.id)}
             >
@@ -104,7 +105,7 @@ export default function PlanDetailPage() {
             <button
               type="button"
               className="icon-btn"
-              aria-label={`Przesuń w górę: ${day.name}`}
+              aria-label={S.plans.moveUp(day.name)}
               disabled={i === 0}
               onClick={() => void moveDay(plan.id, day.id, -1)}
             >
@@ -113,7 +114,7 @@ export default function PlanDetailPage() {
             <button
               type="button"
               className="icon-btn"
-              aria-label={`Przesuń w dół: ${day.name}`}
+              aria-label={S.plans.moveDown(day.name)}
               disabled={i === plan.days.length - 1}
               onClick={() => void moveDay(plan.id, day.id, 1)}
             >
@@ -122,7 +123,7 @@ export default function PlanDetailPage() {
             <button
               type="button"
               className="icon-btn"
-              aria-label={`Opcje dnia ${day.name}`}
+              aria-label={S.plans.detail.dayOptionsFor(day.name)}
               onClick={() => setModal({ kind: 'dayOptions', day })}
             >
               <MoreHorizontal size={22} aria-hidden="true" />
@@ -137,19 +138,19 @@ export default function PlanDetailPage() {
         className="plan-btn plan-btn--block plan-add-day"
         onClick={() => setModal({ kind: 'newDay' })}
       >
-        Dodaj dzień
+        {S.plans.detail.addDay}
       </button>
 
       <Link to={`/plany/${plan.id}/wyslij`} className="plan-btn plan-btn--block plan-share-link">
         <Send size={18} aria-hidden="true" />
-        Wyślij plan
+        {S.plans.detail.sendPlan}
       </Link>
 
       {startSheet}
 
       {modal?.kind === 'renamePlan' && (
         <NameSheet
-          title="Zmień nazwę"
+          title={S.plans.rename}
           initialValue={plan.name}
           onCancel={() => setModal(null)}
           onSave={async (name) => {
@@ -161,8 +162,8 @@ export default function PlanDetailPage() {
 
       {modal?.kind === 'newDay' && (
         <NameSheet
-          title="Nowy dzień"
-          initialValue={`Day ${plan.days.length + 1} `}
+          title={S.plans.detail.newDay}
+          initialValue={S.plans.newDayInitial(plan.days.length + 1)}
           onCancel={() => setModal(null)}
           onSave={async (name) => {
             const day = await addDay(plan.id, name);
@@ -178,19 +179,19 @@ export default function PlanDetailPage() {
           onClick={(e) => { if (e.target === e.currentTarget) setModal(null); }}
           onKeyDown={(e) => { if (e.key === 'Escape') setModal(null); }}
         >
-          <div role="dialog" aria-label="Opcje dnia" aria-modal="true" className="sheet">
+          <div role="dialog" aria-label={S.plans.detail.dayOptions} aria-modal="true" className="sheet">
             <div className="sheet__handle" aria-hidden="true" />
             <p className="sheet__title">{modal.day.name}</p>
             <div className="sheet__list">
               <button type="button" className="sheet__option" onClick={() => setModal({ kind: 'renameDay', day: modal.day })}>
-                Zmień nazwę
+                {S.plans.rename}
               </button>
               <button
                 type="button"
                 className="sheet__option plan-option--danger"
                 onClick={() => setModal({ kind: 'deleteDay', day: modal.day })}
               >
-                Usuń
+                {S.plans.remove}
               </button>
             </div>
           </div>
@@ -199,7 +200,7 @@ export default function PlanDetailPage() {
 
       {modal?.kind === 'renameDay' && (
         <NameSheet
-          title="Zmień nazwę"
+          title={S.plans.rename}
           initialValue={modal.day.name}
           onCancel={() => setModal(null)}
           onSave={async (name) => {
@@ -211,7 +212,7 @@ export default function PlanDetailPage() {
 
       {modal?.kind === 'deleteDay' && (
         <ConfirmSheet
-          title="Usunąć dzień?"
+          title={S.plans.detail.deleteDayTitle}
           onCancel={() => setModal(null)}
           onConfirm={() => { void removeDay(modal.day); setModal(null); }}
         />

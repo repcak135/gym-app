@@ -1,4 +1,5 @@
 import { hideToast, useToast } from '../undo';
+import { S } from '../i18n';
 import './UndoToast.css';
 
 export default function UndoToast() {
@@ -18,7 +19,7 @@ export default function UndoToast() {
                 void undo();
               }}
             >
-              Cofnij
+              {S.settings.undo}
             </button>
           )}
         </div>

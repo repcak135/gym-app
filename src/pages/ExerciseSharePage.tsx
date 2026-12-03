@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
 
 import { db } from '../data/db';
+import { S } from '../i18n';
 import { MAX_SHARED_EXERCISES, encodeExercises, exercisesShareUrl } from '../data/exerciseShare';
 import ShareLinkPanel from '../components/ShareLinkPanel';
 import './PlansPage.css';
@@ -28,43 +29,44 @@ export default function ExerciseSharePage() {
 
   const backTo = exerciseId ? `/cwiczenia/${encodeURIComponent(exerciseId)}` : '/cwiczenia?t=moje';
 
-  if (list === undefined) return <article><p className="plan-muted">Ładowanie…</p></article>;
+  if (list === undefined) return <article><p className="plan-muted">{S.exercises.share.loading}</p></article>;
   if (list.length === 0) {
     return (
       <article>
-        <p>{exerciseId ? 'Nie znaleziono własnego ćwiczenia.' : 'Nie masz jeszcze własnych ćwiczeń.'}</p>
-        <Link to="/cwiczenia" className="plan-btn">Wróć do ćwiczeń</Link>
+        <p>{exerciseId ? S.exercises.share.notFoundOne : S.exercises.share.noneYet}</p>
+        <Link to="/cwiczenia" className="plan-btn">{S.exercises.share.backToExercises}</Link>
       </article>
     );
   }
 
-  const title = exerciseId ? shown[0].name : 'Moje ćwiczenia';
+  const title = exerciseId ? shown[0].name : S.exercises.share.myExercises;
 
   return (
     <article className="pshare">
-      <Link to={backTo} className="plan-back" aria-label="Wróć">
+      <Link to={backTo} className="plan-back" aria-label={S.exercises.share.back}>
         <ArrowLeft size={18} aria-hidden="true" />
-        {exerciseId ? title : 'Ćwiczenia'}
+        {exerciseId ? title : S.exercises.share.exercises}
       </Link>
-      <h1>{exerciseId ? 'Wyślij ćwiczenie' : 'Wyślij moje ćwiczenia'}</h1>
+      <h1>{exerciseId ? S.exercises.share.sendOne : S.exercises.share.sendAll}</h1>
       <p className="plan-muted">
-        Znajomy skanuje kod w aplikacji: Plany → Skanuj kod QR (albo Ćwiczenia → Moje → Skanuj kod QR).
-        Dodaje się u niego jako jego własne ćwiczenie — bez Twojej notatki.
+        {S.exercises.share.how1}
+        {' '}
+        {S.exercises.share.how2}
       </p>
       {!exerciseId && (
         <p className="plan-muted">
-          Ćwiczeń: {shown.length}
-          {list.length > shown.length && ` (wysyłam pierwsze ${MAX_SHARED_EXERCISES} z ${list.length})`}
+          {S.exercises.share.count(shown.length)}
+          {list.length > shown.length && S.exercises.share.limited(MAX_SHARED_EXERCISES, list.length)}
         </p>
       )}
 
       <ShareLinkPanel
         url={url}
         shareTitle={title}
-        shareText={`Ćwiczenia: ${title}`}
-        qrLabel="Kod QR ćwiczeń"
-        tooLongText="Za dużo danych na kod QR — wyślij link."
-        linkLabel="Link do ćwiczeń"
+        shareText={S.exercises.share.shareText(title)}
+        qrLabel={S.exercises.share.qrLabel}
+        tooLongText={S.exercises.share.tooLong}
+        linkLabel={S.exercises.share.linkLabel}
       />
     </article>
   );

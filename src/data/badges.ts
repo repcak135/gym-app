@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import { weekProgress, weekStartOf } from './motivation';
 import { computeRecords, countedSets, workingSets, type ExerciseRecords } from './records';
 import type { StatsInput } from './stats';
@@ -26,18 +27,18 @@ interface Def {
 }
 
 const DEFS: Def[] = [
-  { id: 'first', title: 'Pierwszy trening', description: 'Ukończ pierwszy trening', target: 1, metric: 'workouts' },
-  { id: 'w10', title: '10 treningów', description: 'Ukończ 10 treningów', target: 10, metric: 'workouts' },
-  { id: 'w50', title: '50 treningów', description: 'Ukończ 50 treningów', target: 50, metric: 'workouts' },
-  { id: 'w100', title: '100 treningów', description: 'Ukończ 100 treningów', target: 100, metric: 'workouts' },
-  { id: 'w250', title: '250 treningów', description: 'Ukończ 250 treningów', target: 250, metric: 'workouts' },
-  { id: 'streak4', title: '4 tygodnie z rzędu', description: 'Zrealizuj cel tygodnia 4 tygodnie z rzędu', target: 4, metric: 'run' },
-  { id: 'streak12', title: '12 tygodni z rzędu', description: 'Zrealizuj cel tygodnia 12 tygodni z rzędu', target: 12, metric: 'run' },
-  { id: 'kg100', title: 'Pierwsze 100 kg', description: 'Zrób serię roboczą z ciężarem 100 kg lub więcej', target: 100, metric: 'heaviest' },
-  { id: 'sets1000', title: '1000 serii', description: 'Zrób 1000 serii roboczych', target: 1000, metric: 'sets' },
-  { id: 'rec10', title: '10 rekordów', description: 'Pobij 10 rekordów (ciężar, 1RM, objętość albo powtórzenia)', target: 10, metric: 'records' },
-  { id: 'rec50', title: '50 rekordów', description: 'Pobij 50 rekordów', target: 50, metric: 'records' },
-  { id: 'rec100', title: '100 rekordów', description: 'Pobij 100 rekordów', target: 100, metric: 'records' },
+  { id: 'first', title: S.history.badges.first.title, description: S.history.badges.first.description, target: 1, metric: 'workouts' },
+  { id: 'w10', title: S.history.badges.w10.title, description: S.history.badges.w10.description, target: 10, metric: 'workouts' },
+  { id: 'w50', title: S.history.badges.w50.title, description: S.history.badges.w50.description, target: 50, metric: 'workouts' },
+  { id: 'w100', title: S.history.badges.w100.title, description: S.history.badges.w100.description, target: 100, metric: 'workouts' },
+  { id: 'w250', title: S.history.badges.w250.title, description: S.history.badges.w250.description, target: 250, metric: 'workouts' },
+  { id: 'streak4', title: S.history.badges.streak4.title, description: S.history.badges.streak4.description, target: 4, metric: 'run' },
+  { id: 'streak12', title: S.history.badges.streak12.title, description: S.history.badges.streak12.description, target: 12, metric: 'run' },
+  { id: 'kg100', title: S.history.badges.kg100.title, description: S.history.badges.kg100.description, target: 100, metric: 'heaviest' },
+  { id: 'sets1000', title: S.history.badges.sets1000.title, description: S.history.badges.sets1000.description, target: 1000, metric: 'sets' },
+  { id: 'rec10', title: S.history.badges.rec10.title, description: S.history.badges.rec10.description, target: 10, metric: 'records' },
+  { id: 'rec50', title: S.history.badges.rec50.title, description: S.history.badges.rec50.description, target: 50, metric: 'records' },
+  { id: 'rec100', title: S.history.badges.rec100.title, description: S.history.badges.rec100.description, target: 100, metric: 'records' },
 ];
 
 function finishedChronological(input: StatsInput): { workout: Workout; sets: WorkoutSet[] }[] {

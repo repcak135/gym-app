@@ -1,4 +1,5 @@
 import { db } from './db';
+import { S } from '../i18n';
 import { getSettings, updateSettings } from './settings';
 import { formatDistance, formatDuration, measureOf } from './measure';
 import { setsLabel } from './plural';
@@ -69,7 +70,7 @@ function todayLocal(): string {
 
 function cleanName(name: string): string {
   const trimmed = name.trim();
-  if (!trimmed) throw new Error('Podaj nazwę');
+  if (!trimmed) throw new Error(S.plans.enterName);
   return trimmed;
 }
 
@@ -80,7 +81,7 @@ function clamp(value: number, min: number, max: number): number {
 async function mutatePlan(planId: string, fn: (plan: Plan) => void): Promise<void> {
   await db.transaction('rw', db.plans, async () => {
     const plan = await db.plans.get(planId);
-    if (!plan) throw new Error('Nie znaleziono planu');
+    if (!plan) throw new Error(S.plans.planNotFound);
     fn(plan);
     await db.plans.put(plan);
   });
@@ -89,7 +90,7 @@ async function mutatePlan(planId: string, fn: (plan: Plan) => void): Promise<voi
 async function mutateDay(planId: string, dayId: string, fn: (day: PlanDay) => void): Promise<void> {
   await mutatePlan(planId, (plan) => {
     const day = plan.days.find((d) => d.id === dayId);
-    if (!day) throw new Error('Nie znaleziono dnia');
+    if (!day) throw new Error(S.plans.dayNotFound);
     fn(day);
   });
 }
@@ -117,10 +118,10 @@ export async function renamePlan(id: string, name: string): Promise<void> {
 
 export async function copyPlan(id: string): Promise<Plan> {
   const src = await db.plans.get(id);
-  if (!src) throw new Error('Nie znaleziono planu');
+  if (!src) throw new Error(S.plans.planNotFound);
   const copy: Plan = {
     id: crypto.randomUUID(),
-    name: `${src.name} (kopia)`,
+    name: `${src.name} ${S.plans.copySuffix}`,
     startedAt: todayLocal(),
     days: src.days.map((d) => ({
       id: crypto.randomUUID(),
@@ -149,7 +150,7 @@ export async function setActivePlan(id: string): Promise<void> {
 export async function addDay(planId: string, name: string): Promise<PlanDay> {
   let day!: PlanDay;
   await mutatePlan(planId, (plan) => {
-    day = { id: crypto.randomUUID(), name: name.trim() || `Day ${plan.days.length + 1}`, items: [] };
+    day = { id: crypto.randomUUID(), name: name.trim() || S.plans.newDayName(plan.days.length + 1), items: [] };
     plan.days.push(day);
   });
   return day;
@@ -164,14 +165,14 @@ export async function renameDay(planId: string, dayId: string, name: string): Pr
 export async function moveDay(planId: string, dayId: string, dir: -1 | 1): Promise<void> {
   await mutatePlan(planId, (plan) => {
     const idx = plan.days.findIndex((d) => d.id === dayId);
-    if (idx === -1) throw new Error('Nie znaleziono dnia');
+    if (idx === -1) throw new Error(S.plans.dayNotFound);
     plan.days = moveInArray(plan.days, idx, idx + dir);
   });
 }
 
 export async function deleteDay(planId: string, dayId: string): Promise<void> {
   await mutatePlan(planId, (plan) => {
-    if (!plan.days.some((d) => d.id === dayId)) throw new Error('Nie znaleziono dnia');
+    if (!plan.days.some((d) => d.id === dayId)) throw new Error(S.plans.dayNotFound);
     plan.days = plan.days.filter((d) => d.id !== dayId);
   });
 }

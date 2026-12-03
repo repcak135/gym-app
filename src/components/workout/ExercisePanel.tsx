@@ -26,6 +26,7 @@ import { haptic } from '../../haptics';
 import type { InfoTab } from './ExerciseInfoSheet';
 import WarmupSheet from './WarmupSheet';
 import { warmupRamp } from '../../data/warmup';
+import { S } from '../../i18n';
 
 interface Props {
   workoutId: string;
@@ -61,11 +62,11 @@ interface Props {
 }
 
 function targetLine(item: WorkoutExercise, measure: Measure): string {
-  if (measure === 'reps') return `${item.sets} × ${formatReps(item)} powt.`;
+  if (measure === 'reps') return S.workout.panel.repsLine(item.sets, formatReps(item));
   if (measure === 'time' && item.targetSec) return `${item.sets} × ${formatDuration(item.targetSec)}`;
   if (measure === 'distance' && item.targetM) return `${item.sets} × ${formatDistance(item.targetM, 'distance')}`;
   if (measure === 'timeDistance' && item.targetSec) {
-    return `${item.sets} × ${item.targetSec % 60 === 0 ? `${item.targetSec / 60} min` : formatDuration(item.targetSec)}`;
+    return `${item.sets} × ${item.targetSec % 60 === 0 ? S.workout.panel.minutes(item.targetSec / 60) : formatDuration(item.targetSec)}`;
   }
   return setsLabel(item.sets);
 }
@@ -80,7 +81,7 @@ function timedText(s: WorkoutSet, measure: Measure): string {
 function setLabel(sets: WorkoutSet[], set: WorkoutSet): string {
   const same = sets.filter((s) => s.warmup === set.warmup);
   const n = same.findIndex((s) => s.id === set.id) + 1;
-  return set.warmup ? `R${n}` : `${n}`;
+  return set.warmup ? `${S.workout.warmupSheet.rowPrefix}${n}` : `${n}`;
 }
 
 /** Text field that saves every valid value as it is typed and tidies up on blur. */
@@ -237,7 +238,7 @@ export default function ExercisePanel({
         : measure === 'time'
           ? timeT[selectedWorkingIndex]?.text
           : lastWorking.length > 0
-            ? 'Jak ostatnio'
+            ? S.workout.targets.likeLast
             : undefined
       : undefined;
   // The hint's values, offered with a "Zastosuj" button — never written into the set on its own.
@@ -294,11 +295,11 @@ export default function ExercisePanel({
   const weightField = selected ? (
     <div className="set-editor__field">
       <span className="set-editor__label">
-        {isReps ? 'Ciężar (kg)' : 'Ciężar (kg, opcjonalnie)'}
+        {isReps ? S.workout.setEdit.weightKg : S.workout.panel.weightOptional}
         <button
           type="button"
           className="set-editor__calc"
-          aria-label="Kalkulator talerzy"
+          aria-label={S.workout.plate.title}
           onClick={() => setCalcOpen(true)}
         >
           <Calculator size={18} aria-hidden="true" />
@@ -307,20 +308,20 @@ export default function ExercisePanel({
       <div className="set-editor__stepper">
         <button
           type="button"
-          aria-label="Mniej kg"
+          aria-label={S.workout.panel.lessKg}
           onClick={() => void updateSet(selected.id, { weight: Math.max(0, selected.weight - step) })}
         >
           <Minus size={22} aria-hidden="true" />
         </button>
         <NumberField
-          label="Ciężar"
+          label={S.workout.setEdit.weight}
           decimal
           value={selected.weight}
           onCommit={(n) => void updateSet(selected.id, { weight: n })}
         />
         <button
           type="button"
-          aria-label="Więcej kg"
+          aria-label={S.workout.panel.moreKg}
           onClick={() => void updateSet(selected.id, { weight: selected.weight + step })}
         >
           <Plus size={22} aria-hidden="true" />
@@ -332,8 +333,8 @@ export default function ExercisePanel({
   const editor = selected ? (
         <div ref={editorRef} className={`set-editor${selected.completedAt !== undefined ? ' set-editor--done' : ''}`}>
           <p className="set-editor__title">
-            {selected.warmup ? 'Rozgrzewka' : 'Seria'} {setLabel(sets, selected).replace('R', '')}
-            {selected.completedAt !== undefined && <span className="set-editor__badge">zaliczona</span>}
+            {selected.warmup ? S.workout.setEdit.warmup : S.workout.panel.setWord} {setLabel(sets, selected).replace(S.workout.warmupSheet.rowPrefix, '')}
+            {selected.completedAt !== undefined && <span className="set-editor__badge">{S.workout.panel.doneBadge}</span>}
           </p>
           {reason && (
             <div className="set-editor__reasonrow">
@@ -344,13 +345,13 @@ export default function ExercisePanel({
                   className="set-editor__apply"
                   onClick={() => void updateSet(selected.id, suggestion.patch)}
                 >
-                  Zastosuj {suggestion.label}
+                  {S.workout.panel.apply(suggestion.label)}
                 </button>
               )}
               <button
                 type="button"
                 className="set-editor__help"
-                aria-label="Jak działa podpowiedź?"
+                aria-label={S.workout.help.title}
                 onClick={() => setHelpOpen(true)}
               >
                 ?
@@ -360,24 +361,24 @@ export default function ExercisePanel({
           {isReps && weightField}
           {isReps ? (
             <div className="set-editor__field">
-              <span className="set-editor__label">Powtórzenia</span>
+              <span className="set-editor__label">{S.workout.setEdit.reps}</span>
               <div className="set-editor__stepper">
                 <button
                   type="button"
-                  aria-label="Mniej powtórzeń"
+                  aria-label={S.workout.panel.fewerReps}
                   onClick={() => void updateSet(selected.id, { reps: Math.max(0, selected.reps - 1) })}
                 >
                   <Minus size={22} aria-hidden="true" />
                 </button>
                 <NumberField
-                  label="Powtórzenia"
+                  label={S.workout.setEdit.reps}
                   decimal={false}
                   value={selected.reps}
                   onCommit={(n) => void updateSet(selected.id, { reps: n })}
                 />
                 <button
                   type="button"
-                  aria-label="Więcej powtórzeń"
+                  aria-label={S.workout.panel.moreReps}
                   onClick={() => void updateSet(selected.id, { reps: selected.reps + 1 })}
                 >
                   <Plus size={22} aria-hidden="true" />
@@ -388,17 +389,17 @@ export default function ExercisePanel({
             <>
               {measure !== 'distance' && (
                 <div className="set-editor__field">
-                  <span className="set-editor__label">Czas</span>
+                  <span className="set-editor__label">{S.workout.panel.time}</span>
                   <div className="set-editor__stepper">
                     <button
                       type="button"
-                      aria-label="Mniej czasu"
+                      aria-label={S.workout.panel.lessTime}
                       onClick={() => void updateSet(selected.id, { durationSec: Math.max(0, (selected.durationSec ?? 0) - timeStep) })}
                     >
                       <Minus size={22} aria-hidden="true" />
                     </button>
                     <NumberField
-                      label="Czas"
+                      label={S.workout.panel.time}
                       decimal={false}
                       value={selected.durationSec ?? 0}
                       format={formatDuration}
@@ -407,7 +408,7 @@ export default function ExercisePanel({
                     />
                     <button
                       type="button"
-                      aria-label="Więcej czasu"
+                      aria-label={S.workout.panel.moreTime}
                       onClick={() => void updateSet(selected.id, { durationSec: (selected.durationSec ?? 0) + timeStep })}
                     >
                       <Plus size={22} aria-hidden="true" />
@@ -417,17 +418,17 @@ export default function ExercisePanel({
               )}
               {measure !== 'time' && (
                 <div className="set-editor__field">
-                  <span className="set-editor__label">{measure === 'distance' ? 'Dystans (m)' : 'Dystans (km)'}</span>
+                  <span className="set-editor__label">{measure === 'distance' ? S.workout.panel.distanceM : S.workout.panel.distanceKm}</span>
                   <div className="set-editor__stepper">
                     <button
                       type="button"
-                      aria-label="Mniej dystansu"
+                      aria-label={S.workout.panel.lessDistance}
                       onClick={() => void updateSet(selected.id, { distanceM: Math.max(0, (selected.distanceM ?? 0) - distStep) })}
                     >
                       <Minus size={22} aria-hidden="true" />
                     </button>
                     <NumberField
-                      label="Dystans"
+                      label={S.workout.panel.distance}
                       decimal={measure === 'timeDistance'}
                       value={selected.distanceM ?? 0}
                       format={measure === 'timeDistance' ? (m) => formatKg(m / 1000) : undefined}
@@ -443,7 +444,7 @@ export default function ExercisePanel({
                     />
                     <button
                       type="button"
-                      aria-label="Więcej dystansu"
+                      aria-label={S.workout.panel.moreDistance}
                       onClick={() => void updateSet(selected.id, { distanceM: (selected.distanceM ?? 0) + distStep })}
                     >
                       <Plus size={22} aria-hidden="true" />
@@ -464,14 +465,14 @@ export default function ExercisePanel({
           )}
           {showRir && (
             <div className="set-editor__field set-editor__field--inline">
-              <span className="set-editor__label">Trudność</span>
+              <span className="set-editor__label">{S.workout.setEdit.difficulty}</span>
               <button
                 type="button"
                 className={`set-editor__diff${selected.rir !== undefined ? ' set-editor__diff--set' : ''}`}
-                aria-label={`Trudność serii: ${selected.rir !== undefined ? rirToRpeLabel(selected.rir) : 'oceń'}`}
+                aria-label={S.workout.setEdit.difficultyOf(selected.rir !== undefined ? rirToRpeLabel(selected.rir) : S.workout.setEdit.rateLower)}
                 onClick={() => setDiffSetId(selected.id)}
               >
-                {selected.rir !== undefined ? rirToRpeLabel(selected.rir) : 'Oceń'}
+                {selected.rir !== undefined ? rirToRpeLabel(selected.rir) : S.workout.setEdit.rate}
               </button>
             </div>
           )}
@@ -482,25 +483,25 @@ export default function ExercisePanel({
               checked={selected.warmup}
               onChange={(e) => void updateSet(selected.id, { warmup: e.target.checked })}
             />
-            Rozgrzewka
+            {S.workout.setEdit.warmup}
           </label>
           )}
           {selected.completedAt === undefined ? (
             <button type="button" className="set-editor__complete" onClick={() => void complete(selected)}>
-              <Check size={22} strokeWidth={3} aria-hidden="true" /> Zalicz serię
+              <Check size={22} strokeWidth={3} aria-hidden="true" /> {S.workout.panel.completeSet}
             </button>
           ) : (
             <button type="button" className="set-editor__undo" onClick={() => void uncompleteSet(selected.id)}>
-              Cofnij zaliczenie
+              {S.workout.panel.undo}
             </button>
           )}
           <div className="set-editor__more">
             <button type="button" onClick={() => void addSet(workoutId, index).then(() => setSelectedId(null))}>
-              + Seria
+              {S.workout.panel.plusSet}
             </button>
             {isReps && firstWork > 0 && (
               <button type="button" onClick={() => setWarmupOpen(true)}>
-                Dobierz rozgrzewkę
+                {S.workout.panel.pickWarmup}
               </button>
             )}
             <button
@@ -510,25 +511,25 @@ export default function ExercisePanel({
                 else void removeSet(selected.id).then(() => setSelectedId(null));
               }}
             >
-              Usuń serię
+              {S.workout.setEdit.remove}
             </button>
           </div>
         </div>
   ) : null;
 
   return (
-    <section className="ex-panel" aria-label={exercise?.name ?? 'Ćwiczenie'}>
+    <section className="ex-panel" aria-label={exercise?.name ?? S.workout.panel.exercise}>
       {groupChip && <p className="ex-panel__group">{groupChip}</p>}
-      <h2 className="ex-panel__name">{exercise?.name ?? 'Nieznane ćwiczenie'}</h2>
+      <h2 className="ex-panel__name">{exercise?.name ?? S.workout.unknownExercise}</h2>
       <p className="ex-panel__target">
-        {targetLine(item, measure)} · {groupRestSec !== undefined ? `przerwa po rundzie ${formatRest(groupRestSec)}` : `przerwa ${formatRest(item.restSec)}`}
+        {targetLine(item, measure)} · {groupRestSec !== undefined ? S.workout.panel.restAfterRound(formatRest(groupRestSec)) : S.workout.panel.rest(formatRest(item.restSec))}
       </p>
 
       <div className="ex-panel__info">
-        <button type="button" onClick={() => onInfo('opis')}>Opis</button>
-        <button type="button" onClick={() => onInfo('historia')}>Historia</button>
-        <button type="button" onClick={() => onInfo('notatki')}>Notatki</button>
-        <button type="button" onClick={() => onInfo('statystyki')}>Statystyki</button>
+        <button type="button" onClick={() => onInfo('opis')}>{S.workout.info.tabDescription}</button>
+        <button type="button" onClick={() => onInfo('historia')}>{S.workout.info.tabHistory}</button>
+        <button type="button" onClick={() => onInfo('notatki')}>{S.workout.info.tabNotes}</button>
+        <button type="button" onClick={() => onInfo('statystyki')}>{S.workout.info.tabStats}</button>
       </div>
 
       {note && (
@@ -540,7 +541,7 @@ export default function ExercisePanel({
       {lastWorking.length > 0 && (
         <div className="ex-panel__hint">
           <p className="ex-panel__last">
-            Ostatnio: {lastWorking.map(formatSetShort).join(', ')}
+            {S.workout.panel.last(lastWorking.map(formatSetShort).join(', '))}
           </p>
         </div>
       )}
@@ -548,23 +549,23 @@ export default function ExercisePanel({
       {showStagnation && (
         <div className="ex-panel__stagnation">
           {deloaded ? (
-            <p>Ciężar zmniejszony o ok. 10% na ten trening</p>
+            <p>{S.workout.panel.deloaded}</p>
           ) : (
             <>
-              <p>3 treningi bez postępu — rozważ zejście o ok. 10% i zbudowanie od nowa</p>
+              <p>{S.workout.panel.stagnation}</p>
               <button
                 type="button"
                 className="ex-panel__apply"
                 onClick={() => void scaleWorkingWeights(workoutId, item.exerciseId, step).then(() => setDeloaded(true))}
               >
-                Zastosuj −10%
+                {S.workout.panel.applyDeload}
               </button>
             </>
           )}
         </div>
       )}
 
-      <ol className="set-list" aria-label="Serie">
+      <ol className="set-list" aria-label={S.workout.panel.sets}>
         {sets.map((s) => {
           const done = s.completedAt !== undefined;
           const isSel = s.id === selected?.id;
@@ -574,7 +575,7 @@ export default function ExercisePanel({
                 type="button"
                 className={`set-row${done ? ' set-row--done' : ''}${done && s.id === justDone ? ' set-row--just-done' : ''}${isSel ? ' set-row--selected' : ''}${s.warmup ? ' set-row--warmup' : ''}`}
                 aria-current={isSel ? 'true' : undefined}
-                aria-label={`Seria ${setLabel(sets, s)}: ${isReps ? `${formatKg(s.weight)} kg × ${s.reps}` : timedText(s, measure)}${s.rir !== undefined ? `, ${rirToRpeLabel(s.rir)}` : ''}${done ? ', zaliczona' : ''}`}
+                aria-label={S.workout.panel.rowLabel(setLabel(sets, s), isReps ? `${formatKg(s.weight)} kg × ${s.reps}` : timedText(s, measure), s.rir !== undefined ? rirToRpeLabel(s.rir) : '', done)}
                 onClick={() => {
                   revealEditor.current = true;
                   setSelectedId(s.id);
@@ -601,7 +602,7 @@ export default function ExercisePanel({
 
       {!selected && (
         <button type="button" className="set-editor__complete" onClick={() => void addSet(workoutId, index)}>
-          + Dodaj serię
+          {S.workout.panel.addSet}
         </button>
       )}
       {/* Sheets go to <body>: inside the swiping pager they would move with the exercise (0.9.15). */}

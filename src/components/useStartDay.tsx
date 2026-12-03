@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { unlockAudio } from '../audio/beep';
 import { getActiveWorkout, startWorkout } from '../data/workouts';
+import { S } from '../i18n';
 import './Sheet.css';
 
 /** Starts a workout from a plan day; with a workout already running, offers to go back to it instead. */
@@ -21,7 +22,7 @@ export function useStartDay(): { start: (planId: string, dayId: string) => void;
   };
 
   const close = () => setActiveName(null);
-  const title = `Masz trwający trening „${activeName}”`;
+  const title = S.workout.startDay.ongoing(activeName ?? '');
   const sheet =
     activeName === null ? null : (
       <div
@@ -39,10 +40,10 @@ export function useStartDay(): { start: (planId: string, dayId: string) => void;
                 className="confirm-sheet__btn confirm-sheet__btn--primary"
                 onClick={() => { close(); navigate('/trening'); }}
               >
-                Wróć do treningu
+                {S.workout.startDay.back}
               </button>
               <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={close}>
-                Anuluj
+                {S.workout.startDay.cancel}
               </button>
             </div>
           </div>

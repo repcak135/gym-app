@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
 import { db } from '../data/db';
+import { S } from '../i18n';
 import { saveBodyEntry } from '../data/body';
 import type { Sex } from '../data/dots';
 import type { AppSettings } from '../data/types';
@@ -33,11 +34,11 @@ export default function RankingPage() {
   if (settings === undefined) return null;
   return (
     <article className="rank">
-      <Link to="/statystyki" className="plan-back" aria-label="Wróć do statystyk">
+      <Link to="/statystyki" className="plan-back" aria-label={S.data.ranking.backAria}>
         <ArrowLeft size={18} aria-hidden="true" />
-        Statystyki
+        {S.data.ranking.backLabel}
       </Link>
-      <h1>Ranking</h1>
+      <h1>{S.data.ranking.title}</h1>
       {!settings?.rankToken ? (
         <JoinOrLogin settings={settings} onMustChange={askNewPassword} />
       ) : mustChange ? (
@@ -52,12 +53,12 @@ export default function RankingPage() {
 function SexPick({ value, onChange }: { value: Sex | undefined; onChange: (s: Sex) => void }) {
   return (
     <fieldset className="rank-fieldset">
-      <legend>Płeć (do punktów DOTS, zostaje w telefonie)</legend>
+      <legend>{S.data.ranking.sexLegend}</legend>
       <label className="rank-choice">
-        <input type="radio" name="rank-sex" checked={value === 'm'} onChange={() => onChange('m')} /> Mężczyzna
+        <input type="radio" name="rank-sex" checked={value === 'm'} onChange={() => onChange('m')} />{S.data.ranking.male}
       </label>
       <label className="rank-choice">
-        <input type="radio" name="rank-sex" checked={value === 'f'} onChange={() => onChange('f')} /> Kobieta
+        <input type="radio" name="rank-sex" checked={value === 'f'} onChange={() => onChange('f')} />{S.data.ranking.female}
       </label>
     </fieldset>
   );
@@ -81,13 +82,13 @@ function JoinOrLogin({ settings, onMustChange }: { settings: AppSettings | null;
     e.preventDefault();
     setError(null);
     const n = nick.normalize('NFC').trim();
-    if (!NICK_RE.test(n)) return setError('Nick: 3–20 znaków — litery (także polskie), cyfry, _ albo -.');
-    if (password.length < MIN_PASSWORD) return setError(`Hasło musi mieć co najmniej ${MIN_PASSWORD} znaków.`);
-    if (mode === 'join' && password !== password2) return setError('Hasła się różnią.');
-    if (!sex) return setError('Wybierz płeć.');
-    if (mode === 'join' && !shareWorkouts && !shareBench) return setError('Wybierz, co chcesz pokazywać w rankingu.');
+    if (!NICK_RE.test(n)) return setError(S.data.ranking.nickRule);
+    if (password.length < MIN_PASSWORD) return setError(S.data.ranking.passwordShort(MIN_PASSWORD));
+    if (mode === 'join' && password !== password2) return setError(S.data.ranking.passwordsDiffer);
+    if (!sex) return setError(S.data.ranking.pickSex);
+    if (mode === 'join' && !shareWorkouts && !shareBench) return setError(S.data.ranking.pickShare);
     const kg = Number(weight.replace(',', '.'));
-    if (needsWeight && !(kg >= 30 && kg <= 300)) return setError('Wpisz aktualną wagę ciała (kg).');
+    if (needsWeight && !(kg >= 30 && kg <= 300)) return setError(S.data.ranking.enterWeight);
     setBusy(true);
     try {
       if (mode === 'join') {
@@ -103,14 +104,13 @@ function JoinOrLogin({ settings, onMustChange }: { settings: AppSettings | null;
   return (
     <form className="rank-form" onSubmit={(e) => void submit(e)}>
       <p className="rank-intro">
-        Ranking jest dobrowolny. Na serwer trafia tylko nick, liczba treningów w tygodniu i miesiącu oraz punkty z wyciskania na ławce —
-        bez wagi ciała, kilogramów i historii. Hasło nie opuszcza telefonu.
+        {S.data.ranking.intro}
       </p>
       <Segmented
-        label="Konto"
+        label={S.data.ranking.accountLabel}
         options={[
-          { key: 'join', label: 'Dołącz' },
-          { key: 'login', label: 'Mam już konto' },
+          { key: 'join', label: S.data.ranking.join },
+          { key: 'login', label: S.data.ranking.haveAccount },
         ]}
         value={mode}
         onChange={(m) => {
@@ -119,11 +119,11 @@ function JoinOrLogin({ settings, onMustChange }: { settings: AppSettings | null;
         }}
       />
       <label className="name-sheet__label">
-        Nick
+        {S.data.ranking.nick}
         <input className="name-sheet__input" value={nick} onChange={(e) => setNick(e.target.value)} autoComplete="username" maxLength={20} />
       </label>
       <label className="name-sheet__label">
-        Hasło (min. {MIN_PASSWORD} znaków)
+        {S.data.ranking.passwordMin(MIN_PASSWORD)}
         <input
           className="name-sheet__input"
           type="password"
@@ -134,25 +134,25 @@ function JoinOrLogin({ settings, onMustChange }: { settings: AppSettings | null;
       </label>
       {mode === 'join' && (
         <label className="name-sheet__label">
-          Powtórz hasło
+          {S.data.ranking.repeatPassword}
           <input className="name-sheet__input" type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" />
         </label>
       )}
       <SexPick value={sex} onChange={setSex} />
       {mode === 'join' && (
         <fieldset className="rank-fieldset">
-          <legend>Co pokazywać innym</legend>
+          <legend>{S.data.ranking.shareLegend}</legend>
           <label className="rank-choice">
-            <input type="checkbox" checked={shareWorkouts} onChange={(e) => setShareWorkouts(e.target.checked)} /> Liczba treningów (tydzień i miesiąc)
+            <input type="checkbox" checked={shareWorkouts} onChange={(e) => setShareWorkouts(e.target.checked)} />{S.data.ranking.shareWorkouts}
           </label>
           <label className="rank-choice">
-            <input type="checkbox" checked={shareBench} onChange={(e) => setShareBench(e.target.checked)} /> Punkty z wyciskania na ławce (DOTS)
+            <input type="checkbox" checked={shareBench} onChange={(e) => setShareBench(e.target.checked)} />{S.data.ranking.shareBench}
           </label>
         </fieldset>
       )}
       {needsWeight && (
         <label className="name-sheet__label">
-          Twoja aktualna waga ciała (kg) — do punktów, zapisze się w Ciało i nie trafi na serwer
+          {S.data.ranking.weightLabel}
           <input className="name-sheet__input" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
         </label>
       )}
@@ -162,9 +162,9 @@ function JoinOrLogin({ settings, onMustChange }: { settings: AppSettings | null;
         </p>
       )}
       <button type="submit" className="confirm-sheet__btn confirm-sheet__btn--primary rank-submit" disabled={busy}>
-        {busy ? 'Chwila…' : mode === 'join' ? 'Dołącz do rankingu' : 'Zaloguj'}
+        {busy ? S.data.ranking.busy : mode === 'join' ? S.data.ranking.joinRanking : S.data.ranking.login}
       </button>
-      {mode === 'login' && <p className="rank-hint">Nie pamiętasz hasła? Poproś autora aplikacji o hasło tymczasowe.</p>}
+      {mode === 'login' && <p className="rank-hint">{S.data.ranking.forgotHint}</p>}
     </form>
   );
 }
@@ -176,8 +176,8 @@ export function NewPassword({ token, onDone, forced }: { token: string; onDone: 
   const [error, setError] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (p1.length < MIN_PASSWORD) return setError(`Hasło musi mieć co najmniej ${MIN_PASSWORD} znaków.`);
-    if (p1 !== p2) return setError('Hasła się różnią.');
+    if (p1.length < MIN_PASSWORD) return setError(S.data.ranking.passwordShort(MIN_PASSWORD));
+    if (p1 !== p2) return setError(S.data.ranking.passwordsDiffer);
     setBusy(true);
     setError(null);
     try {
@@ -190,14 +190,14 @@ export function NewPassword({ token, onDone, forced }: { token: string; onDone: 
     setBusy(false);
   };
   return (
-    <form className="rank-form" onSubmit={(e) => void submit(e)} aria-label="Nowe hasło">
-      {forced && <p className="rank-intro">Zalogowano hasłem tymczasowym. Ustaw teraz własne hasło.</p>}
+    <form className="rank-form" onSubmit={(e) => void submit(e)} aria-label={S.data.ranking.newPasswordAria}>
+      {forced && <p className="rank-intro">{S.data.ranking.forcedIntro}</p>}
       <label className="name-sheet__label">
-        Nowe hasło (min. {MIN_PASSWORD} znaków)
+        {S.data.ranking.newPasswordMin(MIN_PASSWORD)}
         <input className="name-sheet__input" type="password" value={p1} onChange={(e) => setP1(e.target.value)} autoComplete="new-password" />
       </label>
       <label className="name-sheet__label">
-        Powtórz nowe hasło
+        {S.data.ranking.repeatNewPassword}
         <input className="name-sheet__input" type="password" value={p2} onChange={(e) => setP2(e.target.value)} autoComplete="new-password" />
       </label>
       {error && (
@@ -206,7 +206,7 @@ export function NewPassword({ token, onDone, forced }: { token: string; onDone: 
         </p>
       )}
       <button type="submit" className="confirm-sheet__btn confirm-sheet__btn--primary rank-submit" disabled={busy}>
-        {busy ? 'Chwila…' : 'Zapisz nowe hasło'}
+        {busy ? S.data.ranking.busy : S.data.ranking.saveNewPassword}
       </button>
     </form>
   );
@@ -275,21 +275,21 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
         </p>
       )}
       <CloudRestoreHint />
-      {!data && !error && <p className="rank-hint">Wczytywanie…</p>}
+      {!data && !error && <p className="rank-hint">{S.data.ranking.loading}</p>}
       {data && (
         <>
           <Table
-            title="Treningi"
+            title={S.data.ranking.workoutsTitle}
             rows={data[period].workouts}
             me={data.me}
             prev={seen[`${keys[period]}:workouts`]}
             format={(v) => String(v)}
             head={
               <Segmented
-                label="Okres"
+                label={S.data.ranking.periodLabel}
                 options={[
-                  { key: 'week', label: 'Tydzień' },
-                  { key: 'month', label: 'Miesiąc' },
+                  { key: 'week', label: S.data.ranking.week },
+                  { key: 'month', label: S.data.ranking.month },
                 ]}
                 value={period}
                 onChange={setPeriod}
@@ -297,28 +297,28 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
             }
           />
           <Table
-            title="Ławka (DOTS) · rekord wszech czasów"
+            title={S.data.ranking.benchTitle}
             rows={data.bench}
             me={data.me}
             prev={seen['all:bench']}
             format={fmtPoints}
             info={
-              <button type="button" className="rank-info" aria-label="Jak liczymy punkty" onClick={() => setHelpOpen(true)}>
+              <button type="button" className="rank-info" aria-label={S.data.ranking.howAria} onClick={() => setHelpOpen(true)}>
                 <span aria-hidden="true">i</span>
               </button>
             }
-            note="Najlepszy wynik w historii: zaliczona seria (min. 1 powtórzenie) na płaskiej ławce ze sztangą, przeliczona na wagę ciała z tamtego dnia."
+            note={S.data.ranking.benchNote}
           />
         </>
       )}
       {benchNeedsWeight && (
         <p className="rank-hint">
-          Wpisz wagę w <Link to="/statystyki">Statystyki › Ciało</Link>, żeby liczyły się punkty z ławki.
+          {S.data.ranking.needWeightPre}<Link to="/statystyki">{S.data.ranking.needWeightLink}</Link>{S.data.ranking.needWeightPost}
         </p>
       )}
       {helpOpen && <DotsHelpSheet onClose={() => setHelpOpen(false)} />}
       <p className="rank-hint">
-        Zalogowano jako <strong>{settings.rankNick}</strong>. Konto: Ustawienia › Konto.
+        {S.data.ranking.signedInPre}<strong>{settings.rankNick}</strong>{S.data.ranking.signedInPost}
       </p>
     </div>
   );
@@ -353,7 +353,7 @@ function Table({
       </div>
       {head}
       {rows.length === 0 ? (
-        <p className="rank-hint">Nikt jeszcze nie ma wyniku w tym okresie.</p>
+        <p className="rank-hint">{S.data.ranking.nobody}</p>
       ) : (
         <ol>
           {rows.map((r, i) => (

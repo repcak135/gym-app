@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Trophy, Users } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 
+import { S } from '../i18n';
 import {
   computeStats,
   daysSinceTrained,
@@ -29,10 +30,10 @@ import { setsLabel } from './historyFormat';
 import './StatsPage.css';
 
 const PERIODS: { key: Period; label: string }[] = [
-  { key: 'week', label: 'Tydzień' },
-  { key: 'month', label: 'Miesiąc' },
-  { key: 'year', label: 'Rok' },
-  { key: 'all', label: 'Wszystko' },
+  { key: 'week', label: S.history.statsPage.periodWeek },
+  { key: 'month', label: S.history.statsPage.periodMonth },
+  { key: 'year', label: S.history.statsPage.periodYear },
+  { key: 'all', label: S.history.statsPage.periodAll },
 ];
 
 // Coming back to the tab keeps the period you were looking at.
@@ -62,7 +63,7 @@ const SHOULDER_HEAD_ROWS: [ShoulderHeadKey, string][] = [
   ['front', DELT_LABEL.front],
   ['side', DELT_LABEL.side],
   ['rear', DELT_LABEL.rear],
-  ['unknown', 'nieokreślone'],
+  ['unknown', S.history.statsPage.unspecified],
 ];
 
 export default function StatsPage() {
@@ -73,28 +74,28 @@ export default function StatsPage() {
   return (
     <article className="stats">
       <div className="stats-head">
-        <h1>Statystyki</h1>
+        <h1>{S.history.statsPage.title}</h1>
         <Link to="/statystyki/raport" className="stats-report-link">
           <FileSpreadsheet size={18} aria-hidden="true" />
-          Raport dla trenera
+          {S.history.statsPage.report}
         </Link>
       </div>
       <Link to="/statystyki/rekordy" className="stats-records-link">
         <Trophy size={18} aria-hidden="true" />
-        <span>Rekordy i odznaki</span>
+        <span>{S.history.statsPage.recordsLink}</span>
         <ChevronRight size={18} aria-hidden="true" className="stats-records-link__chev" />
       </Link>
       <Link to="/statystyki/ranking" className="stats-records-link">
         <Users size={18} aria-hidden="true" />
-        <span>Ranking znajomych</span>
+        <span>{S.history.statsPage.rankingLink}</span>
         <ChevronRight size={18} aria-hidden="true" className="stats-records-link__chev" />
       </Link>
       <Segmented
-        label="Statystyki"
+        label={S.history.statsPage.title}
         options={[
-          { key: 'training', label: 'Treningi' },
-          { key: 'week', label: 'Mięśnie' },
-          { key: 'body', label: 'Ciało' },
+          { key: 'training', label: S.history.statsPage.tabTraining },
+          { key: 'week', label: S.history.statsPage.tabMuscles },
+          { key: 'body', label: S.history.statsPage.tabBody },
         ]}
         value={tab}
         onChange={setTab}
@@ -152,14 +153,14 @@ function TrainingStats() {
 
   return (
     <>
-      <Segmented label="Okres" options={PERIODS} value={view.period} onChange={setPeriod} />
+      <Segmented label={S.history.statsPage.period} options={PERIODS} value={view.period} onChange={setPeriod} />
 
       <div className="stats-period">
         {view.period !== 'all' ? (
           <button
             type="button"
             className="icon-btn"
-            aria-label="Poprzedni okres"
+            aria-label={S.history.statsPage.prevPeriod}
             disabled={!canGoBack}
             onClick={() => step(-1)}
           >
@@ -173,7 +174,7 @@ function TrainingStats() {
           <button
             type="button"
             className="icon-btn"
-            aria-label="Następny okres"
+            aria-label={S.history.statsPage.nextPeriod}
             disabled={view.offset >= 0}
             onClick={() => step(1)}
           >
@@ -185,33 +186,33 @@ function TrainingStats() {
       </div>
 
       {!stats ? (
-        <p className="stats-muted">Wczytywanie…</p>
+        <p className="stats-muted">{S.history.statsPage.loading}</p>
       ) : (
         <>
           <div className="stat-tiles">
-            <Tile label="Treningi" value={String(stats.workouts)} />
+            <Tile label={S.history.statsPage.workouts} value={String(stats.workouts)} />
             <Tile
-              label="Łączny czas"
+              label={S.history.statsPage.totalTime}
               value={stats.timedWorkouts > 0 ? formatDuration(stats.totalSec) : '—'}
             />
-            <Tile label="Średni czas" value={stats.avgSec !== undefined ? formatDuration(stats.avgSec) : '—'} />
-            <Tile label="Serie robocze" value={String(stats.workingSets)} sub="bez rozgrzewek" />
+            <Tile label={S.history.statsPage.avgTime} value={stats.avgSec !== undefined ? formatDuration(stats.avgSec) : '—'} />
+            <Tile label={S.history.statsPage.workingSets} value={String(stats.workingSets)} sub={S.history.statsPage.withoutWarmups} />
           </div>
 
           {stats.workouts === 0 ? (
-            <p className="stats-muted stats-empty">Brak treningów w tym okresie</p>
+            <p className="stats-muted stats-empty">{S.history.statsPage.noWorkouts}</p>
           ) : (
             <>
               <section className="stats-card" aria-labelledby="st-muscles">
                 <div className="stats-card__head">
-                  <h2 id="st-muscles">Serie na mięsień</h2>
+                  <h2 id="st-muscles">{S.history.statsPage.setsPerMuscle}</h2>
                 </div>
                 <Segmented
-                  label="Rodzaj mięśni"
+                  label={S.history.statsPage.muscleKind}
                   options={[
-                    { key: 'total', label: 'Suma' },
-                    { key: 'primary', label: 'Główne' },
-                    { key: 'secondary', label: 'Pomocnicze' },
+                    { key: 'total', label: S.history.statsPage.modeTotal },
+                    { key: 'primary', label: S.history.statsPage.modePrimary },
+                    { key: 'secondary', label: S.history.statsPage.modeSecondary },
                   ]}
                   value={muscleMode}
                   onChange={(m) => {
@@ -220,17 +221,17 @@ function TrainingStats() {
                   }}
                 />
                 {groupTotal === 0 ? (
-                  <p className="stats-muted">Brak serii z przypisanymi mięśniami {muscleMode === 'secondary' ? 'pomocniczymi' : ''}</p>
+                  <p className="stats-muted">{S.history.statsPage.noMappedSets(muscleMode === 'secondary')}</p>
                 ) : (
                   <div className="muscles">
                     <DonutChart
                       slices={slices}
                       centerValue={String(selSlice ? selSlice.value : groupTotal)}
-                      centerLabel={selSlice ? selSlice.label : 'serii'}
+                      centerLabel={selSlice ? selSlice.label : S.history.statsPage.setsCenter}
                       selected={selGroup}
                       onSelect={setSelGroup}
                     />
-                    <ul className="legend" aria-label="Serie na mięsień">
+                    <ul className="legend" aria-label={S.history.statsPage.setsPerMuscle}>
                       {slices
                         .filter((s) => s.value > 0)
                         .map((s) => (
@@ -250,14 +251,14 @@ function TrainingStats() {
                                 className="legend__expand"
                                 aria-expanded={shouldersOpen}
                                 aria-controls="st-shoulder-heads"
-                                aria-label="Barki — przód, bok, tył"
+                                aria-label={S.history.statsPage.shouldersLabel}
                                 onClick={() => setShouldersOpen((o) => !o)}
                               >
                                 <ChevronDown size={18} aria-hidden="true" className={shouldersOpen ? 'legend__chev legend__chev--open' : 'legend__chev'} />
                               </button>
                             )}
                             {s.key === 'barki' && shouldersOpen && (
-                              <ul id="st-shoulder-heads" className="legend legend--sub" aria-label="Barki wg fragmentu">
+                              <ul id="st-shoulder-heads" className="legend legend--sub" aria-label={S.history.statsPage.shouldersByPart}>
                                 {SHOULDER_HEAD_ROWS.map(([k, label]) => (
                                   <li key={k} className="legend__row legend__row--sub">
                                     <span className="legend__name">{label}</span>
@@ -273,28 +274,27 @@ function TrainingStats() {
                 )}
                 {stats.unmappedSets > 0 && (
                   <p className="stats-note">
-                    {setsLabel(stats.unmappedSets)} bez przypisanych mięśni (własne ćwiczenia — uzupełnisz je w karcie
-                    ćwiczenia)
+                    {S.history.statsPage.unmapped(setsLabel(stats.unmappedSets))}
                   </p>
                 )}
                 <p className="stats-note">
                   {muscleMode === 'total'
-                    ? 'Seria liczy się raz dla każdej grupy mięśni, którą pracuje — główną albo pomocniczą.'
+                    ? S.history.statsPage.noteTotal
                     : muscleMode === 'primary'
-                      ? 'Seria liczy się raz dla każdej grupy głównych mięśni ćwiczenia.'
-                      : 'Seria liczy się raz dla każdej grupy mięśni pomocniczych ćwiczenia.'}
+                      ? S.history.statsPage.notePrimary
+                      : S.history.statsPage.noteSecondary}
                 </p>
               </section>
 
               <section className="stats-card" aria-labelledby="st-body">
                 <div className="stats-card__head">
-                  <h2 id="st-body">Sylwetka</h2>
+                  <h2 id="st-body">{S.history.statsPage.silhouette}</h2>
                 </div>
                 <Segmented
-                  label="Tryb sylwetki"
+                  label={S.history.statsPage.silhouetteMode}
                   options={[
-                    { key: 'sets', label: 'Serie w okresie' },
-                    { key: 'days', label: 'Dawno nietrenowane' },
+                    { key: 'sets', label: S.history.statsPage.modeSets },
+                    { key: 'days', label: S.history.statsPage.modeDays },
                   ]}
                   value={bodyMode}
                   onChange={setBodyMode}
@@ -302,8 +302,8 @@ function TrainingStats() {
                 <BodyMap values={bodyMode === 'sets' ? stats.byBody : days} mode={bodyMode} />
                 <p className="stats-note">
                   {bodyMode === 'sets'
-                    ? 'Mięśnie główne liczą się całą serią, pomocnicze połową.'
-                    : 'Dni od ostatniej serii roboczej na dany mięsień (główny), niezależnie od okresu.'}
+                    ? S.history.statsPage.noteSets
+                    : S.history.statsPage.noteDays}
                 </p>
               </section>
             </>
@@ -314,7 +314,7 @@ function TrainingStats() {
           {weeks.length > 0 && (firstAt !== undefined) && (
             <section className="stats-card" aria-labelledby="st-weeks">
               <div className="stats-card__head">
-                <h2 id="st-weeks">Treningi w tygodniu</h2>
+                <h2 id="st-weeks">{S.history.statsPage.weeklyWorkouts}</h2>
               </div>
               <WeekBars weeks={weeks} />
             </section>
@@ -348,7 +348,7 @@ function ActivityCard({ input, firstAt, now }: { input: StatsInput; firstAt: num
   return (
     <section className="stats-card" aria-labelledby="st-activity">
       <div className="stats-card__head">
-        <h2 id="st-activity">Aktywność</h2>
+        <h2 id="st-activity">{S.history.statsPage.activity}</h2>
       </div>
       <YearCalendar
         year={year}
@@ -359,7 +359,7 @@ function ActivityCard({ input, firstAt, now }: { input: StatsInput; firstAt: num
         onNext={() => setYear((y) => y + 1)}
         onOpenDay={open}
       />
-      <p className="stats-note">Kolor: liczba serii roboczych w danym dniu. Dotknij dnia, aby otworzyć trening.</p>
+      <p className="stats-note">{S.history.statsPage.activityNote}</p>
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { S } from '../i18n';
+
 /** Set difficulty as an RPE-style list. Stored data stays RIR (0..5, 5 = 5 or more). */
 export interface DifficultyLevel {
   /** RPE as shown: "10", "5–6", "1–4". */
@@ -10,13 +12,15 @@ export interface DifficultyLevel {
   color: string;
 }
 
+const T = S.workout.difficulty.levels;
+
 export const DIFFICULTY_LEVELS: DifficultyLevel[] = [
-  { rpe: '10', rir: 0, label: 'Maksymalny wysiłek', description: 'Nie ma już szans na ani jedno powtórzenie', spoken: 'brak powtórzeń w zapasie', color: '#e5484d' },
-  { rpe: '9', rir: 1, label: 'Bardzo ciężko', description: 'W zapasie jeszcze 1 powtórzenie', spoken: '1 powtórzenie w zapasie', color: 'var(--accent)' },
-  { rpe: '8', rir: 2, label: 'Ciężko', description: 'Jeszcze 2 powtórzenia w zapasie', spoken: '2 powtórzenia w zapasie', color: '#f5d90a' },
-  { rpe: '7', rir: 3, label: 'Dość ciężko', description: 'Jeszcze 3 powtórzenia w zapasie', spoken: '3 powtórzenia w zapasie', color: 'var(--success)' },
-  { rpe: '5–6', rir: 4, label: 'Średnio', description: 'Jeszcze 4–6 powtórzeń w zapasie', spoken: '4–6 powtórzeń w zapasie', color: '#3e8ef7' },
-  { rpe: '1–4', rir: 5, label: 'Lekko', description: 'Spokojny wysiłek, dużo w zapasie', spoken: 'dużo w zapasie', color: '#a35cf0' },
+  { rpe: '10', rir: 0, label: T[0].label, description: T[0].description, spoken: T[0].spoken, color: '#e5484d' },
+  { rpe: '9', rir: 1, label: T[1].label, description: T[1].description, spoken: T[1].spoken, color: 'var(--accent)' },
+  { rpe: '8', rir: 2, label: T[2].label, description: T[2].description, spoken: T[2].spoken, color: '#f5d90a' },
+  { rpe: '7', rir: 3, label: T[3].label, description: T[3].description, spoken: T[3].spoken, color: 'var(--success)' },
+  { rpe: '5–6', rir: 4, label: T[4].label, description: T[4].description, spoken: T[4].spoken, color: '#3e8ef7' },
+  { rpe: '1–4', rir: 5, label: T[5].label, description: T[5].description, spoken: T[5].spoken, color: '#a35cf0' },
 ];
 
 export function levelForRir(rir: number): DifficultyLevel {
@@ -26,7 +30,7 @@ export function levelForRir(rir: number): DifficultyLevel {
 
 /** "RPE 8" for rir 2; "RPE 5–6" for rir 4; "RPE 1–4" for rir 5+. */
 export function rirToRpeLabel(rir: number): string {
-  return `RPE ${levelForRir(rir).rpe}`;
+  return S.workout.difficulty.rpe(levelForRir(rir).rpe);
 }
 
 /** Stored RIR for a row's RPE text ("8" -> 2, "5–6" -> 4). */

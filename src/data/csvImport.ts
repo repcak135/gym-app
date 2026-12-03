@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import type { Exercise, ExerciseAlias } from './types';
 
 // Pure parsing and matching for the old app's CSV export (no Dexie here).
@@ -75,7 +76,7 @@ export function parseCsv(text: string): { rows: ImportRow[]; skipped: number } {
   const iUnit = col('measurement unit');
   if ([iDate, iEx, iW, iR].some((i) => i < 0)) {
     throw new ImportFormatError(
-      'To nie wygląda na eksport z aplikacji (brak kolumn Date, Exercise, Weight, Reps).',
+      S.exercises.csv.badFormat,
     );
   }
   const rows: ImportRow[] = [];
@@ -97,7 +98,7 @@ export function parseCsv(text: string): { rows: ImportRow[]; skipped: number } {
     rows.push({
       date,
       startedAt,
-      workoutName: (iName >= 0 ? r[iName] : '')?.trim() || 'Trening',
+      workoutName: (iName >= 0 ? r[iName] : '')?.trim() || S.exercises.csv.defaultWorkout,
       exercise,
       set: Number.isFinite(set) ? set : rows.length,
       weight: Math.min(2000, Math.round(weight * 100) / 100),

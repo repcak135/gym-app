@@ -1,4 +1,5 @@
 import { DELT_LABEL, deltChipLabel, deltHeadsOf, type DeltHead } from './deltHeads';
+import { S } from '../i18n';
 import type { Exercise } from './types';
 
 export const MUSCLES: readonly string[] = [
@@ -21,25 +22,7 @@ export const MUSCLES: readonly string[] = [
   'triceps',
 ] as const;
 
-export const MUSCLE_PL: Record<string, string> = {
-  abdominals: 'Brzuch',
-  abductors: 'Odwodziciele',
-  adductors: 'Przywodziciele',
-  biceps: 'Biceps',
-  calves: 'Łydki',
-  chest: 'Klatka piersiowa',
-  forearms: 'Przedramiona',
-  glutes: 'Pośladki',
-  hamstrings: 'Dwugłowe ud',
-  lats: 'Najszersze grzbietu',
-  'lower back': 'Dolny odcinek pleców',
-  'middle back': 'Środek pleców',
-  neck: 'Szyja',
-  quadriceps: 'Czworogłowe ud',
-  shoulders: 'Barki',
-  traps: 'Kaptury',
-  triceps: 'Triceps',
-};
+export const MUSCLE_PL: Record<string, string> = S.exercises.muscles;
 
 /** Filter values for the deltoid heads, listed right after "shoulders" in the Mięśnie filter. */
 export const SHOULDER_HEAD_FILTERS = ['shoulders:front', 'shoulders:side', 'shoulders:rear'] as const;
@@ -82,28 +65,11 @@ export const EQUIPMENT: readonly string[] = [
   'other',
 ] as const;
 
-export const EQUIPMENT_PL: Record<string, string> = {
-  bands: 'Gumy',
-  barbell: 'Sztanga',
-  'body only': 'Masa ciała',
-  cable: 'Wyciąg',
-  dumbbell: 'Hantle',
-  'e-z curl bar': 'Gryf łamany',
-  'exercise ball': 'Piłka gimnastyczna',
-  'foam roll': 'Wałek',
-  kettlebells: 'Kettlebell',
-  machine: 'Maszyna',
-  'medicine ball': 'Piłka lekarska',
-  other: 'Inne',
-};
+export const EQUIPMENT_PL: Record<string, string> = S.exercises.equipmentNames;
 
 export function equipmentLabel(e: string | null): string {
-  if (e === null) return 'Brak';
+  if (e === null) return S.exercises.noEquipment;
   return EQUIPMENT_PL[e] ?? e;
 }
 
-export const LEVEL_PL: Record<string, string> = {
-  beginner: 'Początkujący',
-  intermediate: 'Średnio zaawansowany',
-  expert: 'Zaawansowany',
-};
+export const LEVEL_PL: Record<string, string> = S.exercises.levels;

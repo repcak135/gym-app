@@ -1,4 +1,5 @@
 import { db } from './db';
+import { S } from '../i18n';
 import { createPlan } from './plans';
 import type { PlanDay, PlanItem, Workout, WorkoutExercise } from './types';
 
@@ -117,7 +118,7 @@ export async function applyPlanChanges(planId: string, dayId: string, changes: P
   await db.transaction('rw', db.plans, async () => {
     const plan = await db.plans.get(planId);
     const day = plan?.days.find((d) => d.id === dayId);
-    if (!plan || !day) throw new Error('Nie znaleziono dnia');
+    if (!plan || !day) throw new Error(S.plans.dayNotFound);
     // Swaps first: they are addressed by position, which removals would shift.
     for (const c of changes) {
       if (c.kind === 'swap' && day.items[c.index]) day.items[c.index].exerciseId = c.toExerciseId;
@@ -161,21 +162,21 @@ export async function saveWorkoutAsDay(
   dayName: string,
 ): Promise<{ planId: string; dayId: string }> {
   const w: Workout | undefined = await db.workouts.get(workoutId);
-  if (!w) throw new Error('Nie znaleziono treningu');
+  if (!w) throw new Error(S.plans.workoutNotFound);
   const done = await completedCounts(workoutId);
   const items: PlanItem[] = [];
   for (const ex of w.exercises ?? []) {
     const item = itemFromDone(ex, done.get(ex.exerciseId));
     if (item) items.push(item);
   }
-  if (items.length === 0) throw new Error('Brak zaliczonych serii');
+  if (items.length === 0) throw new Error(S.plans.noCompletedSets);
 
   // createPlan makes the new plan active when there is no active one yet.
   const planId = 'planId' in target ? target.planId : (await createPlan(target.newPlanName)).id;
   const day: PlanDay = { id: crypto.randomUUID(), name: dayName.trim() || w.name, items };
   await db.transaction('rw', db.plans, db.workouts, async () => {
     const plan = await db.plans.get(planId);
-    if (!plan) throw new Error('Nie znaleziono planu');
+    if (!plan) throw new Error(S.plans.planNotFound);
     plan.days.push(day);
     await db.plans.put(plan);
     // The workout now belongs to this day; align its recorded structure with the saved items.

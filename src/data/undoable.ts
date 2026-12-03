@@ -4,6 +4,7 @@ import { deletePlan, deleteDay, removeItem } from './plans';
 import { deleteWorkout } from './history';
 import { deleteBodyEntry } from './body';
 import { deleteCustomExercise } from './exercises';
+import { S } from '../i18n';
 
 export type Restore = () => Promise<void>;
 
@@ -11,7 +12,7 @@ const clone = <T>(v: T): T => structuredClone(v);
 
 export async function removePlanUndoable(id: string): Promise<Restore> {
   const plan = await db.plans.get(id);
-  if (!plan) throw new Error('Nie znaleziono planu');
+  if (!plan) throw new Error(S.settings.undoable.planNotFound);
   const snapshot = clone(plan);
   const wasActive = (await getSettings()).activePlanId === id;
   await deletePlan(id);
@@ -27,9 +28,9 @@ export async function removePlanUndoable(id: string): Promise<Restore> {
 
 export async function removeDayUndoable(planId: string, dayId: string): Promise<Restore> {
   const plan = await db.plans.get(planId);
-  if (!plan) throw new Error('Nie znaleziono planu');
+  if (!plan) throw new Error(S.settings.undoable.planNotFound);
   const index = plan.days.findIndex((d) => d.id === dayId);
-  if (index === -1) throw new Error('Nie znaleziono dnia');
+  if (index === -1) throw new Error(S.settings.undoable.dayNotFound);
   const snapshot = clone(plan.days[index]);
   await deleteDay(planId, dayId);
   return async () => {
@@ -44,11 +45,11 @@ export async function removeDayUndoable(planId: string, dayId: string): Promise<
 
 export async function removeItemUndoable(planId: string, dayId: string, index: number): Promise<Restore> {
   const plan = await db.plans.get(planId);
-  if (!plan) throw new Error('Nie znaleziono planu');
+  if (!plan) throw new Error(S.settings.undoable.planNotFound);
   const day = plan.days.find((d) => d.id === dayId);
-  if (!day) throw new Error('Nie znaleziono dnia');
+  if (!day) throw new Error(S.settings.undoable.dayNotFound);
   const item = day.items[index];
-  if (!item) throw new Error('Nie znaleziono ćwiczenia');
+  if (!item) throw new Error(S.settings.undoable.exerciseNotFound);
   const snapshot = clone(item);
   await removeItem(planId, dayId, index);
   return async () => {
@@ -64,7 +65,7 @@ export async function removeItemUndoable(planId: string, dayId: string, index: n
 
 export async function removeWorkoutUndoable(id: string): Promise<Restore> {
   const workout = await db.workouts.get(id);
-  if (!workout) throw new Error('Nie znaleziono treningu');
+  if (!workout) throw new Error(S.settings.undoable.workoutNotFound);
   const sets = await db.sets.where('workoutId').equals(id).toArray();
   await deleteWorkout(id);
   return async () => {
@@ -77,7 +78,7 @@ export async function removeWorkoutUndoable(id: string): Promise<Restore> {
 
 export async function removeBodyEntryUndoable(id: string): Promise<Restore> {
   const entry = await db.body.get(id);
-  if (!entry) throw new Error('Nie znaleziono pomiaru');
+  if (!entry) throw new Error(S.settings.undoable.measurementNotFound);
   await deleteBodyEntry(id);
   return async () => {
     await db.body.put(entry);

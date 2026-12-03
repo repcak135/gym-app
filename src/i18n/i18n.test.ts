@@ -13,6 +13,7 @@ function compare(pl: Tree, en: Tree, path: string, out: string[]) {
     const at = `${path}.${k}`;
     if (typeof p !== typeof e) out.push(`${at}: ${typeof p} vs ${typeof e}`);
     else if (typeof p === 'function' && (p as () => void).length !== (e as () => void).length) out.push(`${at}: arity`);
+    else if (k === 'confirmWords') continue; // accepted typed words: any number per language
     else if (p && typeof p === 'object') compare(p as Tree, e as Tree, at, out);
   }
 }
@@ -34,7 +35,9 @@ describe('dictionaries', () => {
     const all: [string, string][] = [];
     strings(DICTS.en, 'en', all);
     expect(all.filter(([, v]) => v.trim() === '').map(([k]) => k)).toEqual([]);
-    expect(all.filter(([, v]) => /[ąćęłńóśźż]/i.test(v)).map(([k]) => k)).toEqual([]);
+    // Proper names may keep Polish letters: the language switch and the book title.
+    const allowed = new Set(['en.settings.language.title', 'en.plans.tpl.credit']);
+    expect(all.filter(([k, v]) => /[ąćęłńóśźż]/i.test(v) && !allowed.has(k)).map(([k]) => k)).toEqual([]);
   });
 
   it('plural labels read naturally in both languages', () => {
@@ -82,5 +85,25 @@ describe('language choice', () => {
     localStorage.removeItem(LANG_KEY);
     await initLang('lang-test-db');
     expect(storedLang()).toBe(phoneLang());
+  });
+});
+
+describe('English exercise content', () => {
+  it('built-in names swap, custom ones stay', async () => {
+    const { englishNames } = await import('../data/db');
+    const built = { id: 'a', name: 'Wyciskanie', nameEn: 'Bench Press' } as never;
+    expect(englishNames(built)).toMatchObject({ name: 'Bench Press', nameEn: 'Wyciskanie' });
+    const own = { id: 'c', name: 'Moje', custom: true } as never;
+    expect(englishNames(own)).toBe(own);
+  });
+
+  it('English steps replace Polish ones even when the step count differs', async () => {
+    const { pickInstructions, loadEnglishContent } = await import('../data/exercises');
+    const ex = { id: 'og-0002', instructions: ['Stań', 'Pochyl', 'Wróć', 'Powtórz', 'Dalej'] };
+    const en = await loadEnglishContent();
+    expect(en.instructions['og-0002'][0]).toMatch(/^Stand/);
+    expect(pickInstructions(ex, { 'og-0002': ['One', 'Two'] }, false)).toEqual(['One', 'Two']);
+    expect(pickInstructions(ex, { 'og-0002': ['One', 'Two'] }, true)).toEqual(ex.instructions);
+    expect(en.tips['Barbell_Bench_Press_-_Medium_Grip'].length).toBeGreaterThan(0);
   });
 });

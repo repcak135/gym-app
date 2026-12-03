@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
-import { CHANGELOG } from './changelog';
+import { CHANGELOG, entryItems } from './changelog';
+import changelogEn from './changelog-en.json';
 import { compareVersions, decideWhatsNew, entriesSince, hasUserData, markVersionSeen } from './whatsNew';
 import { createBackup, restoreBackup } from './backup';
 import { deleteAllUserData } from './wipe';
@@ -39,6 +40,14 @@ describe('changelog', () => {
     expect(CHANGELOG[0].version).toBe(APP_VERSION);
     for (let i = 1; i < CHANGELOG.length; i++) {
       expect(compareVersions(CHANGELOG[i - 1].version, CHANGELOG[i].version)).toBeGreaterThan(0);
+    }
+  });
+  it('every entry has the same items in English (release rule)', () => {
+    const en = changelogEn as Record<string, string[]>;
+    for (const e of CHANGELOG) {
+      expect(en[e.version]?.length, e.version).toBe(e.items.length);
+      expect(entryItems(e, 'en')).toBe(en[e.version]);
+      expect(entryItems(e, 'pl')).toBe(e.items);
     }
   });
   it('entriesSince returns only newer entries', () => {

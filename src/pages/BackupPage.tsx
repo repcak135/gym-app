@@ -10,7 +10,8 @@ import {
   type BackupFile, type BackupSummary,
 } from '../data/backup';
 import { useMakeBackup } from '../data/backupShare';
-import { plural, workoutsLabel } from '../data/plural';
+import { workoutsLabel } from '../data/plural';
+import { S } from '../i18n';
 import BackupStatusText from '../components/BackupStatusText';
 import { CloudStatusLine } from './CloudPage';
 import { backupButtonLabel, daysAgo, formatBackupDate } from './backupFormat';
@@ -23,11 +24,11 @@ import '../components/Sheet.css';
 function Counts({ s }: { s: Omit<BackupSummary, 'exportedAt' | 'appVersion'> }) {
   return (
     <ul className="bk-counts">
-      <li><span>Plany</span><b>{s.plans}</b></li>
-      <li><span>Treningi</span><b>{s.workouts}</b></li>
-      <li><span>Serie</span><b>{s.sets}</b></li>
-      <li><span>Pomiary ciała</span><b>{s.measurements}</b></li>
-      <li><span>Własne ćwiczenia</span><b>{s.customExercises}</b></li>
+      <li><span>{S.data.backupPage.plans}</span><b>{s.plans}</b></li>
+      <li><span>{S.data.backupPage.workouts}</span><b>{s.workouts}</b></li>
+      <li><span>{S.data.backupPage.sets}</span><b>{s.sets}</b></li>
+      <li><span>{S.data.backupPage.bodyMeasurements}</span><b>{s.measurements}</b></li>
+      <li><span>{S.data.backupPage.customExercises}</span><b>{s.customExercises}</b></li>
     </ul>
   );
 }
@@ -54,7 +55,7 @@ export default function BackupPage() {
     try {
       setRestore({ kind: 'preview', file: parseBackup(await file.text()) });
     } catch (e) {
-      setRestoreError(e instanceof BackupError ? e.message : 'Nie udało się odczytać pliku.');
+      setRestoreError(e instanceof BackupError ? e.message : S.data.backupPage.readFailed);
     }
   };
 
@@ -67,7 +68,7 @@ export default function BackupPage() {
       if (langPendingReload()) location.reload();
     } catch (e) {
       setRestore({ kind: 'none' });
-      setRestoreError(`Nie udało się przywrócić kopii. Twoje dane zostały bez zmian. (${(e as Error).message})`);
+      setRestoreError(S.data.backupPage.restoreFailed((e as Error).message));
     }
   };
 
@@ -78,23 +79,22 @@ export default function BackupPage() {
       <button
         type="button"
         className="plan-back settings-back"
-        aria-label="Wróć"
+        aria-label={S.data.backupPage.back}
         onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/ustawienia'))}
       >
         <ArrowLeft size={18} aria-hidden="true" />
-        Wróć
+        {S.data.backupPage.back}
       </button>
-      <h1>Kopia zapasowa</h1>
+      <h1>{S.data.backupPage.title}</h1>
 
       <section className="settings-group" aria-labelledby="bk-make">
-        <h2 id="bk-make" className="settings-group__title">Zrób kopię</h2>
+        <h2 id="bk-make" className="settings-group__title">{S.data.backupPage.makeTitle}</h2>
         <p className="settings-group__hint">
-          Wszystkie Twoje dane są tylko w tym telefonie. Kopia to jeden plik z planami, treningami, seriami, pomiarami, notatkami,
-          własnymi ćwiczeniami i ustawieniami. Na iPhonie wybierz „Zachowaj w Plikach” i zapisz w iCloud Drive albo na Dysku Google.
+          {S.data.backupPage.makeHint}
         </p>
         <p className="bk-last">
-          Ostatnia kopia:{' '}
-          <b>{settings?.lastBackupAt ? `${formatBackupDate(settings.lastBackupAt)} (${daysAgo(settings.lastBackupAt)})` : 'jeszcze nie było'}</b>
+          {S.data.backupPage.lastLabel}{' '}
+          <b>{settings?.lastBackupAt ? `${formatBackupDate(settings.lastBackupAt)} (${daysAgo(settings.lastBackupAt)})` : S.data.backupPage.never}</b>
         </p>
         <button
           type="button"
@@ -110,17 +110,17 @@ export default function BackupPage() {
       </section>
 
       <section className="settings-group" aria-labelledby="bk-restore">
-        <h2 id="bk-restore" className="settings-group__title">Przywróć z kopii</h2>
+        <h2 id="bk-restore" className="settings-group__title">{S.data.backupPage.restoreTitle}</h2>
         <p className="settings-group__hint">
-          Wybierz plik <b>gym-kopia-…json</b>. Zanim cokolwiek się zmieni, zobaczysz, co jest w kopii.
+          {S.data.backupPage.restoreHintPre}<b>gym-kopia-…json</b>{S.data.backupPage.restoreHintPost}
         </p>
         <label className="plan-btn plan-btn--block imp-file bk-btn">
           <FileUp size={20} aria-hidden="true" />
-          Przywróć z kopii
+          {S.data.backupPage.restoreTitle}
           {/* No `accept`: iOS greys out .json files for some MIME filters. */}
           <input
             type="file"
-            aria-label="Plik kopii"
+            aria-label={S.data.backupPage.fileInputAria}
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
@@ -129,34 +129,34 @@ export default function BackupPage() {
           />
         </label>
         {restoreError && <p className="imp-error" role="alert">{restoreError}</p>}
-        {restored && <p className="bk-ok" role="status">Dane przywrócone z kopii.</p>}
+        {restored && <p className="bk-ok" role="status">{S.data.backupPage.restored}</p>}
       </section>
 
       {restore.kind !== 'none' && summary && (
         <div className="sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget && restore.kind !== 'saving') setRestore({ kind: 'none' }); }}>
-          <div role="dialog" aria-modal="true" aria-label="Kopia zapasowa" className="sheet">
+          <div role="dialog" aria-modal="true" aria-label={S.data.backupPage.dialogAria} className="sheet">
             <div className="sheet__handle" aria-hidden="true" />
             <div className="confirm-sheet__body">
               {restore.kind === 'preview' ? (
                 <>
-                  <p className="confirm-sheet__title">Kopia z {formatBackupDate(summary.exportedAt)}</p>
+                  <p className="confirm-sheet__title">{S.data.backupPage.previewTitle(formatBackupDate(summary.exportedAt))}</p>
                   <Counts s={summary} />
                   <div className="confirm-sheet__actions">
                     <button type="button" className="confirm-sheet__btn confirm-sheet__btn--primary" onClick={() => setRestore({ kind: 'confirm', file: restore.file })}>
-                      Zastąp wszystko
+                      {S.data.backupPage.replaceAll}
                     </button>
                     <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={() => setRestore({ kind: 'none' })}>
-                      Anuluj
+                      {S.data.backupPage.cancel}
                     </button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="confirm-sheet__title">Na pewno zastąpić wszystkie dane?</p>
+                  <p className="confirm-sheet__title">{S.data.backupPage.confirmTitle}</p>
                   <p className="action-sheet__message">
-                    Obecne dane w telefonie ({workoutsLabel(current?.workouts ?? 0)},{' '}
-                    {`${current?.plans ?? 0} ${plural(current?.plans ?? 0, 'plan', 'plany', 'planów')}`}, {`${current?.measurements ?? 0} ${plural(current?.measurements ?? 0, 'pomiar', 'pomiary', 'pomiarów')}`})
-                    zostaną usunięte i zastąpione kopią z {formatBackupDate(summary.exportedAt)}. Tego nie da się cofnąć.
+                    {S.data.backupPage.confirmCurrent}{workoutsLabel(current?.workouts ?? 0)},{' '}
+                    {S.data.backupPage.plansCount(current?.plans ?? 0)}, {S.data.backupPage.measurementsCount(current?.measurements ?? 0)}
+                    {S.data.backupPage.confirmTail(formatBackupDate(summary.exportedAt))}
                   </p>
                   <div className="confirm-sheet__actions">
                     <button
@@ -165,7 +165,7 @@ export default function BackupPage() {
                       disabled={restore.kind === 'saving'}
                       onClick={() => void doRestore(restore.file)}
                     >
-                      {restore.kind === 'saving' ? 'Przywracam…' : 'Tak, zastąp moje dane'}
+                      {restore.kind === 'saving' ? S.data.backupPage.saving : S.data.backupPage.yesReplace}
                     </button>
                     <button
                       type="button"
@@ -173,7 +173,7 @@ export default function BackupPage() {
                       disabled={restore.kind === 'saving'}
                       onClick={() => setRestore({ kind: 'none' })}
                     >
-                      Anuluj
+                      {S.data.backupPage.cancel}
                     </button>
                   </div>
                 </>

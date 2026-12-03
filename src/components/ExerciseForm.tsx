@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 
 import { db } from '../data/db';
+import { S } from '../i18n';
 import {
   createCustomExercise,
   updateCustomExercise,
@@ -87,7 +88,7 @@ export default function ExerciseForm({
         onSaved(created.id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nieznany błąd');
+      setError(err instanceof Error ? err.message : S.exercises.form.unknownError);
     }
   };
 
@@ -99,12 +100,12 @@ export default function ExerciseForm({
 
     {/* Name */}
     <div className="form-field">
-      <label className="form-label" htmlFor="ex-name">Nazwa</label>
+      <label className="form-label" htmlFor="ex-name">{S.exercises.form.name}</label>
       <input
         id="ex-name"
         type="text"
         className="form-input"
-        placeholder="np. Wiosło sztangą"
+        placeholder={S.exercises.form.namePlaceholder}
         value={name}
         onChange={(e) => setName(e.target.value)}
         autoCapitalize="words"
@@ -114,7 +115,7 @@ export default function ExerciseForm({
 
     {/* Primary muscles */}
     <div className="form-field">
-      <p className="form-label" id="primary-label">Mięśnie główne</p>
+      <p className="form-label" id="primary-label">{S.exercises.form.primary}</p>
       <div className="form-chips" role="group" aria-labelledby="primary-label">
         {(MUSCLES as unknown as string[]).map((m) => (
           <button
@@ -132,7 +133,7 @@ export default function ExerciseForm({
 
     {/* Secondary muscles */}
     <div className="form-field">
-      <p className="form-label" id="secondary-label">Mięśnie pomocnicze</p>
+      <p className="form-label" id="secondary-label">{S.exercises.form.secondary}</p>
       <div className="form-chips" role="group" aria-labelledby="secondary-label">
         {(MUSCLES as unknown as string[]).map((m) => (
           <button
@@ -151,7 +152,7 @@ export default function ExerciseForm({
     {/* Deltoid heads (optional, only when Barki is chosen) */}
     {(primaryMuscles.includes('shoulders') || secondaryMuscles.includes('shoulders')) && (
       <fieldset className="form-field form-delts">
-        <legend className="form-label">Który fragment barków? (opcjonalnie)</legend>
+        <legend className="form-label">{S.exercises.form.deltsLegend}</legend>
         <div className="form-chips">
           {(['front', 'side', 'rear'] as DeltHead[]).map((h) => (
             <label key={h} className="form-delt">
@@ -171,7 +172,7 @@ export default function ExerciseForm({
 
     {/* Equipment (single select) */}
     <div className="form-field">
-      <p className="form-label" id="equip-label">Sprzęt</p>
+      <p className="form-label" id="equip-label">{S.exercises.form.equipment}</p>
       <div className="form-chips" role="group" aria-labelledby="equip-label">
         {/* "Brak" = null */}
         <button
@@ -180,7 +181,7 @@ export default function ExerciseForm({
           aria-pressed={equipment === null}
           onClick={() => setEquipment(null)}
         >
-          Brak
+          {S.exercises.form.none}
         </button>
         {(EQUIPMENT as unknown as string[]).map((e) => (
           <button
@@ -198,7 +199,7 @@ export default function ExerciseForm({
 
     {/* Measure */}
     <div className="form-field">
-      <label className="form-label" htmlFor="ex-measure">Rodzaj ćwiczenia</label>
+      <label className="form-label" htmlFor="ex-measure">{S.exercises.form.kind}</label>
       <select
         id="ex-measure"
         className="form-input"
@@ -213,11 +214,11 @@ export default function ExerciseForm({
 
     {/* Note */}
     <div className="form-field">
-      <label className="form-label" htmlFor="ex-note">Notatka</label>
+      <label className="form-label" htmlFor="ex-note">{S.exercises.form.note}</label>
       <textarea
         id="ex-note"
         className="form-input form-textarea"
-        placeholder="Twoje spostrzeżenia…"
+        placeholder={S.exercises.form.notePlaceholder}
         value={noteText}
         onChange={(e) => setNoteText(e.target.value)}
       />
@@ -226,10 +227,10 @@ export default function ExerciseForm({
     {/* Actions */}
     <div className="form-actions">
       <button type="submit" className="form-btn form-btn--save">
-        Zapisz
+        {S.exercises.form.save}
       </button>
       <button type="button" className="form-btn form-btn--cancel" onClick={onCancel}>
-        Anuluj
+        {S.exercises.form.cancel}
       </button>
     </div>
   </form>

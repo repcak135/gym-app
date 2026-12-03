@@ -2,6 +2,8 @@
 // browser only, like the install guide). Backups carry it as a top-level `theme` field and a
 // restore applies it. The dark background stays the same.
 
+import { S } from '../i18n';
+
 export type ThemeId = 'banana' | 'orange' | 'blue' | 'violet' | 'pink';
 
 export interface Theme {
@@ -13,11 +15,11 @@ export interface Theme {
 
 /** First = default. None is green or red, so "done" (green) and "delete" (red) stay distinct. */
 export const THEMES: Theme[] = [
-  { id: 'banana', label: 'Bananowy', accent: '#ffd23f' },
-  { id: 'orange', label: 'Pomarańczowy', accent: '#ff7a45' },
-  { id: 'blue', label: 'Niebieski', accent: '#5aa9ff' },
-  { id: 'violet', label: 'Fioletowy', accent: '#a78bfa' },
-  { id: 'pink', label: 'Różowy', accent: '#ff6fae' },
+  { id: 'banana', label: S.settings.themes.banana, accent: '#ffd23f' },
+  { id: 'orange', label: S.settings.themes.orange, accent: '#ff7a45' },
+  { id: 'blue', label: S.settings.themes.blue, accent: '#5aa9ff' },
+  { id: 'violet', label: S.settings.themes.violet, accent: '#a78bfa' },
+  { id: 'pink', label: S.settings.themes.pink, accent: '#ff6fae' },
 ];
 
 export const DEFAULT_THEME: ThemeId = 'banana';

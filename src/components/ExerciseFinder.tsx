@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 
+import { S } from '../i18n';
 import { MUSCLE_FILTER_OPTIONS, EQUIPMENT, muscleLabel, equipmentLabel } from '../data/exerciseLabels';
 import { DELT_LABEL, type DeltHead } from '../data/deltHeads';
 import { SCOPE_OPTIONS, emptyScopeText, type Scope } from '../hooks/useExerciseScope';
@@ -28,7 +29,7 @@ export default function ExerciseFinder({
     <>
       <div className="exercises-scope">
         <Segmented<Scope>
-          label="Które ćwiczenia"
+          label={S.exercises.finder.scopeLabel}
           options={SCOPE_OPTIONS}
           value={state.scope}
           onChange={(scope) => onChange({ scope })}
@@ -41,15 +42,15 @@ export default function ExerciseFinder({
         <div className="exercises-search-wrap">
           <input
             type="search"
-            placeholder="Szukaj ćwiczenia"
-            aria-label="Szukaj ćwiczenia"
+            placeholder={S.exercises.finder.searchPlaceholder}
+            aria-label={S.exercises.finder.searchPlaceholder}
             value={state.query}
             onChange={(e) => onChange({ query: e.target.value })}
           />
           {state.query && (
             <button
               type="button"
-              aria-label="Wyczyść wyszukiwanie"
+              aria-label={S.exercises.finder.clearSearch}
               className="exercises-search-clear"
               onClick={() => onChange({ query: '' })}
             >
@@ -60,13 +61,13 @@ export default function ExerciseFinder({
 
         <div className="exercises-filters">
           <FilterButton
-            label="Mięśnie"
+            label={S.exercises.finder.muscles}
             valueLabel={state.muscle ? muscleLabel(state.muscle) : null}
             onOpen={() => setOpenSheet('muscle')}
             onClear={() => onChange({ muscle: null })}
           />
           <FilterButton
-            label="Sprzęt"
+            label={S.exercises.finder.equipment}
             valueLabel={state.equipment ? equipmentLabel(state.equipment) : null}
             onOpen={() => setOpenSheet('equip')}
             onClear={() => onChange({ equipment: null })}
@@ -76,7 +77,7 @@ export default function ExerciseFinder({
 
       {openSheet === 'muscle' && (
         <FilterSheet
-          title="Mięśnie"
+          title={S.exercises.finder.muscles}
           options={MUSCLE_FILTER_OPTIONS as string[]}
           labels={(m) => (m.startsWith('shoulders:') ? DELT_LABEL[m.slice(10) as DeltHead] : muscleLabel(m))}
           value={state.muscle}
@@ -86,7 +87,7 @@ export default function ExerciseFinder({
       )}
       {openSheet === 'equip' && (
         <FilterSheet
-          title="Sprzęt"
+          title={S.exercises.finder.equipment}
           options={EQUIPMENT as unknown as string[]}
           labels={equipmentLabel}
           value={state.equipment}
@@ -113,9 +114,9 @@ export function FinderEmpty({
   if (scopeText) return <p className="exercises-empty">{scopeText}</p>;
   return (
     <div className="exercises-empty">
-      <p>Brak ćwiczeń dla tego wyszukiwania.</p>
+      <p>{S.exercises.finder.noResults}</p>
       <button type="button" className="plan-btn" onClick={onReset}>
-        Wyczyść wyszukiwanie i filtry
+        {S.exercises.finder.resetAll}
       </button>
     </div>
   );
@@ -134,7 +135,7 @@ function FilterButton({ label, valueLabel, onOpen, onClear }: {
         {!valueLabel && <ChevronDown size={14} aria-hidden="true" />}
       </button>
       {valueLabel && (
-        <button type="button" className="filter-clear" onClick={onClear} aria-label={`Wyczyść filtr: ${label}`}>
+        <button type="button" className="filter-clear" onClick={onClear} aria-label={S.exercises.finder.clearFilter(label)}>
           <X size={16} aria-hidden="true" />
         </button>
       )}

@@ -1,5 +1,6 @@
 import { formatKg } from './progression';
 import { formatDuration } from './measure';
+import { S } from '../i18n';
 
 /** How close to failure the owner wants to train (AppSettings.effortTarget). */
 export type EffortTarget = 'failure' | 'close' | 'reserve';
@@ -12,9 +13,9 @@ export interface SetTarget {
 }
 
 export const EFFORT_OPTIONS: { value: EffortTarget; label: string; hint: string }[] = [
-  { value: 'failure', label: 'Do upadku', hint: 'RPE 10 — do ostatniego powtórzenia' },
-  { value: 'close', label: 'Blisko upadku — 1–2 w zapasie', hint: 'RPE 8–9, polecane' },
-  { value: 'reserve', label: 'Z zapasem — 2–3 w zapasie', hint: 'RPE 7–8' },
+  { value: 'failure', label: S.workout.effort.failure.label, hint: S.workout.effort.failure.hint },
+  { value: 'close', label: S.workout.effort.close.label, hint: S.workout.effort.close.hint },
+  { value: 'reserve', label: S.workout.effort.reserve.label, hint: S.workout.effort.reserve.hint },
 ];
 
 /** Reps in reserve (low, high) that count as "just right" for each target. */
@@ -48,34 +49,34 @@ function targetFor(
   });
 
   if (feel === 'hard' && r.reps >= repsMin) {
-    return { weight: r.weight, reps: r.reps, reason: 'hard', text: 'Było ciężej niż chcesz — powtórz to samo' };
+    return { weight: r.weight, reps: r.reps, reason: 'hard', text: S.workout.targets.harder };
   }
   if (r.reps < repsMin) {
-    return { weight: r.weight, reps: r.reps + 1, reason: 'below', text: `Ostatnio ${r.reps} — poniżej zakresu, dorzuć 1` };
+    return { weight: r.weight, reps: r.reps + 1, reason: 'below', text: S.workout.targets.below(r.reps) };
   }
   if (r.reps >= repsMax) {
     if (r.weight > 0) {
       return top(
         'top',
-        `Ostatnio ${r.reps}, czyli górna granica — weź ${formatKg(step)} kg więcej i zacznij od ${repsMin}`,
+        S.workout.targets.top(r.reps, formatKg(step), repsMin),
       );
     }
-    return { weight: 0, reps: r.reps + 1, reason: 'reps', text: `Ostatnio ${r.reps} — dorzuć 1` };
+    return { weight: 0, reps: r.reps + 1, reason: 'reps', text: S.workout.targets.addOne(r.reps) };
   }
   if (feel === 'easy') {
     if (r.reps + 2 > repsMax && r.weight > 0) {
       return top(
         'easy',
-        `Ostatnio ${r.reps} i było lekko — weź ${formatKg(step)} kg więcej i zacznij od ${repsMin}`,
+        S.workout.targets.easyUp(r.reps, formatKg(step), repsMin),
       );
     }
-    return { weight: r.weight, reps: r.reps + 2, reason: 'easy', text: `Ostatnio ${r.reps} i było lekko — dorzuć 2` };
+    return { weight: r.weight, reps: r.reps + 2, reason: 'easy', text: S.workout.targets.easyAddTwo(r.reps) };
   }
   return {
     weight: r.weight,
     reps: Math.min(repsMax, r.reps + 1),
     reason: 'reps',
-    text: `Ostatnio ${r.reps} powtórzeń — dorzuć 1`,
+    text: S.workout.targets.repsAddOne(r.reps),
   };
 }
 
@@ -95,7 +96,7 @@ export function setTargets(opts: {
     if (i < lastWorking.length) out.push(targetFor(lastWorking[i], opts));
     else {
       const prev = out[i - 1] ?? targetFor(lastWorking[lastWorking.length - 1], opts);
-      out.push({ weight: prev.weight, reps: prev.reps, reason: 'copy', text: 'Jak poprzednia seria' });
+      out.push({ weight: prev.weight, reps: prev.reps, reason: 'copy', text: S.workout.targets.likePrevious });
     }
   }
   return out;
@@ -114,9 +115,9 @@ export function timeTargets(opts: {
       out.push({ durationSec: opts.targetSec ?? 30, text: '' });
     } else if (i < lastDurations.length) {
       const last = lastDurations[i];
-      out.push({ durationSec: last + 5, text: `Ostatnio ${formatDuration(last)} — spróbuj ${formatDuration(last + 5)}` });
+      out.push({ durationSec: last + 5, text: S.workout.targets.timeTry(formatDuration(last), formatDuration(last + 5)) });
     } else {
-      out.push({ durationSec: out[i - 1].durationSec, text: 'Jak poprzednia seria' });
+      out.push({ durationSec: out[i - 1].durationSec, text: S.workout.targets.likePrevious });
     }
   }
   return out;
@@ -124,7 +125,7 @@ export function timeTargets(opts: {
 
 /** Distance / cardio sets repeat last time's values. */
 export function repeatText(hasHistory: boolean): string {
-  return hasHistory ? 'Jak ostatnio' : '';
+  return hasHistory ? S.workout.targets.likeLast : '';
 }
 
 /** Sessions newest first (working sets only): true when the 3 newest brought no progress over the one before. */

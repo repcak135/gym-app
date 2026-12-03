@@ -1,4 +1,5 @@
 import { db } from './db';
+import { S } from '../i18n';
 import { createPlan } from './plans';
 import { getSettings } from './settings';
 import { isFinished } from './workouts';
@@ -94,7 +95,7 @@ export async function createPlanFromCandidates(
   }));
   await db.transaction('rw', db.plans, async () => {
     const plan = await db.plans.get(planId);
-    if (!plan) throw new Error('Nie znaleziono planu');
+    if (!plan) throw new Error(S.plans.planNotFound);
     plan.days.push(...newDays);
     await db.plans.put(plan);
   });

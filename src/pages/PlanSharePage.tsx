@@ -7,6 +7,7 @@ import { db } from '../data/db';
 import { encodePlan, shareUrl } from '../data/planShare';
 import type { Exercise } from '../data/types';
 import ShareLinkPanel from '../components/ShareLinkPanel';
+import { S } from '../i18n';
 import './PlansPage.css';
 import './PlanSharePage.css';
 
@@ -24,12 +25,12 @@ export default function PlanSharePage() {
 
   const url = useMemo(() => (data ? shareUrl(encodePlan(data.plan, data.exercises)) : ''), [data]);
 
-  if (data === undefined) return <article><p className="plan-muted">Ładowanie…</p></article>;
+  if (data === undefined) return <article><p className="plan-muted">{S.plans.loading}</p></article>;
   if (data === null) {
     return (
       <article>
-        <p>Nie znaleziono planu</p>
-        <Link to="/plany" className="plan-btn">Wróć do planów</Link>
+        <p>{S.plans.planNotFound}</p>
+        <Link to="/plany" className="plan-btn">{S.plans.backToPlans}</Link>
       </article>
     );
   }
@@ -38,25 +39,24 @@ export default function PlanSharePage() {
 
   return (
     <article className="pshare">
-      <Link to={`/plany/${plan.id}`} className="plan-back" aria-label="Wróć do planu">
+      <Link to={`/plany/${plan.id}`} className="plan-back" aria-label={S.plans.backToPlan}>
         <ArrowLeft size={18} aria-hidden="true" />
         {plan.name}
       </Link>
-      <h1>Wyślij plan</h1>
+      <h1>{S.plans.share.title}</h1>
       <p className="plan-muted">
-        Znajomy skanuje kod w aplikacji: Plany → Skanuj kod QR (albo otwiera link). Plan dodaje się u niego jako osobna kopia —
-        jego zmiany nie wpływają na Twój plan.
+        {S.plans.share.intro}
       </p>
 
-      {plan.days.length === 0 && <p className="plan-muted">Ten plan nie ma jeszcze dni.</p>}
+      {plan.days.length === 0 && <p className="plan-muted">{S.plans.share.noDays}</p>}
 
       <ShareLinkPanel
         url={url}
         shareTitle={plan.name}
-        shareText={`Plan treningowy: ${plan.name}`}
-        qrLabel="Kod QR planu"
-        tooLongText="Plan jest za duży na kod QR — wyślij link."
-        linkLabel="Link do planu"
+        shareText={S.plans.share.shareText(plan.name)}
+        qrLabel={S.plans.share.qrLabel}
+        tooLongText={S.plans.share.tooLong}
+        linkLabel={S.plans.share.linkLabel}
       />
     </article>
   );

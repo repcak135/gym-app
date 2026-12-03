@@ -13,6 +13,7 @@ import NameSheet from '../components/NameSheet';
 import ScanQrSheet from '../components/ScanQrSheet';
 import PasteLinkSheet from '../components/PasteLinkSheet';
 import ConfirmSheet from '../components/ConfirmSheet';
+import { S } from '../i18n';
 import { formatDate, daysLabel } from './planFormat';
 import '../components/Sheet.css';
 import './ExercisesPage.css';
@@ -37,17 +38,17 @@ export default function PlansPage() {
 
   const removePlan = async (plan: Plan) => {
     const restore = await removePlanUndoable(plan.id);
-    showUndo(`Usunięto plan „${plan.name}”`, restore);
+    showUndo(S.plans.list.removedPlan(plan.name), restore);
   };
   const sorted = plans ? [...plans].sort((a, b) => a.name.localeCompare(b.name, 'pl')) : [];
 
   return (
     <article>
       <div className="exercises-header">
-        <h1>Plany</h1>
+        <h1>{S.plans.plansTitle}</h1>
         <button
           type="button"
-          aria-label="Nowy plan"
+          aria-label={S.plans.list.newPlan}
           className="exercises-add-btn"
           onClick={() => setModal({ kind: 'new' })}
         >
@@ -57,9 +58,9 @@ export default function PlansPage() {
 
       {plans && sorted.length === 0 && (
         <div className="plans-empty">
-          <p>Nie masz jeszcze planu.</p>
+          <p>{S.plans.list.none}</p>
           <button type="button" className="plan-btn plan-btn--primary" onClick={() => setModal({ kind: 'new' })}>
-            Utwórz plan
+            {S.plans.list.create}
           </button>
         </div>
       )}
@@ -71,16 +72,16 @@ export default function PlansPage() {
             <Link to={`/plany/${plan.id}`} className="plan-card__link" aria-label={plan.name}>
               <span className="plan-card__name">
                 {plan.name}
-                {plan.id === activeId && <span className="badge-custom">Aktywny</span>}
+                {plan.id === activeId && <span className="badge-custom">{S.plans.active}</span>}
               </span>
               <span className="plan-card__meta">
-                Start: {formatDate(plan.startedAt)} · {daysLabel(plan.days.length)}
+                {S.plans.startLabel(formatDate(plan.startedAt))} · {daysLabel(plan.days.length)}
               </span>
             </Link>
             <button
               type="button"
               className="icon-btn"
-              aria-label={`Opcje planu ${plan.name}`}
+              aria-label={S.plans.list.optionsFor(plan.name)}
               onClick={() => setModal({ kind: 'options', plan })}
             >
               <MoreHorizontal size={22} aria-hidden="true" />
@@ -96,7 +97,7 @@ export default function PlansPage() {
         onClick={() => navigate('/plany/szablony')}
       >
         <LayoutTemplate size={18} aria-hidden="true" />
-        Dodaj z szablonu
+        {S.plans.list.fromTemplate}
       </button>
       <button
         type="button"
@@ -104,7 +105,7 @@ export default function PlansPage() {
         onClick={() => setModal({ kind: 'paste' })}
       >
         <Link2 size={18} aria-hidden="true" />
-        Dodaj plan z linku
+        {S.plans.list.fromLink}
       </button>
       <button
         type="button"
@@ -112,7 +113,7 @@ export default function PlansPage() {
         onClick={() => setModal({ kind: 'scan' })}
       >
         <ScanLine size={18} aria-hidden="true" />
-        Skanuj kod QR
+        {S.plans.list.scan}
       </button>
 
       {modal?.kind === 'scan' && <ScanQrSheet onClose={() => setModal(null)} />}
@@ -129,7 +130,7 @@ export default function PlansPage() {
 
       {modal?.kind === 'new' && (
         <NameSheet
-          title="Nowy plan"
+          title={S.plans.list.newPlan}
           onCancel={() => setModal(null)}
           onSave={async (name) => {
             const plan = await createPlan(name);
@@ -145,7 +146,7 @@ export default function PlansPage() {
           onClick={(e) => { if (e.target === e.currentTarget) setModal(null); }}
           onKeyDown={(e) => { if (e.key === 'Escape') setModal(null); }}
         >
-          <div role="dialog" aria-label="Opcje planu" aria-modal="true" className="sheet">
+          <div role="dialog" aria-label={S.plans.list.options} aria-modal="true" className="sheet">
             <div className="sheet__handle" aria-hidden="true" />
             <p className="sheet__title">{modal.plan.name}</p>
             <div className="sheet__list">
@@ -155,25 +156,25 @@ export default function PlansPage() {
                   className="sheet__option"
                   onClick={() => { void setActivePlan(modal.plan.id); setModal(null); }}
                 >
-                  Ustaw jako aktywny
+                  {S.plans.setActive}
                 </button>
               )}
               <button type="button" className="sheet__option" onClick={() => setModal({ kind: 'rename', plan: modal.plan })}>
-                Zmień nazwę
+                {S.plans.rename}
               </button>
               <button
                 type="button"
                 className="sheet__option"
                 onClick={() => { void copyPlan(modal.plan.id); setModal(null); }}
               >
-                Kopiuj
+                {S.plans.list.copy}
               </button>
               <button
                 type="button"
                 className="sheet__option plan-option--danger"
                 onClick={() => setModal({ kind: 'delete', plan: modal.plan })}
               >
-                Usuń
+                {S.plans.remove}
               </button>
             </div>
           </div>
@@ -182,7 +183,7 @@ export default function PlansPage() {
 
       {modal?.kind === 'rename' && (
         <NameSheet
-          title="Zmień nazwę"
+          title={S.plans.rename}
           initialValue={modal.plan.name}
           onCancel={() => setModal(null)}
           onSave={async (name) => {
@@ -194,7 +195,7 @@ export default function PlansPage() {
 
       {modal?.kind === 'delete' && (
         <ConfirmSheet
-          title="Usunąć plan?"
+          title={S.plans.list.deleteTitle}
           onCancel={() => setModal(null)}
           onConfirm={() => { void removePlan(modal.plan); setModal(null); }}
         />

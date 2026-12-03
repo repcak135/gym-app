@@ -20,6 +20,7 @@ import { showUndo } from '../undo';
 import SwipeRow from '../components/SwipeRow';
 import type { Exercise, Measure, PlanItem } from '../data/types';
 import { measureOf } from '../data/measure';
+import { S } from '../i18n';
 import ExerciseThumb from '../components/ExerciseThumb';
 import ExercisePicker from '../components/ExercisePicker';
 import NameSheet from '../components/NameSheet';
@@ -35,11 +36,11 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
     <div className="item-field">
       <span className="item-field__label">{label}</span>
       <div className="stepper">
-        <button type="button" className="stepper__btn" aria-label={`${label}: mniej`} onClick={() => onChange(value - 1)}>
+        <button type="button" className="stepper__btn" aria-label={S.plans.day.less(label)} onClick={() => onChange(value - 1)}>
           <Minus size={18} aria-hidden="true" />
         </button>
         <output className="stepper__value" aria-label={label}>{value}</output>
-        <button type="button" className="stepper__btn" aria-label={`${label}: więcej`} onClick={() => onChange(value + 1)}>
+        <button type="button" className="stepper__btn" aria-label={S.plans.day.more(label)} onClick={() => onChange(value + 1)}>
           <Plus size={18} aria-hidden="true" />
         </button>
       </div>
@@ -69,13 +70,13 @@ function RepsFields({ item, onSave }: { item: PlanItem; onSave: (p: Partial<Omit
 
   return (
     <div className="item-field">
-      <span className="item-field__label">Powtórzenia</span>
+      <span className="item-field__label">{S.plans.day.reps}</span>
       <div className="reps">
         <input
           type="text"
           inputMode="numeric"
           className="item-input"
-          aria-label="Powtórzenia od"
+          aria-label={S.plans.day.repsFrom}
           value={minText}
           onChange={(e) => setMinText(e.target.value)}
           onBlur={save}
@@ -86,7 +87,7 @@ function RepsFields({ item, onSave }: { item: PlanItem; onSave: (p: Partial<Omit
           type="text"
           inputMode="numeric"
           className="item-input"
-          aria-label="Powtórzenia do"
+          aria-label={S.plans.day.repsTo}
           value={maxText}
           onChange={(e) => setMaxText(e.target.value)}
           onBlur={save}
@@ -108,17 +109,17 @@ function TargetField({ item, measure, onSave }: { item: PlanItem; measure: Exclu
   let options: { value: number; text: string }[];
   let save: (v: number) => void;
   if (measure === 'time') {
-    label = 'Cel (s)';
+    label = S.plans.day.targetSec;
     value = item.targetSec ?? 30;
     options = TIME_TARGETS.map((v) => ({ value: v, text: String(v) }));
     save = (v) => onSave({ targetSec: v });
   } else if (measure === 'distance') {
-    label = 'Cel (m)';
+    label = S.plans.day.targetM;
     value = item.targetM ?? 40;
     options = DISTANCE_TARGETS.map((v) => ({ value: v, text: String(v) }));
     save = (v) => onSave({ targetM: v });
   } else {
-    label = 'Cel (min)';
+    label = S.plans.day.targetMin;
     value = Math.round((item.targetSec ?? 1200) / 60) * 60;
     options = CARDIO_MINUTES.map((v) => ({ value: v * 60, text: String(v) }));
     save = (v) => onSave({ targetSec: v });
@@ -150,11 +151,11 @@ interface ItemCardProps {
 
 async function removeItemWithUndo(planId: string, dayId: string, index: number, name: string) {
   const restore = await removeItemUndoable(planId, dayId, index);
-  showUndo(`Usunięto ćwiczenie „${name}”`, restore);
+  showUndo(S.plans.day.removedExercise(name), restore);
 }
 
 function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCardProps) {
-  const name = exercise?.name ?? 'Nieznane ćwiczenie';
+  const name = exercise?.name ?? S.plans.unknownExercise;
   const patch = (p: Partial<Omit<PlanItem, 'exerciseId'>>) => void updateItem(planId, dayId, index, p);
   const measure = measureOf(exercise);
 
@@ -166,7 +167,7 @@ function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCa
   const group = groupAt(items, index);
   const grouped = group !== null;
   const restHidden = group !== null && index < group.end;
-  const restLabel = grouped ? 'Przerwa po rundzie' : 'Przerwa';
+  const restLabel = grouped ? S.plans.day.restAfterRound : S.plans.day.rest;
 
   return (
     <section className="item-card" aria-label={name}>
@@ -181,8 +182,8 @@ function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCa
       </div>
 
       <div className="item-card__grid">
-        <Stepper label="Serie" value={item.sets} onChange={(v) => patch({ sets: v })} />
-        <Stepper label="Rozgrzewka" value={item.warmupSets} onChange={(v) => patch({ warmupSets: v })} />
+        <Stepper label={S.plans.day.sets} value={item.sets} onChange={(v) => patch({ sets: v })} />
+        <Stepper label={S.plans.day.warmup} value={item.warmupSets} onChange={(v) => patch({ warmupSets: v })} />
 
         {measure === 'reps' ? (
           <RepsFields key={`${item.repsMin}-${item.repsMax}`} item={item} onSave={patch} />
@@ -191,7 +192,7 @@ function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCa
         )}
 
         {restHidden ? (
-          <p className="muted item-field item-field--wide">Przerwa po rundzie — ustaw przy ostatnim ćwiczeniu</p>
+          <p className="muted item-field item-field--wide">{S.plans.day.restAfterRoundHint}</p>
         ) : (
           <div className="item-field">
             <span className="item-field__label">{restLabel}</span>
@@ -212,18 +213,18 @@ function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCa
       <div className="item-card__actions">
         {canLink && (
           <button type="button" className="item-card__link" onClick={() => void linkWithNext(planId, dayId, index)}>
-            Połącz z następnym
+            {S.plans.day.linkNext}
           </button>
         )}
         {grouped && (
           <button type="button" className="item-card__link" onClick={() => void unlinkItem(planId, dayId, index)}>
-            Odłącz z superserii
+            {S.plans.day.unlink}
           </button>
         )}
         <button
           type="button"
           className="icon-btn"
-          aria-label={`Przesuń w górę: ${name}`}
+          aria-label={S.plans.moveUp(name)}
           disabled={index === 0}
           onClick={() => void moveItem(planId, dayId, index, index - 1)}
         >
@@ -232,7 +233,7 @@ function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCa
         <button
           type="button"
           className="icon-btn"
-          aria-label={`Przesuń w dół: ${name}`}
+          aria-label={S.plans.moveDown(name)}
           disabled={index === count - 1}
           onClick={() => void moveItem(planId, dayId, index, index + 1)}
         >
@@ -241,7 +242,7 @@ function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCa
         <button
           type="button"
           className="icon-btn icon-btn--danger"
-          aria-label={`Usuń: ${name}`}
+          aria-label={S.plans.day.removeItem(name)}
           onClick={() => void removeItemWithUndo(planId, dayId, index, name)}
         >
           <Trash2 size={18} aria-hidden="true" />
@@ -263,14 +264,14 @@ export default function PlanDayPage() {
   const { start, sheet: startSheet } = useStartDay();
 
   if (plan === undefined) {
-    return <article><p className="plan-muted">Ładowanie…</p></article>;
+    return <article><p className="plan-muted">{S.plans.loading}</p></article>;
   }
 
   if (plan === null || !day) {
     return (
       <article>
-        <p>Nie znaleziono dnia</p>
-        <Link to={plan ? `/plany/${plan.id}` : '/plany'} className="plan-btn">Wróć</Link>
+        <p>{S.plans.dayNotFound}</p>
+        <Link to={plan ? `/plany/${plan.id}` : '/plany'} className="plan-btn">{S.plans.back}</Link>
       </article>
     );
   }
@@ -279,14 +280,14 @@ export default function PlanDayPage() {
 
   return (
     <article className="day-page">
-      <Link to={`/plany/${plan.id}`} className="plan-back" aria-label="Wróć do planu">
+      <Link to={`/plany/${plan.id}`} className="plan-back" aria-label={S.plans.backToPlan}>
         <ArrowLeft size={18} aria-hidden="true" />
         {plan.name}
       </Link>
 
       <div className="plan-title-row">
         <h1>{day.name}</h1>
-        <button type="button" className="icon-btn" aria-label="Zmień nazwę dnia" onClick={() => setRenaming(true)}>
+        <button type="button" className="icon-btn" aria-label={S.plans.day.renameDay} onClick={() => setRenaming(true)}>
           <Pencil size={18} aria-hidden="true" />
         </button>
       </div>
@@ -298,10 +299,10 @@ export default function PlanDayPage() {
         disabled={day.items.length === 0}
         onClick={() => start(plan.id, day.id)}
       >
-        Rozpocznij trening
+        {S.plans.day.start}
       </button>
 
-      {day.items.length === 0 && <p className="plan-muted">Brak ćwiczeń w tym dniu.</p>}
+      {day.items.length === 0 && <p className="plan-muted">{S.plans.day.noExercises}</p>}
 
       <div className="plan-list list-in">
         {day.items.map((item, i) => {
@@ -311,15 +312,15 @@ export default function PlanDayPage() {
               {g && g.start === i && (
                 <div className="day-group__head">
                   <strong>{groupLabel(g.end - g.start + 1)}</strong>
-                  <span>Robisz po jednej serii z każdego ćwiczenia, przerwa po rundzie</span>
+                  <span>{S.plans.day.groupNote}</span>
                 </div>
               )}
               <div
                 className={g ? `day-group${g.start === i ? ' day-group--first' : ''}${g.end === i ? ' day-group--last' : ''}` : undefined}
               >
                 <SwipeRow
-                  label={exercises?.[i]?.name ?? 'Nieznane ćwiczenie'}
-                  onDelete={() => removeItemWithUndo(plan.id, day.id, i, exercises?.[i]?.name ?? 'Nieznane ćwiczenie')}
+                  label={exercises?.[i]?.name ?? S.plans.unknownExercise}
+                  onDelete={() => removeItemWithUndo(plan.id, day.id, i, exercises?.[i]?.name ?? S.plans.unknownExercise)}
                   index={i}
                 >
                   <ItemCard
@@ -340,7 +341,7 @@ export default function PlanDayPage() {
 
       <div className="day-page__add">
         <button type="button" className="plan-btn plan-btn--primary plan-btn--block" onClick={() => setPicking(true)}>
-          Dodaj ćwiczenia
+          {S.plans.day.addExercises}
         </button>
       </div>
 
@@ -348,7 +349,7 @@ export default function PlanDayPage() {
 
       {renaming && (
         <NameSheet
-          title="Zmień nazwę"
+          title={S.plans.rename}
           initialValue={day.name}
           onCancel={() => setRenaming(false)}
           onSave={async (name) => {

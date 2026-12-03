@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db } from '../data/db';
+import { S } from '../i18n';
 import { saveNote } from '../data/exercises';
 
 const DEBOUNCE_MS = 400;
@@ -51,8 +52,8 @@ export default function NoteEditor({ exerciseId, className }: { exerciseId: stri
     <>
       <textarea
         className={className}
-        aria-label="Notatka do ćwiczenia"
-        placeholder="Np. ławka na 3, łokcie bliżej ciała…"
+        aria-label={S.exercises.note.aria}
+        placeholder={S.exercises.note.placeholder}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -64,7 +65,7 @@ export default function NoteEditor({ exerciseId, className }: { exerciseId: stri
         }}
         onBlur={() => void persist()}
       />
-      <p className="detail-note-saved" aria-live="polite">{saved ? 'Zapisano' : ''}</p>
+      <p className="detail-note-saved" aria-live="polite">{saved ? S.exercises.note.saved : ''}</p>
     </>
   );
 }

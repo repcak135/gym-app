@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import { db } from './db';
 import { workoutDurationSec } from './history';
 import { bodyPartsOf, MUSCLE_GROUPS, muscleGroup, type BodyPart, type MuscleGroup } from './muscleMap';
@@ -43,11 +44,8 @@ export interface PeriodStats {
   byBody: Partial<Record<BodyPart, number>>;
 }
 
-const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-const MONTHS_FULL = [
-  'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
-  'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień',
-];
+const MONTHS_SHORT = S.history.dates.monthsShort;
+const MONTHS_FULL = S.history.dates.months;
 
 const mondayOf = weekStartOf;
 
@@ -82,7 +80,7 @@ export function periodRange(period: Period, offset: number, now: number, firstAt
     const y = n.getFullYear() + offset;
     return { start: new Date(y, 0, 1).getTime(), end: new Date(y + 1, 0, 1).getTime(), label: String(y) };
   }
-  return { start: firstAt ?? now, end: addDays(now, 1), label: 'Wszystko' };
+  return { start: firstAt ?? now, end: addDays(now, 1), label: S.history.statsPeriod.all };
 }
 
 function emptyGroups(): Record<MuscleGroup, number> {

@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Pencil, Send, Trash2 } from 'lucide-react';
 
 import { db } from '../data/db';
+import { S, getLang } from '../i18n';
 import RecordsSection from '../components/RecordsSection';
 import ExerciseHistorySection from '../components/ExerciseHistorySection';
 import ConfirmSheet from '../components/ConfirmSheet';
@@ -42,7 +43,7 @@ export default function ExerciseDetailPage() {
     setShowConfirm(false);
     const result = await removeCustomExerciseUndoable(exerciseId);
     if (result.ok) {
-      showUndo(`Usunięto ćwiczenie „${exercise?.name ?? ''}”`, result.restore);
+      showUndo(S.exercises.detail.removed(exercise?.name ?? ''), result.restore);
       navigate('/cwiczenia', { replace: true });
     } else {
       setDeleteReason(result.reason);
@@ -53,7 +54,7 @@ export default function ExerciseDetailPage() {
   if (exercise === undefined) {
     return (
       <article>
-        <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: 'var(--space-6)' }}>Ładowanie…</p>
+        <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: 'var(--space-6)' }}>{S.exercises.detail.loading}</p>
       </article>
     );
   }
@@ -62,9 +63,9 @@ export default function ExerciseDetailPage() {
     return (
       <article>
         <div className="detail-not-found">
-          <p>Nie znaleziono ćwiczenia.</p>
+          <p>{S.exercises.detail.notFound}</p>
           <Link to="/cwiczenia" className="detail-btn detail-btn--edit">
-            Wróć do listy
+            {S.exercises.detail.backToList}
           </Link>
         </div>
       </article>
@@ -74,17 +75,17 @@ export default function ExerciseDetailPage() {
   return (
     <article>
       {/* Back */}
-      <Link to="/cwiczenia" className="detail-back" aria-label="Wróć do listy ćwiczeń">
+      <Link to="/cwiczenia" className="detail-back" aria-label={S.exercises.detail.backAria}>
         <ArrowLeft size={18} aria-hidden="true" />
-        Wróć
+        {S.exercises.detail.back}
       </Link>
 
       {/* Title row */}
       <div className="detail-title-row">
         <h1>{exercise.name}</h1>
-        {exercise.custom && <span className="badge-custom">Własne</span>}
+        {exercise.custom && <span className="badge-custom">{S.exercises.custom}</span>}
       </div>
-      {exercise.nameEn && <p className="detail-name-pl">{exercise.nameEn}</p>}
+      {getLang() === 'pl' && exercise.nameEn && <p className="detail-name-pl">{exercise.nameEn}</p>}
 
       <ExercisePhotos exercise={exercise} />
       <ExerciseChips exercise={exercise} />
@@ -94,7 +95,7 @@ export default function ExerciseDetailPage() {
 
       {!exercise.custom && (
         <section className="detail-section">
-          <label className="detail-section-title" htmlFor="ex-measure">Rodzaj ćwiczenia</label>
+          <label className="detail-section-title" htmlFor="ex-measure">{S.exercises.detail.kind}</label>
           <select
             id="ex-measure"
             className="detail-select"
@@ -110,8 +111,8 @@ export default function ExerciseDetailPage() {
 
       <RecordsSection exerciseId={exercise.id} />
 
-      <section className="detail-section" aria-label="Twoja notatka">
-        <p className="detail-section-title">Twoja notatka</p>
+      <section className="detail-section" aria-label={S.exercises.detail.yourNote}>
+        <p className="detail-section-title">{S.exercises.detail.yourNote}</p>
         <NoteEditor exerciseId={exercise.id} className="detail-note-textarea" />
       </section>
 
@@ -127,14 +128,14 @@ export default function ExerciseDetailPage() {
             className="detail-btn detail-btn--edit"
           >
             <Pencil size={16} aria-hidden="true" />
-            Edytuj
+            {S.exercises.detail.edit}
           </Link>
           <Link
             to={`/cwiczenia/${encodeURIComponent(exercise.id)}/wyslij`}
             className="detail-btn detail-btn--edit"
           >
             <Send size={16} aria-hidden="true" />
-            Wyślij ćwiczenie
+            {S.exercises.detail.send}
           </Link>
           <button
             type="button"
@@ -142,7 +143,7 @@ export default function ExerciseDetailPage() {
             onClick={() => { setDeleteReason(null); setShowConfirm(true); }}
           >
             <Trash2 size={16} aria-hidden="true" />
-            Usuń
+            {S.exercises.detail.remove}
           </button>
         </div>
       )}
@@ -155,7 +156,7 @@ export default function ExerciseDetailPage() {
       {/* Confirm delete sheet */}
       {showConfirm && (
         <ConfirmSheet
-          title="Usunąć ćwiczenie?"
+          title={S.exercises.detail.confirmRemove}
           onConfirm={() => void handleDelete()}
           onCancel={() => setShowConfirm(false)}
         />

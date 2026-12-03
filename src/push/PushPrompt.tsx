@@ -6,6 +6,7 @@ import { updateSettings } from '../data/settings';
 import { getActiveWorkout } from '../data/workouts';
 import type { AppSettings } from '../data/types';
 import { enablePush, pushSupport, PUSH_ERRORS, standalone, type PushSupport } from './client';
+import { S } from '../i18n';
 import '../components/Sheet.css';
 
 /**
@@ -48,29 +49,29 @@ export default function PushPrompt() {
 
   return (
     <div className="sheet-backdrop" onKeyDown={(e) => { if (e.key === 'Escape') later(); }}>
-      <div role="dialog" aria-label="Powiadomienie o końcu przerwy?" aria-modal="true" className="sheet">
+      <div role="dialog" aria-label={S.settings.push.promptTitle} aria-modal="true" className="sheet">
         <div className="sheet__handle" aria-hidden="true" />
         <div className="confirm-sheet__body">
-          <p className="confirm-sheet__title">Powiadomienie o końcu przerwy?</p>
+          <p className="confirm-sheet__title">{S.settings.push.promptTitle}</p>
           {error ? (
-            <p className="action-sheet__message" role="alert">{error} Możesz to włączyć później w Ustawieniach › Koniec przerwy.</p>
+            <p className="action-sheet__message" role="alert">{S.settings.push.promptErrorSuffix(error)}</p>
           ) : (
             <p className="action-sheet__message">
-              Przy zablokowanym telefonie przyjdzie „Koniec przerwy”. Na serwer trafia tylko anonimowy adres powiadomień i godzina końca przerwy z nazwą ćwiczenia.
+              {S.settings.push.promptBody}
             </p>
           )}
           <div className="confirm-sheet__actions">
             {error ? (
               <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={later}>
-                Zamknij
+                {S.settings.close}
               </button>
             ) : (
               <>
                 <button type="button" className="confirm-sheet__btn confirm-sheet__btn--primary" disabled={busy} onClick={() => void enable()}>
-                  Włącz
+                  {S.settings.push.turnOn}
                 </button>
                 <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" disabled={busy} onClick={later}>
-                  Nie teraz
+                  {S.settings.push.notNow}
                 </button>
               </>
             )}

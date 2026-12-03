@@ -1,6 +1,7 @@
 // Muscle vocabulary of all exercise sources (free-exercise-db words; x- extras and openGym
 // are mapped onto the same words) → chart groups and body silhouette parts.
 import type { DeltHead } from './deltHeads';
+import { S } from '../i18n';
 
 export type MuscleGroup =
   | 'klatka'
@@ -16,16 +17,16 @@ export type MuscleGroup =
 
 // Colours: validated categorical palette (dataviz reference dark steps + 2 slots), adjacent-pair CVD-safe on --surface.
 export const MUSCLE_GROUPS: readonly { key: MuscleGroup; label: string; color: string }[] = [
-  { key: 'klatka', label: 'Klatka', color: '#3987e5' },
-  { key: 'plecy', label: 'Plecy', color: '#d95926' },
-  { key: 'barki', label: 'Barki', color: '#199e70' },
-  { key: 'nogi', label: 'Nogi', color: '#c98500' },
-  { key: 'biceps', label: 'Biceps', color: '#d55181' },
-  { key: 'triceps', label: 'Triceps', color: '#0ca30c' },
-  { key: 'brzuch', label: 'Brzuch', color: '#9085e9' },
-  { key: 'lydki', label: 'Łydki', color: '#e66767' },
-  { key: 'posladki', label: 'Pośladki', color: '#2f9fb8' },
-  { key: 'przedramiona', label: 'Przedramiona', color: '#b5651d' },
+  { key: 'klatka', label: S.history.muscleGroups.klatka, color: '#3987e5' },
+  { key: 'plecy', label: S.history.muscleGroups.plecy, color: '#d95926' },
+  { key: 'barki', label: S.history.muscleGroups.barki, color: '#199e70' },
+  { key: 'nogi', label: S.history.muscleGroups.nogi, color: '#c98500' },
+  { key: 'biceps', label: S.history.muscleGroups.biceps, color: '#d55181' },
+  { key: 'triceps', label: S.history.muscleGroups.triceps, color: '#0ca30c' },
+  { key: 'brzuch', label: S.history.muscleGroups.brzuch, color: '#9085e9' },
+  { key: 'lydki', label: S.history.muscleGroups.lydki, color: '#e66767' },
+  { key: 'posladki', label: S.history.muscleGroups.posladki, color: '#2f9fb8' },
+  { key: 'przedramiona', label: S.history.muscleGroups.przedramiona, color: '#b5651d' },
 ];
 
 export type BodyPart =
@@ -49,24 +50,24 @@ export type BodyPart =
   | 'neck';
 
 export const BODY_PART_LABEL: Record<BodyPart, string> = {
-  chest: 'Klatka',
-  abs: 'Brzuch',
-  obliques: 'Skośne brzucha',
-  biceps: 'Biceps',
-  triceps: 'Triceps',
-  forearm: 'Przedramiona',
-  'front-deltoids': 'Barki (przód)',
-  'back-deltoids': 'Barki (tył)',
-  trapezius: 'Kaptury',
-  'upper-back': 'Plecy (najszersze, środek)',
-  'lower-back': 'Dolny odcinek pleców',
-  quadriceps: 'Czworogłowe ud',
-  hamstring: 'Dwugłowe ud',
-  adductor: 'Przywodziciele',
-  abductors: 'Odwodziciele',
-  calves: 'Łydki',
-  gluteal: 'Pośladki',
-  neck: 'Szyja',
+  chest: S.history.bodyParts.chest,
+  abs: S.history.bodyParts.abs,
+  obliques: S.history.bodyParts.obliques,
+  biceps: S.history.bodyParts.biceps,
+  triceps: S.history.bodyParts.triceps,
+  forearm: S.history.bodyParts.forearm,
+  'front-deltoids': S.history.bodyParts.frontDeltoids,
+  'back-deltoids': S.history.bodyParts.backDeltoids,
+  trapezius: S.history.bodyParts.trapezius,
+  'upper-back': S.history.bodyParts.upperBack,
+  'lower-back': S.history.bodyParts.lowerBack,
+  quadriceps: S.history.bodyParts.quadriceps,
+  hamstring: S.history.bodyParts.hamstring,
+  adductor: S.history.bodyParts.adductor,
+  abductors: S.history.bodyParts.abductors,
+  calves: S.history.bodyParts.calves,
+  gluteal: S.history.bodyParts.gluteal,
+  neck: S.history.bodyParts.neck,
 };
 
 const MAP: Record<string, [MuscleGroup, BodyPart[]]> = {

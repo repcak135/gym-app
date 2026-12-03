@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
 
+import { S } from '../i18n';
 import { db } from '../data/db';
 import { getWorkoutDetail, workoutDurationSec } from '../data/history';
 import { removeWorkoutUndoable } from '../data/undoable';
@@ -49,9 +50,9 @@ export default function WorkoutDetailPage() {
       <article>
         <Link to="/historia" className="plan-back">
           <ArrowLeft size={18} aria-hidden="true" />
-          Wróć
+          {S.history.workoutDetail.back}
         </Link>
-        <p>Nie znaleziono treningu.</p>
+        <p>{S.history.workoutDetail.notFound}</p>
       </article>
     );
   }
@@ -64,7 +65,7 @@ export default function WorkoutDetailPage() {
     <article>
       <button type="button" className="plan-back wd-back" onClick={goBack}>
         <ArrowLeft size={18} aria-hidden="true" />
-        Wróć
+        {S.history.workoutDetail.back}
       </button>
       <h1>{workout.name}</h1>
       <p className="plan-muted wd-sub">
@@ -84,7 +85,7 @@ export default function WorkoutDetailPage() {
               {g.sets.map((s, i) => {
                 const text = formatSetLine(s);
                 // Same wording as the exercise history: "Rozgrzewka · RPE 8".
-                const meta = [s.warmup ? 'Rozgrzewka' : null, s.rir !== undefined ? rirToRpeLabel(s.rir) : null]
+                const meta = [s.warmup ? S.history.workoutDetail.warmup : null, s.rir !== undefined ? rirToRpeLabel(s.rir) : null]
                   .filter(Boolean)
                   .join(' · ');
                 return (
@@ -92,7 +93,7 @@ export default function WorkoutDetailPage() {
                     <button
                       type="button"
                       className="wd-set"
-                      aria-label={`Seria ${i + 1}: ${text}${meta ? `, ${meta}` : ''}`}
+                      aria-label={S.history.workoutDetail.setLabel(i + 1, text, meta)}
                       onClick={() => setEditing(s)}
                     >
                       <span className="wd-set__num" aria-hidden="true">{i + 1}</span>
@@ -109,10 +110,10 @@ export default function WorkoutDetailPage() {
         );
       })}
 
-      {groups.length === 0 && <p className="plan-muted">Brak serii w tym treningu.</p>}
+      {groups.length === 0 && <p className="plan-muted">{S.history.workoutDetail.noSets}</p>}
 
       <button type="button" className="plan-btn plan-btn--block wd-delete" onClick={() => setConfirmDelete(true)}>
-        Usuń trening
+        {S.history.workoutDetail.delete}
       </button>
 
       {editing && settings && (
@@ -121,11 +122,11 @@ export default function WorkoutDetailPage() {
 
       {confirmDelete && (
         <ConfirmSheet
-          title="Usunąć ten trening?"
+          title={S.history.workoutDetail.deleteTitle}
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {
             void removeWorkoutUndoable(id).then((restore) => {
-              showUndo('Usunięto trening', restore);
+              showUndo(S.history.workoutDetail.deleted, restore);
               navigate('/historia', { replace: true });
             });
           }}

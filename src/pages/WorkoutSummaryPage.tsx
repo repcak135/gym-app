@@ -13,15 +13,16 @@ import type { Workout } from '../data/types';
 import '../components/Sheet.css';
 import { formatClock, formatKg } from '../data/progression';
 import { formatDay } from './planFormat';
-import { plural, setsLabel } from '../data/plural';
+import { setsLabel } from '../data/plural';
+import { S } from '../i18n';
 import './PlansPage.css';
 import './WorkoutSummaryPage.css';
 
 const RECORD_LABEL: Record<RecordKind, string> = {
-  weight: 'najcięższa seria',
-  e1rm: 'szac. maks. (1RM)',
-  volume: 'objętość',
-  reps: 'więcej powtórzeń',
+  weight: S.workout.summary.recordWeight,
+  e1rm: S.workout.summary.recordE1rm,
+  volume: S.workout.summary.recordVolume,
+  reps: S.workout.summary.recordReps,
 };
 
 function recordValue(r: { kind: RecordKind; value: number; weight?: number; reps?: number }): string {
@@ -31,12 +32,12 @@ function recordValue(r: { kind: RecordKind; value: number; weight?: number; reps
 
 function describeChange(c: PlanChange, name: (id: string) => string): string {
   switch (c.kind) {
-    case 'swap': return `Zamiana: ${name(c.fromExerciseId)} → ${name(c.toExerciseId)}`;
-    case 'add': return `Nowe ćwiczenie: ${name(c.exerciseId)} (${setsLabel(c.item.sets)})`;
-    case 'remove': return `Usunięte: ${name(c.exerciseId)}`;
-    case 'sets': return `Serie: ${name(c.exerciseId)} ${c.from} → ${c.to}`;
-    case 'warmups': return `Rozgrzewka: ${name(c.exerciseId)} ${c.from} → ${c.to}`;
-    case 'order': return `Kolejność ćwiczeń: ${c.order.map(name).join(' → ')}`;
+    case 'swap': return S.workout.summary.changeSwap(name(c.fromExerciseId), name(c.toExerciseId));
+    case 'add': return S.workout.summary.changeAdd(name(c.exerciseId), setsLabel(c.item.sets));
+    case 'remove': return S.workout.summary.changeRemove(name(c.exerciseId));
+    case 'sets': return S.workout.summary.changeSets(name(c.exerciseId), c.from, c.to);
+    case 'warmups': return S.workout.summary.changeWarmups(name(c.exerciseId), c.from, c.to);
+    case 'order': return S.workout.summary.changeOrder(c.order.map(name).join(' → '));
   }
 }
 
@@ -52,7 +53,7 @@ function PlanChangesSection({ workout }: { workout: Workout }) {
       const changes = await diffWorkoutVsPlan(workout.id);
       const ids = [...new Set(changes.flatMap((c) => (c.kind === 'swap' ? [c.fromExerciseId, c.toExerciseId] : c.kind === 'order' ? c.order : [c.exerciseId])))];
       const found = await db.exercises.bulkGet(ids);
-      const names = new Map(ids.map((x, i) => [x, found[i]?.name ?? 'Nieznane ćwiczenie']));
+      const names = new Map(ids.map((x, i) => [x, found[i]?.name ?? S.workout.unknownExercise]));
       if (cancelled) return;
       setState({ changes, names });
       setChecked(new Set(changes.map((_, i) => i)));
@@ -60,10 +61,10 @@ function PlanChangesSection({ workout }: { workout: Workout }) {
     return () => { cancelled = true; };
   }, [workout.id]);
 
-  if (status === 'saved') return <p className="summary__saved" role="status">Plan zaktualizowany ✓</p>;
+  if (status === 'saved') return <p className="summary__saved" role="status">{S.workout.summary.planUpdated}</p>;
   if (status === 'hidden' || !state || state.changes.length === 0) return null;
   const { changes, names } = state;
-  const name = (x: string) => names.get(x) ?? 'Nieznane ćwiczenie';
+  const name = (x: string) => names.get(x) ?? S.workout.unknownExercise;
 
   const save = async () => {
     try {
@@ -71,13 +72,13 @@ function PlanChangesSection({ workout }: { workout: Workout }) {
       await applyPlanChanges(workout.planId!, workout.dayId!, changes.filter((_, i) => checked.has(i)));
       setStatus('saved');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(e instanceof Error ? e.message : S.workout.summary.saveFailed);
     }
   };
 
   return (
-    <section className="summary__sync" aria-label="Zmiany względem planu">
-      <h2>Zmiany względem planu</h2>
+    <section className="summary__sync" aria-label={S.workout.summary.changesTitle}>
+      <h2>{S.workout.summary.changesTitle}</h2>
       <ul>
         {changes.map((c, i) => (
           <li key={i}>
@@ -103,10 +104,10 @@ function PlanChangesSection({ workout }: { workout: Workout }) {
         disabled={checked.size === 0}
         onClick={() => void save()}
       >
-        Zapisz w planie
+        {S.workout.summary.saveInPlan}
       </button>
       <button type="button" className="summary__skip" onClick={() => setStatus('hidden')}>
-        Nie zmieniaj planu
+        {S.workout.summary.keepPlan}
       </button>
     </section>
   );
@@ -118,15 +119,15 @@ function SaveAsDaySection({ workout }: { workout: Workout }) {
   const [saved, setSaved] = useState<{ planId: string; planName: string } | null>(null);
   const [dayName, setDayName] = useState(workout.name);
   const [choice, setChoice] = useState<string>('');
-  const [newName, setNewName] = useState('Mój plan');
+  const [newName, setNewName] = useState<string>(S.workout.summary.defaultPlanName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (saved) {
     return (
       <p className="summary__saved" role="status">
-        Zapisano w planie „{saved.planName}” ✓{' '}
-        <Link to={`/plany/${saved.planId}`}>Zobacz plan</Link>
+        {S.workout.summary.savedInPlan(saved.planName)}{' '}
+        <Link to={`/plany/${saved.planId}`}>{S.workout.summary.viewPlan}</Link>
       </p>
     );
   }
@@ -144,18 +145,18 @@ function SaveAsDaySection({ workout }: { workout: Workout }) {
       setSaved({ planId: res.planId, planName: plan?.name ?? '' });
       setOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(e instanceof Error ? e.message : S.workout.summary.saveFailed);
       setBusy(false);
     }
   };
 
   return (
     <>
-      <section className="summary__sync" aria-label="Zapisz jako dzień planu">
-        <h2>Zapisz jako dzień planu</h2>
-        <p className="muted">Następnym razem rozpoczniesz ten trening jednym przyciskiem.</p>
+      <section className="summary__sync" aria-label={S.workout.summary.saveDayTitle}>
+        <h2>{S.workout.summary.saveDayTitle}</h2>
+        <p className="muted">{S.workout.summary.saveDayHint}</p>
         <button type="button" className="plan-btn plan-btn--block" onClick={() => setOpen(true)}>
-          Zapisz jako dzień planu
+          {S.workout.summary.saveDayTitle}
         </button>
       </section>
       {open && (
@@ -164,14 +165,14 @@ function SaveAsDaySection({ workout }: { workout: Workout }) {
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
           onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
         >
-          <div role="dialog" aria-label="Zapisz jako dzień planu" aria-modal="true" className="sheet">
+          <div role="dialog" aria-label={S.workout.summary.saveDayTitle} aria-modal="true" className="sheet">
             <form
               className="confirm-sheet__body"
               onSubmit={(e) => { e.preventDefault(); void save(); }}
             >
-              <p className="confirm-sheet__title">Zapisz jako dzień planu</p>
+              <p className="confirm-sheet__title">{S.workout.summary.saveDayTitle}</p>
               <label className="name-sheet__label">
-                Nazwa dnia
+                {S.workout.summary.dayName}
                 <input
                   type="text"
                   className="name-sheet__input"
@@ -181,7 +182,7 @@ function SaveAsDaySection({ workout }: { workout: Workout }) {
                 />
               </label>
               <fieldset className="summary__plans">
-                <legend>Plan</legend>
+                <legend>{S.workout.summary.plan}</legend>
                 {plans.map((p) => (
                   <label key={p.id} className="summary__radio">
                     <input type="radio" name="target-plan" checked={selected === p.id} onChange={() => setChoice(p.id)} />
@@ -190,12 +191,12 @@ function SaveAsDaySection({ workout }: { workout: Workout }) {
                 ))}
                 <label className="summary__radio">
                   <input type="radio" name="target-plan" checked={selected === 'new'} onChange={() => setChoice('new')} />
-                  <span>Nowy plan</span>
+                  <span>{S.workout.summary.newPlan}</span>
                 </label>
               </fieldset>
               {selected === 'new' && (
                 <label className="name-sheet__label">
-                  Nazwa nowego planu
+                  {S.workout.summary.newPlanName}
                   <input
                     type="text"
                     className="name-sheet__input"
@@ -207,10 +208,10 @@ function SaveAsDaySection({ workout }: { workout: Workout }) {
               {error && <p className="name-sheet__error" role="alert">{error}</p>}
               <div className="confirm-sheet__actions">
                 <button type="submit" className="confirm-sheet__btn confirm-sheet__btn--primary" disabled={busy}>
-                  Zapisz
+                  {S.workout.setEdit.save}
                 </button>
                 <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={() => setOpen(false)}>
-                  Anuluj
+                  {S.workout.setEdit.cancel}
                 </button>
               </div>
             </form>
@@ -235,7 +236,7 @@ export default function WorkoutSummaryPage() {
           (b) => b.workoutId === id,
         )
       : [];
-    return { workout, summary, hasDone, badges, names: names.map((e) => e?.name ?? 'Nieznane ćwiczenie') };
+    return { workout, summary, hasDone, badges, names: names.map((e) => e?.name ?? S.workout.unknownExercise) };
   }, [id]);
   // Remembered from the first load: saving as a plan day links the workout, which must not swap the sections.
   const startedWithoutPlan = useRef<boolean | null>(null);
@@ -247,8 +248,8 @@ export default function WorkoutSummaryPage() {
   if (!data.workout) {
     return (
       <article className="summary">
-        <p>Nie znaleziono treningu.</p>
-        <Link to="/" className="plan-btn plan-btn--primary">Gotowe</Link>
+        <p>{S.workout.summary.notFound}</p>
+        <Link to="/" className="plan-btn plan-btn--primary">{S.workout.summary.done}</Link>
       </article>
     );
   }
@@ -257,30 +258,30 @@ export default function WorkoutSummaryPage() {
 
   return (
     <article className="summary">
-      <p className="summary__kicker">Trening zakończony</p>
+      <p className="summary__kicker">{S.workout.summary.kicker}</p>
       <h1>{workout.name}</h1>
       <p className="muted summary__date">{formatDay(workout.startedAt)}</p>
 
       <div className="summary__tiles">
         <div className="summary__tile">
-          <span>Czas</span>
+          <span>{S.workout.summary.time}</span>
           <strong>{formatClock(summary.durationSec)}</strong>
         </div>
         <div className="summary__tile">
-          <span>Serie</span>
+          <span>{S.workout.summary.sets}</span>
           <strong>{summary.sets}</strong>
-          <small>{plural(summary.sets, 'seria robocza', 'serie robocze', 'serii roboczych')}</small>
+          <small>{S.workout.summary.workingSetsWord(summary.sets)}</small>
         </div>
         <div className="summary__tile summary__tile--wide">
-          <span>Objętość</span>
+          <span>{S.workout.summary.volume}</span>
           <strong>{formatKg(summary.volume)} kg</strong>
-          <small>bez rozgrzewek</small>
+          <small>{S.workout.summary.noWarmups}</small>
         </div>
       </div>
 
       {badges.length > 0 && (
-        <section className="summary__badges" aria-label="Nowa odznaka">
-          <h2>{badges.length === 1 ? 'Nowa odznaka!' : 'Nowe odznaki!'}</h2>
+        <section className="summary__badges" aria-label={S.workout.summary.newBadge}>
+          <h2>{badges.length === 1 ? S.workout.summary.newBadgeTitle : S.workout.summary.newBadgesTitle}</h2>
           <ul>
             {badges.map((b, i) => (
               <li key={b.id} style={{ animationDelay: `${120 + i * 80}ms` }}>
@@ -294,14 +295,14 @@ export default function WorkoutSummaryPage() {
               </li>
             ))}
           </ul>
-          <Link to="/statystyki/rekordy" className="summary__badges-link">Wszystkie odznaki</Link>
+          <Link to="/statystyki/rekordy" className="summary__badges-link">{S.workout.summary.allBadges}</Link>
         </section>
       )}
 
-      <section className="summary__records" aria-label="Nowe rekordy">
-        <h2>Nowe rekordy</h2>
+      <section className="summary__records" aria-label={S.workout.summary.newRecords}>
+        <h2>{S.workout.summary.newRecords}</h2>
         {summary.records.length === 0 ? (
-          <p className="muted">Tym razem bez nowych rekordów.</p>
+          <p className="muted">{S.workout.summary.noRecords}</p>
         ) : (
           <ul>
             {summary.records.map((r, i) => (
@@ -320,7 +321,7 @@ export default function WorkoutSummaryPage() {
       {finished && !startedWithoutPlan.current && <PlanChangesSection workout={workout} />}
       {finished && startedWithoutPlan.current && hasDone && <SaveAsDaySection workout={workout} />}
 
-      <Link to="/" replace className="plan-btn plan-btn--primary plan-btn--block summary__done">Gotowe</Link>
+      <Link to="/" replace className="plan-btn plan-btn--primary plan-btn--block summary__done">{S.workout.summary.done}</Link>
     </article>
   );
 }

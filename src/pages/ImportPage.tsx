@@ -4,10 +4,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, ChevronDown, FileUp } from 'lucide-react';
 
 import { db } from '../data/db';
+import { S } from '../i18n';
 import { seedExercises } from '../data/exercises';
 import { AUTO_MIN, ImportFormatError, PRESELECT_MIN } from '../data/csvImport';
 import { commitImport, prepareImport, type ImportChoice, type ImportPreview } from '../data/importHistory';
-import { plural, setsLabel, workoutsLabel } from '../data/plural';
+import { setsLabel, workoutsLabel } from '../data/plural';
 import ExercisePicker from '../components/ExercisePicker';
 import './PlansPage.css';
 import './SettingsPage.css';
@@ -53,7 +54,7 @@ export default function ImportPage() {
     } catch (e) {
       setStep({
         kind: 'pick',
-        error: e instanceof ImportFormatError ? e.message : 'Nie udało się odczytać pliku. Wybierz plik CSV z eksportu.',
+        error: e instanceof ImportFormatError ? e.message : S.exercises.imp.readFailed,
       });
     }
   };
@@ -64,7 +65,7 @@ export default function ImportPage() {
       const res = await commitImport(preview, choices);
       setStep({ kind: 'done', ...res });
     } catch {
-      setStep({ kind: 'pick', error: 'Import się nie udał. Nic nie zostało zapisane — spróbuj jeszcze raz.' });
+      setStep({ kind: 'pick', error: S.exercises.imp.importFailed });
     }
   };
 
@@ -72,11 +73,11 @@ export default function ImportPage() {
     <button
       type="button"
       className="plan-back settings-back"
-      aria-label="Wróć"
+      aria-label={S.exercises.imp.back}
       onClick={() => navigate('/ustawienia')}
     >
       <ArrowLeft size={18} aria-hidden="true" />
-      Wróć
+      {S.exercises.imp.back}
     </button>
   );
 
@@ -84,23 +85,24 @@ export default function ImportPage() {
     return (
       <article className="imp">
         {back}
-        <h1>Importuj historię</h1>
+        <h1>{S.exercises.imp.title}</h1>
         <p className="muted">
-          Wybierz plik CSV wyeksportowany z poprzedniej aplikacji (kolumny Date, Workout name, Exercise, Set, Weight, Reps…).
-          Na iPhonie zapisz go najpierw w aplikacji Pliki (np. iCloud Drive).
+          {S.exercises.imp.intro1}
+          {' '}
+          {S.exercises.imp.intro2}
         </p>
         <ul className="imp-notes">
-          <li>Każda seria wchodzi jako robocza — rozgrzewki możesz potem oznaczyć w Historii.</li>
-          <li>Zaimportowane treningi nie mają czasu trwania.</li>
-          <li>Ponowny import tego samego pliku nie doda drugi raz tych samych treningów.</li>
+          <li>{S.exercises.imp.note1}</li>
+          <li>{S.exercises.imp.note2}</li>
+          <li>{S.exercises.imp.note3}</li>
         </ul>
         <label className={`plan-btn plan-btn--primary plan-btn--block imp-file${step.kind === 'loading' ? ' imp-file--busy' : ''}`}>
           <FileUp size={20} aria-hidden="true" />
-          {step.kind === 'loading' ? 'Czytam plik…' : 'Wybierz plik CSV'}
+          {step.kind === 'loading' ? S.exercises.imp.reading : S.exercises.imp.chooseFile}
           <input
             type="file"
             accept=".csv,text/csv,text/comma-separated-values,text/plain"
-            aria-label="Plik CSV"
+            aria-label={S.exercises.imp.fileLabel}
             disabled={step.kind === 'loading'}
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -117,19 +119,19 @@ export default function ImportPage() {
   if (step.kind === 'done') {
     return (
       <article className="imp">
-        <h1>Gotowe</h1>
+        <h1>{S.exercises.imp.doneTitle}</h1>
         <p className="imp-done" role="status">
-          Zaimportowano {workoutsLabel(step.workouts)} ({setsLabel(step.sets)}).
-          {step.created > 0 && ` Utworzono ${step.created} ${plural(step.created, 'własne ćwiczenie', 'własne ćwiczenia', 'własnych ćwiczeń')}.`}
+          {S.exercises.imp.imported(workoutsLabel(step.workouts), setsLabel(step.sets))}
+          {step.created > 0 && S.exercises.imp.createdOwn(step.created)}
         </p>
         <section className="pfh-card pfh-card__cta" aria-labelledby="imp-plan-cta">
-          <h2 id="imp-plan-cta" className="settings-group__title">Odtwórz plan z historii?</h2>
-          <p className="muted">Możemy zbudować dni planu z Twoich ostatnich treningów. Możesz wybrać, które.</p>
-          <Link to="/ustawienia/plan-z-historii" className="plan-btn plan-btn--block">Odtwórz plan z historii</Link>
+          <h2 id="imp-plan-cta" className="settings-group__title">{S.exercises.imp.planCtaTitle}</h2>
+          <p className="muted">{S.exercises.imp.planCtaText}</p>
+          <Link to="/ustawienia/plan-z-historii" className="plan-btn plan-btn--block">{S.exercises.imp.planCtaButton}</Link>
         </section>
-        <Link to="/historia" className="plan-btn plan-btn--primary plan-btn--block">Pokaż historię</Link>
+        <Link to="/historia" className="plan-btn plan-btn--primary plan-btn--block">{S.exercises.imp.showHistory}</Link>
         <button type="button" className="plan-btn plan-btn--block imp-again" onClick={() => setStep({ kind: 'pick' })}>
-          Importuj kolejny plik
+          {S.exercises.imp.importAnother}
         </button>
       </article>
     );
@@ -142,20 +144,20 @@ export default function ImportPage() {
     return (
       <article className="imp">
         {back}
-        <h1>Masz już te treningi</h1>
+        <h1>{S.exercises.imp.haveAllTitle}</h1>
         <p className="imp-summary" role="status">
           {preview.existingWorkouts === 1
-            ? 'Ten trening z pliku jest już w aplikacji — nic nie zostało zdublowane.'
-            : `Wszystkie ${workoutsLabel(preview.existingWorkouts)} z tego pliku są już w aplikacji — nic nie zostało zdublowane.`}
-          {preview.skipped > 0 && ` Pominięte błędne wiersze: ${preview.skipped}.`}
+            ? S.exercises.imp.haveOne
+            : S.exercises.imp.haveAll(workoutsLabel(preview.existingWorkouts))}
+          {preview.skipped > 0 && S.exercises.imp.skippedRows(preview.skipped)}
         </p>
         <div className="imp-footer">
           <Link to="/ustawienia/plan-z-historii" className="plan-btn plan-btn--primary plan-btn--block">
-            Odtwórz plan z historii
+            {S.exercises.imp.planCtaButton}
           </Link>
-          <Link to="/ustawienia" className="plan-btn plan-btn--block">Wróć do ustawień</Link>
+          <Link to="/ustawienia" className="plan-btn plan-btn--block">{S.exercises.imp.backToSettings}</Link>
           <button type="button" className="plan-btn plan-btn--block" onClick={() => setStep({ kind: 'pick' })}>
-            Wybierz inny plik
+            {S.exercises.imp.pickOther}
           </button>
         </div>
       </article>
@@ -177,14 +179,14 @@ export default function ImportPage() {
         </div>
         <div className={`imp-row__choice${custom ? ' imp-row__choice--custom' : ''}`}>
           <span aria-hidden="true">→ </span>
-          {custom ? 'Nowe własne ćwiczenie' : (nameOf.get(choice) ?? '…')}
+          {custom ? S.exercises.imp.newOwn : (nameOf.get(choice) ?? '…')}
         </div>
         {custom && n.exerciseId && (
-          <div className="imp-row__suggest muted">Propozycja: {nameOf.get(n.exerciseId) ?? '…'}</div>
+          <div className="imp-row__suggest muted">{S.exercises.imp.suggestion(nameOf.get(n.exerciseId) ?? '…')}</div>
         )}
         <div className="imp-row__actions">
           <button type="button" className="plan-btn" disabled={saving} onClick={() => setPicking(n.sourceName)}>
-            Zmień
+            {S.exercises.imp.change}
           </button>
           {custom ? (
             n.exerciseId && (
@@ -194,7 +196,7 @@ export default function ImportPage() {
                 disabled={saving}
                 onClick={() => setChoices((c) => ({ ...c, [n.sourceName]: n.exerciseId! }))}
               >
-                Użyj propozycji
+                {S.exercises.imp.useSuggestion}
               </button>
             )
           ) : (
@@ -204,7 +206,7 @@ export default function ImportPage() {
               disabled={saving}
               onClick={() => setChoices((c) => ({ ...c, [n.sourceName]: 'custom' }))}
             >
-              Jako własne
+              {S.exercises.imp.asOwn}
             </button>
           )}
         </div>
@@ -215,26 +217,26 @@ export default function ImportPage() {
   return (
     <article className="imp">
       {back}
-      <h1>Dopasuj ćwiczenia</h1>
+      <h1>{S.exercises.imp.matchTitle}</h1>
       <p className="imp-summary" role="status">
-        {`W pliku: ${workoutsLabel(preview.newWorkouts)} do dodania (${setsLabel(preview.sets)}).`}
-        {preview.existingWorkouts > 0 && ` ${workoutsLabel(preview.existingWorkouts)} już masz — zostaną pominięte.`}
-        {preview.skipped > 0 && ` Pominięte błędne wiersze: ${preview.skipped}.`}
+        {S.exercises.imp.summary(workoutsLabel(preview.newWorkouts), setsLabel(preview.sets))}
+        {preview.existingWorkouts > 0 && S.exercises.imp.alreadyInApp(workoutsLabel(preview.existingWorkouts))}
+        {preview.skipped > 0 && S.exercises.imp.skippedRows(preview.skipped)}
       </p>
 
       {preview.newWorkouts > 0 && (
         <>
           {known > 0 && (
             <p className="muted imp-known">
-              {known} {plural(known, 'ćwiczenie pasuje', 'ćwiczenia pasują', 'ćwiczeń pasuje')} dokładnie do bazy.
+              {S.exercises.imp.known(known)}
             </p>
           )}
 
           {review.length > 0 && (
             <section aria-labelledby="imp-review">
-              <h2 id="imp-review" className="settings-group__title">Do sprawdzenia ({review.length})</h2>
+              <h2 id="imp-review" className="settings-group__title">{S.exercises.imp.reviewTitle(review.length)}</h2>
               <p className="muted imp-hint">
-                Sprawdź każdą pozycję. Zielone — dopasowane do ćwiczenia z bazy. Pomarańczowe — zostaną dodane jako Twoje własne ćwiczenia (niepewną propozycję możesz wybrać przyciskiem).
+                {S.exercises.imp.reviewHint}
               </p>
               <ul className="imp-list">{review.map(row)}</ul>
             </section>
@@ -249,7 +251,7 @@ export default function ImportPage() {
                   aria-expanded={showAuto}
                   onClick={() => setShowAuto((s) => !s)}
                 >
-                  Dopasowane automatycznie ({auto.length})
+                  {S.exercises.imp.autoTitle(auto.length)}
                   <ChevronDown size={16} aria-hidden="true" className={showAuto ? 'imp-toggle__open' : ''} />
                 </button>
               </h2>
@@ -267,18 +269,18 @@ export default function ImportPage() {
             disabled={saving}
             onClick={() => void runImport(preview)}
           >
-            {saving ? 'Importuję…' : `Importuj ${workoutsLabel(preview.newWorkouts)}`}
+            {saving ? S.exercises.imp.importing : S.exercises.imp.importButton(workoutsLabel(preview.newWorkouts))}
           </button>
         ) : (
           <button type="button" className="plan-btn plan-btn--block" onClick={() => setStep({ kind: 'pick' })}>
-            Wybierz inny plik
+            {S.exercises.imp.pickOther}
           </button>
         )}
       </div>
 
       {picking && (
         <ExercisePicker
-          title="Wybierz ćwiczenie"
+          title={S.exercises.imp.pickExercise}
           existingIds={[]}
           single
           onDone={(ids) => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { S } from '../../i18n';
 
 const W = 320;
 const H = 150;
@@ -6,7 +7,7 @@ const LEFT = 4;
 const RIGHT = 34; // room for y labels on the right
 const TOP = 10;
 const BOTTOM = 18;
-const SHORT_MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const SHORT_MONTHS = S.history.dates.monthsShort;
 
 export interface LinePoint {
   at: number;
@@ -15,7 +16,7 @@ export interface LinePoint {
 }
 
 function fmt(v: number): string {
-  return (Math.round(v * 10) / 10).toString().replace('.', ',');
+  return (Math.round(v * 10) / 10).toString().replace('.', S.history.dates.decimal);
 }
 
 function dayLabel(at: number): string {
@@ -88,7 +89,7 @@ export default function LineChart({
       <p className="weekbars__caption" aria-live="polite">
         {selected
           ? `${dayLabel(selected.at)}: ${fmt(selected.value)} ${unit}`
-          : `Ostatnio ${dayLabel(last.at)}: ${fmt(last.value)} ${unit} · dotknij punktu`}
+          : S.history.lineChart.last(dayLabel(last.at), fmt(last.value), unit)}
       </p>
     </div>
   );

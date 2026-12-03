@@ -13,6 +13,7 @@ import {
 } from '../../audio/beep';
 import { backgroundCovers, startBackgroundRest, stopBackgroundRest, stopBackgroundRestIfPending } from '../../audio/backgroundRest';
 import type { RestSoundPreset } from '../../data/types';
+import { S } from '../../i18n';
 
 interface RestBarProps {
   workoutId: string;
@@ -119,22 +120,22 @@ export default function RestBar({ workoutId, restEndsAt, restTotalSec, restEnded
     if (since > ENDED_BAR_MAX_SEC) return null;
     const info = (
       <>
-        <span className="rest-bar__label">Koniec przerwy</span>
+        <span className="rest-bar__label">{S.workout.restBar.ended}</span>
         <span className="rest-bar__time rest-bar__time--ended">+{formatClock(since)}</span>
       </>
     );
     return (
-      <div className="rest-bar rest-bar--ended" role="status" aria-label="Koniec przerwy">
+      <div className="rest-bar rest-bar--ended" role="status" aria-label={S.workout.restBar.ended}>
         <div className="rest-bar__row">
           {onOpen ? (
-            <button type="button" className="rest-bar__open" onClick={onOpen} aria-label="Wróć do treningu">
+            <button type="button" className="rest-bar__open" onClick={onOpen} aria-label={S.workout.restBar.back}>
               {info}
             </button>
           ) : (
             info
           )}
           <button type="button" className="rest-bar__btn" onClick={() => void skipRest(workoutId)}>
-            Zamknij
+            {S.workout.restBar.close}
           </button>
         </div>
       </div>
@@ -146,19 +147,19 @@ export default function RestBar({ workoutId, restEndsAt, restTotalSec, restEnded
   const progress = total > 0 ? 1 - remaining / total : 1;
 
   return (
-    <div className={`rest-bar${remaining <= 3 ? ' rest-bar--ending' : ''}`} role="timer" aria-label="Przerwa">
+    <div className={`rest-bar${remaining <= 3 ? ' rest-bar--ending' : ''}`} role="timer" aria-label={S.workout.restBar.rest}>
       <div className="rest-bar__track" aria-hidden="true">
         <div className="rest-bar__fill" style={{ transform: `scaleX(${progress})` }} />
       </div>
       <div className="rest-bar__row">
         {onOpen ? (
-          <button type="button" className="rest-bar__open" onClick={onOpen} aria-label="Wróć do treningu">
-            <span className="rest-bar__label">Przerwa</span>
+          <button type="button" className="rest-bar__open" onClick={onOpen} aria-label={S.workout.restBar.back}>
+            <span className="rest-bar__label">{S.workout.restBar.rest}</span>
             <span className="rest-bar__time">{formatClock(remaining)}</span>
           </button>
         ) : (
           <>
-            <span className="rest-bar__label">Przerwa</span>
+            <span className="rest-bar__label">{S.workout.restBar.rest}</span>
             <span className="rest-bar__time">{formatClock(remaining)}</span>
           </>
         )}
@@ -175,7 +176,7 @@ export default function RestBar({ workoutId, restEndsAt, restTotalSec, restEnded
             void skipRest(workoutId);
           }}
         >
-          Pomiń
+          {S.workout.restBar.skip}
         </button>
       </div>
     </div>
@@ -185,7 +186,7 @@ export default function RestBar({ workoutId, restEndsAt, restTotalSec, restEnded
 /** "0:45 temu" for a rest that ended while the app was hidden. */
 export function endedAgoText(lateMs: number): string {
   const sec = Math.floor(lateMs / 1000);
-  return sec >= 3600 ? 'Przerwa skończyła się ponad godzinę temu' : `Przerwa skończyła się ${formatClock(sec)} temu`;
+  return sec >= 3600 ? S.workout.restBar.endedOverHour : S.workout.restBar.endedAgo(formatClock(sec));
 }
 
 /** Big "Koniec przerwy!" with a short screen flash; tap or wait to dismiss. */
@@ -198,9 +199,9 @@ export function RestEndBanner({ lateMs = 0, onDismiss }: { lateMs?: number; onDi
     <button type="button" className="rest-end" role="alert" onClick={onDismiss}>
       <span className="rest-end__flash" aria-hidden="true" />
       <span className="rest-end__card">
-        <span className="rest-end__title">Koniec przerwy!</span>
+        <span className="rest-end__title">{S.workout.restBar.endTitle}</span>
         {lateMs > 0 && <span className="rest-end__ago">{endedAgoText(lateMs)}</span>}
-        <span className="rest-end__hint">Dotknij, aby zamknąć</span>
+        <span className="rest-end__hint">{S.workout.restBar.endHint}</span>
       </span>
     </button>
   );

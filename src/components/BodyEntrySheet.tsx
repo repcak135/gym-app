@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { S } from '../i18n';
 import { BODY_METRICS, entryValues, saveBodyEntry } from '../data/body';
 import { removeBodyEntryUndoable } from '../data/undoable';
 import { showUndo } from '../undo';
@@ -41,13 +42,13 @@ export default function BodyEntrySheet({ entry, onClose }: { entry?: BodyEntry; 
       const v = parse(texts[m.key] ?? '');
       if (v === undefined) continue;
       if (Number.isNaN(v)) {
-        setError(`Popraw pole „${m.label}” (liczba większa od zera)`);
+        setError(S.history.bodyEntry.fixField(m.label));
         return;
       }
       values[m.key] = v;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      setError('Wybierz datę');
+      setError(S.history.bodyEntry.pickDate);
       return;
     }
     try {
@@ -61,10 +62,10 @@ export default function BodyEntrySheet({ entry, onClose }: { entry?: BodyEntry; 
   if (confirmDelete && entry) {
     return (
       <ConfirmSheet
-        title="Usunąć ten pomiar?"
+        title={S.history.bodyEntry.deleteTitle}
         onConfirm={async () => {
           const restore = await removeBodyEntryUndoable(entry.id);
-          showUndo('Usunięto pomiar', restore);
+          showUndo(S.history.bodyEntry.deleted, restore);
           onClose();
         }}
         onCancel={() => setConfirmDelete(false)}
@@ -72,7 +73,7 @@ export default function BodyEntrySheet({ entry, onClose }: { entry?: BodyEntry; 
     );
   }
 
-  const title = entry ? 'Edytuj pomiar' : 'Dodaj pomiar';
+  const title = entry ? S.history.bodyEntry.edit : S.history.bodyEntry.add;
   return (
     <div
       className="sheet-backdrop"
@@ -84,17 +85,17 @@ export default function BodyEntrySheet({ entry, onClose }: { entry?: BodyEntry; 
         <div className="confirm-sheet__body">
           <p className="confirm-sheet__title">{title}</p>
           <label className="name-sheet__label">
-            Data
+            {S.history.bodyEntry.date}
             <input
               className="name-sheet__input"
               type="date"
-              aria-label="Data"
+              aria-label={S.history.bodyEntry.date}
               value={date}
               max={today()}
               onChange={(e) => setDate(e.target.value)}
             />
           </label>
-          <p className="body-sheet__hint">Wpisz tylko to, co mierzysz — puste pola się nie zapisują.</p>
+          <p className="body-sheet__hint">{S.history.bodyEntry.hint}</p>
           <div className="body-sheet__grid">
             {BODY_METRICS.map((m) => (
               <label key={m.key} className="name-sheet__label body-sheet__field">
@@ -122,7 +123,7 @@ export default function BodyEntrySheet({ entry, onClose }: { entry?: BodyEntry; 
           )}
           <div className="confirm-sheet__actions body-sheet__actions">
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--primary" onClick={save}>
-              Zapisz
+              {S.history.bodyEntry.save}
             </button>
             {entry && (
               <button
@@ -130,11 +131,11 @@ export default function BodyEntrySheet({ entry, onClose }: { entry?: BodyEntry; 
                 className="confirm-sheet__btn confirm-sheet__btn--danger"
                 onClick={() => setConfirmDelete(true)}
               >
-                Usuń wpis
+                {S.history.bodyEntry.deleteEntry}
               </button>
             )}
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={onClose}>
-              Anuluj
+              {S.history.bodyEntry.cancel}
             </button>
           </div>
         </div>

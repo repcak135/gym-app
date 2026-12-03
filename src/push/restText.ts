@@ -1,7 +1,8 @@
 import type { Workout, WorkoutSet } from '../data/types';
+import { S } from '../i18n';
 
-export const REST_PUSH_TITLE = 'Koniec przerwy';
-export const REST_PUSH_FALLBACK = 'Czas na kolejną serię';
+export const REST_PUSH_TITLE = S.settings.push.restTitle;
+export const REST_PUSH_FALLBACK = S.settings.push.restFallback;
 
 /**
  * Body of the "Koniec przerwy" notification: the next undone set, looking from the current
@@ -18,9 +19,9 @@ export function restPushBody(workout: Workout, sets: WorkoutSet[], nameOf: (exer
     if (!next) continue;
     const name = nameOf(next.exerciseId);
     if (!name) return REST_PUSH_FALLBACK;
-    if (next.warmup) return `Rozgrzewka · ${name}`;
+    if (next.warmup) return S.settings.push.restWarmup(name);
     const nr = mine.filter((s) => !s.warmup).indexOf(next) + 1;
-    return `Seria ${nr} · ${name}`;
+    return S.settings.push.restSet(nr, name);
   }
   return REST_PUSH_FALLBACK;
 }

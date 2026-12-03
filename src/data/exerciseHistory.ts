@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import { rirToRpeLabel } from './difficulty';
 import { epley1RM } from './progression';
 import { findNewRecords } from './workouts';
@@ -5,11 +6,8 @@ import type { Workout, WorkoutSet } from './types';
 
 // Per-exercise history shown as a vertical list: one session per block, one row per set.
 
-const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
-const MONTHS_GEN = [
-  'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
-  'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia',
-];
+const WEEKDAYS = S.exercises.history.weekdays;
+const MONTHS_GEN = S.exercises.history.monthsGen;
 
 /** "piątek, 6 listopada"; the year is added when it is not the current one ("…, 6 listopada 2025"). */
 export function formatSessionDate(t: number, now = Date.now()): string {

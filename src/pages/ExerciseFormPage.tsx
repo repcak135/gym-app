@@ -1,6 +1,7 @@
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 
+import { S } from '../i18n';
 import ExerciseForm from '../components/ExerciseForm';
 import './ExerciseFormPage.css';
 
@@ -11,7 +12,7 @@ export default function ExerciseFormPage() {
   const isEdit = !!id;
   const exerciseId = id ? decodeURIComponent(id) : null;
 
-  const title = isEdit ? 'Edytuj ćwiczenie' : 'Nowe ćwiczenie';
+  const title = isEdit ? S.exercises.formPage.edit : S.exercises.formPage.create;
   const backTo = isEdit && exerciseId
     ? `/cwiczenia/${encodeURIComponent(exerciseId)}`
     : '/cwiczenia';
@@ -19,7 +20,7 @@ export default function ExerciseFormPage() {
   return (
     <article>
       <div className="form-header">
-        <Link to={backTo} className="form-back" aria-label="Anuluj">
+        <Link to={backTo} className="form-back" aria-label={S.exercises.formPage.cancel}>
           <ArrowLeft size={18} aria-hidden="true" />
         </Link>
         <h1>{title}</h1>

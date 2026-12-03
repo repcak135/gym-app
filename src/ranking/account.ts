@@ -5,6 +5,7 @@ import { db } from '../data/db';
 import { b64u, unb64u, unwrapWithPassword, wrapWithPassword } from '../cloud/crypto';
 import { cloudApi } from '../cloud/api';
 import { resetBaseline } from '../cloud/stats';
+import { S } from '../i18n';
 
 /** An error whose message is already the Polish text for the user. */
 export class UserError extends Error {}
@@ -56,13 +57,13 @@ export function markSent(json: string): void {
 export function errorText(e: unknown): string {
   if (e instanceof UserError) return e.message;
   const s = e instanceof ApiError ? e.status : -1;
-  if (s === 0) return 'Brak połączenia z internetem. Spróbuj ponownie.';
-  if (s === 401) return 'Zły nick albo hasło.';
-  if (s === 404) return 'Nie ma takiego nicku.';
-  if (s === 409) return 'Ten nick jest już zajęty. Wybierz inny.';
-  if (s === 429) return 'Za dużo prób. Odczekaj 15 minut i spróbuj ponownie.';
-  if (s === 403) return 'Dołączanie jest teraz zamknięte.';
-  return 'Coś poszło nie tak. Spróbuj ponownie za chwilę.';
+  if (s === 0) return S.data.rankErr.offline;
+  if (s === 401) return S.data.rankErr.badLogin;
+  if (s === 404) return S.data.rankErr.noNick;
+  if (s === 409) return S.data.rankErr.nickTaken;
+  if (s === 429) return S.data.rankErr.tooMany;
+  if (s === 403) return S.data.rankErr.closed;
+  return S.data.rankErr.generic;
 }
 
 async function signedIn(token: string, nick: string, sex: Sex, shareWorkouts: boolean, shareBench: boolean) {
@@ -120,7 +121,7 @@ export async function changePassword(token: string, password: string): Promise<v
     await api.password(token, { salt, iterations: ITERATIONS, key: await deriveKey(password, salt, ITERATIONS), pwWrapped });
   } catch (e) {
     if (e instanceof ApiError && e.status === 409)
-      throw new UserError('To konto ma kopię w chmurze, a ten telefon nie ma jej klucza. Wyloguj się i zaloguj ponownie, potem zmień hasło.');
+      throw new UserError(S.data.rankErr.cloudKeyMissing);
     throw e;
   }
 }

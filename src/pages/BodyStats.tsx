@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 
+import { S } from '../i18n';
 import {
   BODY_METRICS,
   entryValues,
@@ -23,10 +24,10 @@ import { showUndo } from '../undo';
 import SwipeRow from '../components/SwipeRow';
 
 const PERIODS: { key: Period; label: string }[] = [
-  { key: 'week', label: 'Tydzień' },
-  { key: 'month', label: 'Miesiąc' },
-  { key: 'year', label: 'Rok' },
-  { key: 'all', label: 'Wszystko' },
+  { key: 'week', label: S.history.bodyStats.periodWeek },
+  { key: 'month', label: S.history.bodyStats.periodMonth },
+  { key: 'year', label: S.history.bodyStats.periodYear },
+  { key: 'all', label: S.history.bodyStats.periodAll },
 ];
 
 // Coming back to the tab keeps the open metric and period.
@@ -37,7 +38,7 @@ let lastView: { metric: BodyMetric | null; period: Period; offset: number } = {
 };
 
 function fmt(v: number): string {
-  return (Math.round(v * 10) / 10).toString().replace('.', ',');
+  return (Math.round(v * 10) / 10).toString().replace('.', S.history.dates.decimal);
 }
 
 function metaOf(key: BodyMetric) {
@@ -50,15 +51,13 @@ function dateLabel(date: string): string {
 }
 
 function valuesLabel(n: number): string {
-  if (n === 1) return '1 wymiar';
-  if (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)) return `${n} wymiary`;
-  return `${n} wymiarów`;
+  return S.history.bodyStats.metrics(n);
 }
 
 function TrendIcon({ trend }: { trend: 'up' | 'down' | 'flat' | null }) {
-  if (trend === 'up') return <ArrowUpRight size={18} aria-label="w górę" />;
-  if (trend === 'down') return <ArrowDownRight size={18} aria-label="w dół" />;
-  if (trend === 'flat') return <ArrowRight size={18} aria-label="bez zmian" />;
+  if (trend === 'up') return <ArrowUpRight size={18} aria-label={S.history.bodyStats.up} />;
+  if (trend === 'down') return <ArrowDownRight size={18} aria-label={S.history.bodyStats.down} />;
+  if (trend === 'flat') return <ArrowRight size={18} aria-label={S.history.bodyStats.flat} />;
   return <span className="body-trend__none" />;
 }
 
@@ -73,11 +72,11 @@ export default function BodyStats() {
 
   const rows = useMemo(() => (entries ? overview(entries) : []), [entries]);
 
-  if (!entries) return <p className="stats-muted">Wczytywanie…</p>;
+  if (!entries) return <p className="stats-muted">{S.history.bodyStats.loading}</p>;
 
   const addButton = (
     <button type="button" className="body-add" onClick={() => setSheet({})}>
-      <Plus size={20} /> Dodaj pomiar
+      <Plus size={20} /> {S.history.bodyStats.add}
     </button>
   );
   const sheetEl = sheet && <BodyEntrySheet entry={sheet.entry} onClose={() => setSheet(null)} />;
@@ -98,13 +97,13 @@ export default function BodyStats() {
           className="body-back"
           onClick={() => setView((v) => ({ ...v, metric: null }))}
         >
-          <ChevronLeft size={20} /> Wszystkie wymiary
+          <ChevronLeft size={20} /> {S.history.bodyStats.allMetrics}
         </button>
         <h2 className="body-metric__title">
           {meta.label} <span className="body-unit">({meta.unit})</span>
         </h2>
         <Segmented
-          label="Okres"
+          label={S.history.bodyStats.period}
           options={PERIODS}
           value={view.period}
           onChange={(p) => setView((v) => ({ ...v, period: p, offset: 0 }))}
@@ -114,7 +113,7 @@ export default function BodyStats() {
             <button
               type="button"
               className="icon-btn"
-              aria-label="Poprzedni okres"
+              aria-label={S.history.bodyStats.prevPeriod}
               disabled={!canGoBack}
               onClick={() => setView((v) => ({ ...v, offset: v.offset - 1 }))}
             >
@@ -128,7 +127,7 @@ export default function BodyStats() {
             <button
               type="button"
               className="icon-btn"
-              aria-label="Następny okres"
+              aria-label={S.history.bodyStats.nextPeriod}
               disabled={view.offset >= 0}
               onClick={() => setView((v) => ({ ...v, offset: Math.min(0, v.offset + 1) }))}
             >
@@ -140,26 +139,26 @@ export default function BodyStats() {
         </div>
 
         {sum.points.length === 0 ? (
-          <p className="stats-muted stats-empty">Brak pomiarów w tym okresie</p>
+          <p className="stats-muted stats-empty">{S.history.bodyStats.noMeasurements}</p>
         ) : (
           <>
             <div className="stat-tiles">
-              <div className="stat-tile" role="group" aria-label="Ostatnio">
-                <span className="stat-tile__label">Ostatnio</span>
+              <div className="stat-tile" role="group" aria-label={S.history.bodyStats.latest}>
+                <span className="stat-tile__label">{S.history.bodyStats.latest}</span>
                 <span className="stat-tile__value">
                   {fmt(sum.latest!)} {meta.unit}
                 </span>
                 <span className="stat-tile__sub">{dateLabel(sum.points[sum.points.length - 1].date)}</span>
               </div>
-              <div className="stat-tile" role="group" aria-label="Zmiana">
-                <span className="stat-tile__label">W tym okresie</span>
+              <div className="stat-tile" role="group" aria-label={S.history.bodyStats.change}>
+                <span className="stat-tile__label">{S.history.bodyStats.inPeriod}</span>
                 <span className="stat-tile__value">
                   {sum.changeInPeriod !== undefined ? formatChange(sum.changeInPeriod, meta.unit) : '—'}
                 </span>
                 <span className="stat-tile__sub">
                   {sum.changeFromStart !== undefined
-                    ? `${formatChange(sum.changeFromStart, meta.unit)} od startu`
-                    : 'pierwszy pomiar'}
+                    ? S.history.bodyStats.sinceStart(formatChange(sum.changeFromStart, meta.unit))
+                    : S.history.bodyStats.firstMeasurement}
                 </span>
               </div>
             </div>
@@ -169,22 +168,22 @@ export default function BodyStats() {
                 unit={meta.unit}
                 start={range.start}
                 end={Math.min(range.end, now)}
-                label={`${meta.label} w czasie`}
+                label={S.history.bodyStats.overTime(meta.label)}
               />
             </section>
           </>
         )}
 
         <section className="stats-card">
-          <h2 className="body-h2">Pomiary</h2>
-          <ul className="body-list" aria-label={`Pomiary: ${meta.label}`}>
+          <h2 className="body-h2">{S.history.bodyStats.measurements}</h2>
+          <ul className="body-list" aria-label={S.history.bodyStats.measurementsOf(meta.label)}>
             {withMetric.map((e) => (
               <li key={e.id}>
                 <SwipeRow
-                  label={`pomiar z ${dateLabel(e.date)}`}
+                  label={S.history.bodyStats.measurementFrom(dateLabel(e.date))}
                   onDelete={async () => {
                     const restore = await removeBodyEntryUndoable(e.id);
-                    showUndo(`Usunięto pomiar z ${dateLabel(e.date)}`, restore);
+                    showUndo(S.history.bodyStats.deletedFrom(dateLabel(e.date)), restore);
                   }}
                 >
                   <button type="button" className="body-row" onClick={() => setSheet({ entry: e })}>
@@ -209,14 +208,13 @@ export default function BodyStats() {
       {addButton}
       {rows.length === 0 ? (
         <p className="stats-muted body-empty">
-          Wpisz wagę albo obwody (talia, biceps, udo…), a tu zobaczysz postępy i wykresy. Mierz najlepiej rano, w tych
-          samych miejscach.
+          {S.history.bodyStats.emptyHint}
         </p>
       ) : (
         <>
           <section className="stats-card">
-            <h2 className="body-h2">Wymiary</h2>
-            <ul className="body-list" aria-label="Wymiary">
+            <h2 className="body-h2">{S.history.bodyStats.dimensions}</h2>
+            <ul className="body-list" aria-label={S.history.bodyStats.dimensions}>
               {rows.map((r) => {
                 const meta = metaOf(r.metric);
                 return (
@@ -232,7 +230,7 @@ export default function BodyStats() {
                           {fmt(r.latest)} {meta.unit}
                         </span>
                         {r.changeFromStart !== undefined && (
-                          <span className="body-row__sub">{formatChange(r.changeFromStart, meta.unit)} od startu</span>
+                          <span className="body-row__sub">{S.history.bodyStats.sinceStart(formatChange(r.changeFromStart, meta.unit))}</span>
                         )}
                       </span>
                       <span className="body-trend">
@@ -246,8 +244,8 @@ export default function BodyStats() {
             </ul>
           </section>
           <section className="stats-card">
-            <h2 className="body-h2">Wszystkie wpisy</h2>
-            <ul className="body-list" aria-label="Wszystkie wpisy">
+            <h2 className="body-h2">{S.history.bodyStats.allEntries}</h2>
+            <ul className="body-list" aria-label={S.history.bodyStats.allEntries}>
               {[...entries].reverse().map((e) => (
                 <li key={e.id}>
                   <button type="button" className="body-row" onClick={() => setSheet({ entry: e })}>

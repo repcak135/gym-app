@@ -7,6 +7,7 @@ import ExerciseHowTo from '../ExerciseHowTo';
 import ExerciseProgressChart from '../ExerciseProgressChart';
 import NoteEditor from '../NoteEditor';
 import RecordsSection from '../RecordsSection';
+import { S } from '../../i18n';
 
 export type InfoTab = 'opis' | 'historia' | 'notatki' | 'statystyki';
 
@@ -20,10 +21,10 @@ interface Props {
 }
 
 const TABS: { id: InfoTab; label: string }[] = [
-  { id: 'opis', label: 'Opis' },
-  { id: 'historia', label: 'Historia' },
-  { id: 'notatki', label: 'Notatki' },
-  { id: 'statystyki', label: 'Statystyki' },
+  { id: 'opis', label: S.workout.info.tabDescription },
+  { id: 'historia', label: S.workout.info.tabHistory },
+  { id: 'notatki', label: S.workout.info.tabNotes },
+  { id: 'statystyki', label: S.workout.info.tabStats },
 ];
 
 export default function ExerciseInfoSheet({ exerciseId, exerciseName, workoutId, tab, onTab, onClose }: Props) {
@@ -39,7 +40,7 @@ export default function ExerciseInfoSheet({ exerciseId, exerciseName, workoutId,
         <div className="sheet__header">
         <div className="info-sheet__bar">
           <h2>{exerciseName}</h2>
-          <button type="button" className="info-sheet__close" aria-label="Zamknij" onClick={onClose}>
+          <button type="button" className="info-sheet__close" aria-label={S.workout.info.close} onClick={onClose}>
             <X size={22} aria-hidden="true" />
           </button>
         </div>
@@ -64,7 +65,7 @@ export default function ExerciseInfoSheet({ exerciseId, exerciseName, workoutId,
           {tab === 'historia' && history && <ExerciseHistoryList history={history} />}
           {tab === 'statystyki' && history && (
             <>
-              <ExerciseProgressChart history={history} emptyText="Wykres pojawi się po pierwszym treningu z ciężarem." />
+              <ExerciseProgressChart history={history} emptyText={S.workout.info.chartEmpty} />
               <RecordsSection exerciseId={exerciseId} />
             </>
           )}

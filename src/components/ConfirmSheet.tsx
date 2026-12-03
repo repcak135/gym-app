@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import './Sheet.css';
 
 interface ConfirmSheetProps {
@@ -19,10 +20,10 @@ export default function ConfirmSheet({ title, onConfirm, onCancel }: ConfirmShee
           <p className="confirm-sheet__title">{title}</p>
           <div className="confirm-sheet__actions">
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--danger" onClick={onConfirm}>
-              Usuń
+              {S.settings.delete}
             </button>
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={onCancel}>
-              Anuluj
+              {S.settings.cancel}
             </button>
           </div>
         </div>

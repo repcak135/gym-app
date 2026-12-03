@@ -12,6 +12,7 @@
 
 import type { RestSoundPreset } from '../data/types';
 import { presetHasSound } from './beep';
+import { S } from '../i18n';
 
 export function isAndroid(ua: string = navigator.userAgent): boolean {
   return /Android/i.test(ua);
@@ -111,7 +112,7 @@ export function startBackgroundRest(endMs: number, preset: RestSoundPreset, tick
     leadSec = Math.min(sec, MAX_SILENCE_SEC);
     heard = false;
     if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: 'Przerwa', artist: 'Banana Gym' });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: S.settings.restMediaTitle, artist: 'Banana Gym' });
     }
     const playing = el.play();
     if (playing) void playing.catch(() => stopBackgroundRest());

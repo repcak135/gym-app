@@ -2,14 +2,15 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 
 import { db } from '../data/db';
+import { S } from '../i18n';
 import type { Exercise } from '../data/types';
 
 export type Scope = 'all' | 'moje' | 'uzywane';
 
 export const SCOPE_OPTIONS: { key: Scope; label: string }[] = [
-  { key: 'all', label: 'Wszystkie' },
-  { key: 'moje', label: 'Moje' },
-  { key: 'uzywane', label: 'Używane' },
+  { key: 'all', label: S.exercises.scope.all },
+  { key: 'moje', label: S.exercises.scope.mine },
+  { key: 'uzywane', label: S.exercises.scope.used },
 ];
 
 /** Ids of exercises the user has used: in any logged set or any plan day. */
@@ -37,8 +38,8 @@ export function useScopedExercises(all: Exercise[] | undefined, scope: Scope): E
 /** Text for an empty scope with no search/filter active. */
 export function emptyScopeText(scope: Scope, withAddHint: boolean): string | null {
   if (scope === 'moje') {
-    return `Nie masz jeszcze własnych ćwiczeń.${withAddHint ? ' Dodaj je przyciskiem + u góry.' : ''}`;
+    return S.exercises.scope.emptyMine(withAddHint);
   }
-  if (scope === 'uzywane') return 'Tu pojawią się ćwiczenia z Twoich planów i treningów.';
+  if (scope === 'uzywane') return S.exercises.scope.emptyUsed;
   return null;
 }

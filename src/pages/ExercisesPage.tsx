@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, ScanLine, Send } from 'lucide-react';
 
 import { db } from '../data/db';
+import { S } from '../i18n';
 import type { Scope } from '../hooks/useExerciseScope';
 import ScanQrSheet from '../components/ScanQrSheet';
 import ExerciseFinder, { FinderEmpty } from '../components/ExerciseFinder';
@@ -81,9 +82,9 @@ export default function ExercisesPage() {
     return (
       <article>
         <div className="exercises-header">
-          <h1>Ćwiczenia</h1>
+          <h1>{S.exercises.list.title}</h1>
         </div>
-        <p className="exercises-loading">Ładowanie bazy ćwiczeń…</p>
+        <p className="exercises-loading">{S.exercises.list.loading}</p>
       </article>
     );
   }
@@ -97,10 +98,10 @@ export default function ExercisesPage() {
       }}
     >
       <div className="exercises-header">
-        <h1>Ćwiczenia</h1>
+        <h1>{S.exercises.list.title}</h1>
         <Link
           to="/cwiczenia/nowe"
-          aria-label="Nowe ćwiczenie"
+          aria-label={S.exercises.list.newAria}
           className="exercises-add-btn"
         >
           <Plus size={22} aria-hidden="true" />
@@ -111,11 +112,11 @@ export default function ExercisesPage() {
         {scope === 'moje' && (
           <div className="exercises-share-actions">
             <button type="button" className="plan-btn" onClick={() => setScanning(true)}>
-              <ScanLine size={18} aria-hidden="true" /> Skanuj kod QR
+              <ScanLine size={18} aria-hidden="true" /> {S.exercises.list.scanQr}
             </button>
             {customCount > 0 && (
               <Link to="/cwiczenia/wyslij" className="plan-btn">
-                <Send size={18} aria-hidden="true" /> Wyślij wszystkie moje
+                <Send size={18} aria-hidden="true" /> {S.exercises.list.sendAll}
               </Link>
             )}
           </div>
@@ -124,8 +125,8 @@ export default function ExercisesPage() {
 
       {/* Ostatnio używane */}
       {!isFiltered && recentExercises.length > 0 && (
-        <section aria-label="Ostatnio używane">
-          <p className="exercises-section-title">Ostatnio używane</p>
+        <section aria-label={S.exercises.picker.recent}>
+          <p className="exercises-section-title">{S.exercises.picker.recent}</p>
           <div className="exercise-list">
             {recentExercises.map((ex) => (
               <Link
@@ -142,13 +143,13 @@ export default function ExercisesPage() {
       )}
 
       {/* Result list */}
-      <section aria-label="Lista ćwiczeń">
+      <section aria-label={S.exercises.list.listLabel}>
         <p className="exercises-count">{exercisesLabel(filtered.length)}</p>
         {query.trim() && (
           <Link to={`/cwiczenia/nowe?nazwa=${encodeURIComponent(query.trim())}`} className="picker__create">
             <Plus size={20} aria-hidden="true" />
             <span>
-              Utwórz własne ćwiczenie <small>„{query.trim()}”</small>
+              {S.exercises.picker.createOwn} <small>„{query.trim()}”</small>
             </span>
           </Link>
         )}
@@ -183,7 +184,7 @@ export default function ExercisesPage() {
                     showUndo(res.reason);
                     return false;
                   }
-                  showUndo(`Usunięto ćwiczenie „${ex.name}”`, res.restore);
+                  showUndo(S.exercises.detail.removed(ex.name), res.restore);
                 }}
               >
                 {row}
@@ -198,7 +199,7 @@ export default function ExercisesPage() {
             className="exercises-more-btn"
             onClick={() => setLimit((l) => l + PAGE_SIZE)}
           >
-            Pokaż więcej ({filtered.length - limit} pozostałych)
+            {S.exercises.picker.showMore(filtered.length - limit)}
           </button>
         )}
       </section>

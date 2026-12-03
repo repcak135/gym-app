@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
 import { useState } from 'react';
 import { Settings, ScanLine } from 'lucide-react';
+import { S } from '../i18n';
 import { db } from '../data/db';
 import { formatTarget, getLastPlanDayId, nextDay } from '../data/plans';
 import { measureOf } from '../data/measure';
@@ -22,7 +23,7 @@ function StartHeader() {
   return (
     <div className="start-header">
       <h1>Start</h1>
-      <Link to="/ustawienia" className="start-settings" aria-label="Ustawienia">
+      <Link to="/ustawienia" className="start-settings" aria-label={S.history.start.settings}>
         <Settings size={22} aria-hidden="true" />
       </Link>
     </div>
@@ -34,10 +35,10 @@ const MAX_SHOWN = 6;
 function ActiveWorkoutCard({ workout }: { workout: Workout }) {
   const now = useNow(1000);
   return (
-    <section className="start-card start-card--live" aria-label="Trwa trening">
-      <p className="start-label">Trwa trening · {formatClock((now - workout.startedAt) / 1000)}</p>
+    <section className="start-card start-card--live" aria-label={S.history.start.liveLabel}>
+      <p className="start-label">{S.history.start.liveTimer(formatClock((now - workout.startedAt) / 1000))}</p>
       <p className="start-day">{workout.name}</p>
-      <Link to="/trening" className="start-btn" onClick={() => unlockAudio()}>Wróć do treningu</Link>
+      <Link to="/trening" className="start-btn" onClick={() => unlockAudio()}>{S.history.start.back}</Link>
     </section>
   );
 }
@@ -50,7 +51,7 @@ function EmptyWorkoutButton() {
       className="start-btn start-btn--ghost"
       onClick={() => { unlockAudio(); void startWorkout({}).then(() => navigate('/trening')); }}
     >
-      Pusty trening
+      {S.history.start.empty}
     </button>
   );
 }
@@ -60,7 +61,7 @@ function ScanButton() {
   return (
     <>
       <button type="button" className="start-scan" onClick={() => setOpen(true)}>
-        <ScanLine size={16} aria-hidden="true" /> Skanuj kod od znajomego
+        <ScanLine size={16} aria-hidden="true" /> {S.history.start.scan}
       </button>
       {open && <ScanQrSheet onClose={() => setOpen(false)} />}
     </>
@@ -83,7 +84,7 @@ export default function StartPage() {
       plan,
       day,
       items,
-      names: exercises.map((e) => e?.name ?? 'Nieznane ćwiczenie'),
+      names: exercises.map((e) => e?.name ?? S.history.start.unknownExercise),
       measures: exercises.map((e) => measureOf(e)),
     };
   });
@@ -107,8 +108,8 @@ export default function StartPage() {
         <InstallCard />
         <BackupReminder />
         <section className="start-card">
-          <p style={{ margin: 0 }}>Brak aktywnego planu</p>
-          <Link to="/plany" className="start-btn inline">Utwórz plan</Link>
+          <p style={{ margin: 0 }}>{S.history.start.noPlan}</p>
+          <Link to="/plany" className="start-btn inline">{S.history.start.createPlan}</Link>
         </section>
         <EmptyWorkoutButton />
         <WeekGoalCard />
@@ -124,12 +125,12 @@ export default function StartPage() {
       <StartHeader />
       <InstallCard />
       <BackupReminder />
-      <section className="start-card" aria-label="Następny trening">
-        <p className="start-label">Aktywny plan</p>
+      <section className="start-card" aria-label={S.history.start.nextWorkout}>
+        <p className="start-label">{S.history.start.activePlan}</p>
         <Link to={`/plany/${plan.id}`} className="start-plan-link">{plan.name}</Link>
         {day ? (
           <>
-            <p className="start-label">Następny dzień</p>
+            <p className="start-label">{S.history.start.nextDay}</p>
             <p className="start-day">{day.name}</p>
             <p className="start-count">{exercisesLabel(items.length)}</p>
             <button
@@ -141,9 +142,9 @@ export default function StartPage() {
                 void startWorkout({ planId: plan.id, dayId: day.id }).then(() => navigate('/trening'));
               }}
             >
-              Rozpocznij trening
+              {S.history.start.begin}
             </button>
-            {items.length === 0 && <p className="start-hint">Ten dzień nie ma jeszcze ćwiczeń.</p>}
+            {items.length === 0 && <p className="start-hint">{S.history.start.dayEmpty}</p>}
             {items.length > 0 && (
               <ul className="start-list">
                 {items.slice(0, MAX_SHOWN).map((it, i) => (
@@ -153,15 +154,15 @@ export default function StartPage() {
                   </li>
                 ))}
                 {items.length > MAX_SHOWN && (
-                  <li><span className="muted">+ {items.length - MAX_SHOWN} więcej</span></li>
+                  <li><span className="muted">{S.history.start.more(items.length - MAX_SHOWN)}</span></li>
                 )}
               </ul>
             )}
           </>
         ) : (
           <>
-            <p className="start-count">Plan nie ma jeszcze dni.</p>
-            <Link to={`/plany/${plan.id}`} className="start-btn inline">Dodaj dzień</Link>
+            <p className="start-count">{S.history.start.noDays}</p>
+            <Link to={`/plany/${plan.id}`} className="start-btn inline">{S.history.start.addDay}</Link>
           </>
         )}
       </section>

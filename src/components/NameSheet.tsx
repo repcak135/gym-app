@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { S } from '../i18n';
 import './Sheet.css';
 
 interface NameSheetProps {
@@ -20,7 +21,7 @@ export default function NameSheet({ title, initialValue = '', onSave, onCancel }
     try {
       await onSave(value);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(e instanceof Error ? e.message : S.settings.nameSheet.saveError);
       setBusy(false);
     }
   };
@@ -38,7 +39,7 @@ export default function NameSheet({ title, initialValue = '', onSave, onCancel }
         >
           <p className="confirm-sheet__title">{title}</p>
           <label className="name-sheet__label">
-            Nazwa
+            {S.settings.nameSheet.label}
             <input
               type="text"
               className="name-sheet__input"
@@ -51,10 +52,10 @@ export default function NameSheet({ title, initialValue = '', onSave, onCancel }
           {error && <p className="name-sheet__error" role="alert">{error}</p>}
           <div className="confirm-sheet__actions">
             <button type="submit" className="confirm-sheet__btn confirm-sheet__btn--primary" disabled={busy}>
-              Zapisz
+              {S.settings.save}
             </button>
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={onCancel}>
-              Anuluj
+              {S.settings.cancel}
             </button>
           </div>
         </form>

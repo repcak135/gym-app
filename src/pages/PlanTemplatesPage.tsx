@@ -7,6 +7,7 @@ import { db } from '../data/db';
 import { formatReps, formatTarget, setActivePlan } from '../data/plans';
 import { PLAN_TEMPLATES, TEMPLATE_CREDIT, createPlanFromTemplate, type PlanTemplate, type TemplateItem } from '../data/templates';
 import { daysLabel, exercisesLabel } from '../data/plural';
+import { S } from '../i18n';
 import './PlansPage.css';
 import './PlanTemplatesPage.css';
 
@@ -38,7 +39,7 @@ export default function PlanTemplatesPage() {
       if (!settings?.activePlanId) await setActivePlan(plan.id);
       navigate(`/plany/${plan.id}`);
     } catch {
-      setError('Nie udało się dodać planu.');
+      setError(S.plans.tplPage.addFailed);
       setSaving(false);
     }
   };
@@ -50,7 +51,7 @@ export default function PlanTemplatesPage() {
       onClick={() => (template ? setOpenId(null) : navigate('/plany'))}
     >
       <ArrowLeft size={18} aria-hidden="true" />
-      {template ? 'Szablony' : 'Plany'}
+      {template ? S.plans.tplPage.templates : S.plans.plansTitle}
     </button>
   );
 
@@ -86,7 +87,7 @@ export default function PlanTemplatesPage() {
           disabled={saving}
           onClick={() => void add(template)}
         >
-          Dodaj ten plan
+          {S.plans.tplPage.addThis}
         </button>
       </article>
     );
@@ -95,8 +96,8 @@ export default function PlanTemplatesPage() {
   return (
     <article className="tpl">
       {back}
-      <h1>Szablony planów</h1>
-      <p className="muted">Gotowe plany do wyboru. Po dodaniu to zwykły plan, który możesz zmieniać.</p>
+      <h1>{S.plans.tplPage.title}</h1>
+      <p className="muted">{S.plans.tplPage.intro}</p>
       <div className="plan-list">
         {PLAN_TEMPLATES.map((t) => (
           <button key={t.id} type="button" className="plan-card tpl-card" onClick={() => setOpenId(t.id)}>

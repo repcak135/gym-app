@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router';
 import { X } from 'lucide-react';
 
 import { routePayload } from '../data/payloadRouter';
+import { S } from '../i18n';
 import PasteLinkSheet from './PasteLinkSheet';
 import './ScanQrSheet.css';
 
-const NOT_OURS = 'To nie jest kod z tej aplikacji';
+const NOT_OURS = S.plans.scan.notOurs;
 
 /**
  * Full-screen camera view that reads a QR code from a friend. It has to run inside the
@@ -30,7 +31,7 @@ export default function ScanQrSheet({ onClose }: { onClose: () => void }) {
       .then(async ({ default: QrScanner }) => {
         if (!alive) return;
         if (!(await QrScanner.hasCamera())) {
-          if (alive) setError('Nie znaleziono aparatu w tym urządzeniu.');
+          if (alive) setError(S.plans.scan.noCamera);
           return;
         }
         if (!alive) return;
@@ -65,12 +66,12 @@ export default function ScanQrSheet({ onClose }: { onClose: () => void }) {
           const text = String((e as Error)?.name ?? '') + String((e as Error)?.message ?? e);
           setError(
             /denied|NotAllowed|permission/i.test(text)
-              ? 'Aplikacja nie ma zgody na aparat. Zezwól na dostęp do aparatu w ustawieniach telefonu.'
-              : 'Nie udało się uruchomić aparatu.',
+              ? S.plans.scan.denied
+              : S.plans.scan.cameraFailed,
           );
         }
       })
-      .catch(() => alive && setError('Nie udało się uruchomić skanera.'));
+      .catch(() => alive && setError(S.plans.scan.scannerFailed));
 
     return () => {
       alive = false;
@@ -81,11 +82,11 @@ export default function ScanQrSheet({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <div className="scan" role="dialog" aria-label="Skaner kodów QR" aria-modal="true">
+    <div className="scan" role="dialog" aria-label={S.plans.scan.dialog} aria-modal="true">
       <video ref={videoRef} className="scan__video" muted playsInline />
       <div className="scan__bar">
         <button type="button" className="scan__close" onClick={onClose}>
-          <X size={20} aria-hidden="true" /> Zamknij
+          <X size={20} aria-hidden="true" /> {S.plans.scan.close}
         </button>
       </div>
       {!error && <div className="scan__frame" aria-hidden="true" />}
@@ -94,16 +95,16 @@ export default function ScanQrSheet({ onClose }: { onClose: () => void }) {
           <>
             <p className="scan__text" role="alert">{error}</p>
             <button type="button" className="plan-btn plan-btn--primary" onClick={() => setPasting(true)}>
-              Wklej link
+              {S.plans.scan.pasteLink}
             </button>
           </>
         ) : (
           <>
             <p className="scan__text" role={message ? 'alert' : undefined}>
-              {message ?? 'Skieruj aparat na kod QR od znajomego.'}
+              {message ?? S.plans.scan.aim}
             </p>
             <button type="button" className="scan__link" onClick={() => setPasting(true)}>
-              Wklej link
+              {S.plans.scan.pasteLink}
             </button>
           </>
         )}

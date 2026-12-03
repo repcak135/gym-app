@@ -1,6 +1,7 @@
 import { updateSettings } from '../data/settings';
 import { isIOS } from '../audio/backgroundRest';
 import { PUSH_URL, VAPID_PUBLIC_KEY, pushConfigured } from './config';
+import { S } from '../i18n';
 
 /** Cache entry the service worker reads on pushsubscriptionchange to re-subscribe under the same id. */
 export const PUSH_ID_CACHE = 'banana-push';
@@ -10,9 +11,9 @@ export type PushSupport = 'ok' | 'needs-install' | 'unsupported';
 export type EnableResult = 'ok' | 'denied' | 'unsupported' | 'error';
 
 export const PUSH_ERRORS: Record<Exclude<EnableResult, 'ok'>, string> = {
-  denied: 'Powiadomienia są zablokowane. Włącz je w Ustawieniach telefonu → Powiadomienia → Banana Gym i spróbuj ponownie.',
-  unsupported: 'Ten telefon albo przeglądarka nie obsługuje powiadomień.',
-  error: 'Nie udało się połączyć z serwerem powiadomień. Sprawdź internet i spróbuj ponownie.',
+  denied: S.settings.push.errors.denied,
+  unsupported: S.settings.push.errors.unsupported,
+  error: S.settings.push.errors.error,
 };
 
 /** Running as the app added to the Home Screen (not a browser tab). */

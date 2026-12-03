@@ -1,4 +1,5 @@
 import { db } from './db';
+import { S } from '../i18n';
 import { getSettings } from './settings';
 import { buildPrefill, epley1RM } from './progression';
 import { deloadWeight } from './setTargets';
@@ -101,7 +102,7 @@ export async function startWorkout(opts: { planId?: string; dayId?: string } = {
   const active = await getActiveWorkout();
   if (active) return active;
 
-  let name = 'Trening';
+  let name: string = S.workout.defaultName;
   let exercises: WorkoutExercise[] = [];
   if (opts.planId && opts.dayId) {
     const plan = await db.plans.get(opts.planId);
@@ -140,7 +141,7 @@ export async function startWorkout(opts: { planId?: string; dayId?: string } = {
 async function mutateWorkout(workoutId: string, fn: (w: Workout) => void): Promise<void> {
   await db.transaction('rw', db.workouts, async () => {
     const w = await db.workouts.get(workoutId);
-    if (!w) throw new Error('Nie znaleziono treningu');
+    if (!w) throw new Error(S.workout.errors.workoutNotFound);
     fn(w);
     await db.workouts.put(w);
   });
@@ -149,7 +150,7 @@ async function mutateWorkout(workoutId: string, fn: (w: Workout) => void): Promi
 export async function addExercises(workoutId: string, exerciseIds: string[]): Promise<void> {
   const s = await getSettings();
   const w = await db.workouts.get(workoutId);
-  if (!w) throw new Error('Nie znaleziono treningu');
+  if (!w) throw new Error(S.workout.errors.workoutNotFound);
   const list = [...(w.exercises ?? [])];
   const newSets: WorkoutSet[] = [];
   for (const exerciseId of exerciseIds) {
@@ -176,10 +177,10 @@ export async function addExercises(workoutId: string, exerciseIds: string[]): Pr
 export async function swapExercise(workoutId: string, index: number, newExerciseId: string): Promise<void> {
   const w = await db.workouts.get(workoutId);
   const old = w?.exercises?.[index];
-  if (!w || !old) throw new Error('Nie znaleziono ćwiczenia');
-  if (w.exercises!.some((e) => e.exerciseId === newExerciseId)) throw new Error('To ćwiczenie już jest w treningu');
+  if (!w || !old) throw new Error(S.workout.errors.exerciseNotFound);
+  if (w.exercises!.some((e) => e.exerciseId === newExerciseId)) throw new Error(S.workout.errors.exerciseAlreadyIn);
   const oldSets = await db.sets.where({ exerciseId: old.exerciseId, workoutId }).toArray();
-  if (oldSets.some((s) => s.completedAt !== undefined)) throw new Error('Ćwiczenie ma zaliczone serie');
+  if (oldSets.some((s) => s.completedAt !== undefined)) throw new Error(S.workout.errors.exerciseHasDoneSets);
   const ex: WorkoutExercise = { ...old, exerciseId: newExerciseId };
   const sets = await prefilledSets(workoutId, ex, index);
   await db.transaction('rw', db.workouts, db.sets, async () => {
@@ -195,7 +196,7 @@ export async function removeExercise(workoutId: string, index: number): Promise<
   await db.transaction('rw', db.workouts, db.sets, async () => {
     const w = await db.workouts.get(workoutId);
     const ex = w?.exercises?.[index];
-    if (!w || !ex) throw new Error('Nie znaleziono ćwiczenia');
+    if (!w || !ex) throw new Error(S.workout.errors.exerciseNotFound);
     await db.sets.where({ exerciseId: ex.exerciseId, workoutId }).delete();
     w.exercises = removeGrouped(w.exercises!, index);
     w.currentIndex = Math.min(w.currentIndex ?? 0, Math.max(0, w.exercises.length - 1));
@@ -306,7 +307,7 @@ export async function addSet(workoutId: string, index: number): Promise<void> {
   await db.transaction('rw', db.workouts, db.sets, db.exercises, async () => {
     const w = await db.workouts.get(workoutId);
     const ex = w?.exercises?.[index];
-    if (!ex) throw new Error('Nie znaleziono ćwiczenia');
+    if (!ex) throw new Error(S.workout.errors.exerciseNotFound);
     const sets = (await db.sets.where({ exerciseId: ex.exerciseId, workoutId }).toArray()).sort(byOrder);
     const last = sets.filter((s) => !s.warmup).at(-1) ?? sets.at(-1);
     const timed = measureOf(await db.exercises.get(ex.exerciseId)) !== 'reps';
@@ -340,7 +341,7 @@ export async function replaceWarmups(
   await db.transaction('rw', db.workouts, db.sets, async () => {
     const w = await db.workouts.get(workoutId);
     const index = w?.exercises?.findIndex((e) => e.exerciseId === exerciseId) ?? -1;
-    if (!w || index < 0) throw new Error('Nie znaleziono ćwiczenia');
+    if (!w || index < 0) throw new Error(S.workout.errors.exerciseNotFound);
     const sets = (await db.sets.where({ exerciseId, workoutId }).toArray()).sort(byOrder);
     const stale = sets.filter((s) => s.warmup && s.completedAt === undefined);
     const doneWarmups = sets.filter((s) => s.warmup && s.completedAt !== undefined);
@@ -385,7 +386,7 @@ export async function removeSet(setId: string): Promise<void> {
 export async function completeSet(setId: string, now = Date.now()): Promise<void> {
   await db.transaction('rw', db.workouts, db.sets, async () => {
     const set = await db.sets.get(setId);
-    if (!set) throw new Error('Nie znaleziono serii');
+    if (!set) throw new Error(S.workout.errors.setNotFound);
     await db.sets.update(setId, { completedAt: now });
     const w = await db.workouts.get(set.workoutId);
     if (!w) return;
@@ -465,7 +466,7 @@ export async function extendRest(workoutId: string, sec: number, now = Date.now(
 export async function finishWorkout(workoutId: string, now = Date.now()): Promise<'finished' | 'empty'> {
   return db.transaction('rw', db.workouts, db.sets, async () => {
     const w = await db.workouts.get(workoutId);
-    if (!w) throw new Error('Nie znaleziono treningu');
+    if (!w) throw new Error(S.workout.errors.workoutNotFound);
     const sets = await db.sets.where('workoutId').equals(workoutId).toArray();
     if (!sets.some((s) => s.completedAt !== undefined)) return 'empty';
     await db.sets.bulkDelete(sets.filter((s) => s.completedAt === undefined).map((s) => s.id));
@@ -550,7 +551,7 @@ export function findNewRecords(exerciseId: string, nowSets: WorkoutSet[], earlie
 
 export async function summarizeWorkout(workoutId: string): Promise<WorkoutSummary> {
   const w = await db.workouts.get(workoutId);
-  if (!w) throw new Error('Nie znaleziono treningu');
+  if (!w) throw new Error(S.workout.errors.workoutNotFound);
   const sets = (await getWorkoutSets(workoutId)).filter((s) => s.completedAt !== undefined);
   const working = sets.filter((s) => !s.warmup);
   const records: NewRecord[] = [];

@@ -8,6 +8,7 @@ import { formatReps } from '../data/plans';
 import { createPlanFromCandidates, planCandidates, type DayCandidate } from '../data/planFromHistory';
 import { formatDay } from './planFormat';
 import { daysLabel } from '../data/plural';
+import { S } from '../i18n';
 import './PlansPage.css';
 import './SettingsPage.css';
 import './ImportPage.css';
@@ -25,7 +26,7 @@ export default function PlanFromHistoryPage() {
   const [checked, setChecked] = useState<Set<string> | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [target, setTarget] = useState<string>('new'); // 'new' or a plan id
-  const [newName, setNewName] = useState('Plan z historii');
+  const [newName, setNewName] = useState(S.plans.history.defaultName);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [doneId, setDoneId] = useState<string | null>(null);
@@ -45,23 +46,23 @@ export default function PlanFromHistoryPage() {
   };
 
   const back = (
-    <button type="button" className="plan-back settings-back" aria-label="Wróć" onClick={() => navigate('/ustawienia')}>
+    <button type="button" className="plan-back settings-back" aria-label={S.plans.back} onClick={() => navigate('/ustawienia')}>
       <ArrowLeft size={18} aria-hidden="true" />
-      Wróć
+      {S.plans.back}
     </button>
   );
 
   if (!candidates || !plans || checked === null && candidates.length > 0) {
-    return <article className="imp">{back}<h1>Plan z historii</h1></article>;
+    return <article className="imp">{back}<h1>{S.plans.history.title}</h1></article>;
   }
 
   if (doneId) {
     return (
       <article className="imp">
         {back}
-        <h1>Plan z historii</h1>
-        <p className="imp-done" role="status">Plan został utworzony.</p>
-        <Link to={`/plany/${doneId}`} className="plan-btn plan-btn--primary plan-btn--block">Otwórz plan</Link>
+        <h1>{S.plans.history.title}</h1>
+        <p className="imp-done" role="status">{S.plans.history.created}</p>
+        <Link to={`/plany/${doneId}`} className="plan-btn plan-btn--primary plan-btn--block">{S.plans.history.open}</Link>
       </article>
     );
   }
@@ -70,12 +71,11 @@ export default function PlanFromHistoryPage() {
     return (
       <article className="imp">
         {back}
-        <h1>Plan z historii</h1>
+        <h1>{S.plans.history.title}</h1>
         <p className="muted">
-          Nie masz jeszcze żadnych zakończonych treningów, z których dałoby się zbudować plan. Zaimportuj historię
-          z poprzedniej aplikacji albo zrób pierwszy trening.
+          {S.plans.history.empty}
         </p>
-        <Link to="/ustawienia/import" className="plan-btn plan-btn--primary plan-btn--block">Importuj historię</Link>
+        <Link to="/ustawienia/import" className="plan-btn plan-btn--primary plan-btn--block">{S.plans.history.importHistory}</Link>
       </article>
     );
   }
@@ -93,7 +93,7 @@ export default function PlanFromHistoryPage() {
       );
       setDoneId(id);
     } catch {
-      setError('Nie udało się utworzyć planu.');
+      setError(S.plans.history.createFailed);
       setSaving(false);
     }
   };
@@ -111,17 +111,17 @@ export default function PlanFromHistoryPage() {
           />
           <span className="pfh-card__text">
             <strong>{c.name}</strong>
-            <span className="muted">ostatnio: {formatDay(c.lastDate)} · {c.occurrences}× w ostatnich {LIMIT}</span>
+            <span className="muted">{S.plans.history.lastSeen(formatDay(c.lastDate), c.occurrences, LIMIT)}</span>
           </span>
         </label>
         <button
           type="button"
           className="imp-toggle pfh-card__toggle"
           aria-expanded={expanded}
-          aria-label={`Ćwiczenia: ${c.name}`}
+          aria-label={S.plans.history.exercisesOf(c.name)}
           onClick={() => setOpen((s) => toggle(s, id))}
         >
-          {c.items.length} ćw.
+          {S.plans.history.exShort(c.items.length)}
           <ChevronDown size={16} aria-hidden="true" className={expanded ? 'imp-toggle__open' : ''} />
         </button>
         {expanded && (
@@ -141,22 +141,22 @@ export default function PlanFromHistoryPage() {
   return (
     <article className="imp">
       {back}
-      <h1>Plan z historii</h1>
+      <h1>{S.plans.history.title}</h1>
       <p className="muted">
-        Bierzemy Twoje {LIMIT} ostatnich treningów. Każda nazwa treningu to jeden dzień planu, zbudowany z ostatniego takiego treningu.
+        {S.plans.history.intro(LIMIT)}
       </p>
 
       <ul className="imp-list">{candidates.map(card)}</ul>
 
       <fieldset className="pfh-target">
-        <legend>Gdzie dodać</legend>
+        <legend>{S.plans.history.whereToAdd}</legend>
         <label className="summary__radio">
           <input type="radio" name="pfh-target" checked={target === 'new'} onChange={() => setTarget('new')} />
-          <span>Nowy plan</span>
+          <span>{S.plans.history.newPlan}</span>
         </label>
         {target === 'new' && (
           <label className="name-sheet__label">
-            Nazwa nowego planu
+            {S.plans.history.newPlanName}
             <input
               type="text"
               className="name-sheet__input"
@@ -174,13 +174,13 @@ export default function PlanFromHistoryPage() {
       </fieldset>
 
       <p className="muted pfh-note">
-        Przerwy ustawione z Ustawień, rozgrzewki tylko jeśli były oznaczone w historii — możesz to potem poprawić w planie.
+        {S.plans.history.note}
       </p>
       {error && <p className="imp-error" role="alert">{error}</p>}
 
       <div className="imp-footer">
         <button type="button" className="plan-btn plan-btn--primary plan-btn--block" disabled={!canSave} onClick={() => void save()}>
-          Utwórz plan ({daysLabel(selected.length)})
+          {S.plans.history.create(daysLabel(selected.length))}
         </button>
       </div>
     </article>

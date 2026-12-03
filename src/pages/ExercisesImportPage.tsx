@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 
+import { S } from '../i18n';
 import {
   decodeExercises,
   existingCustomNames,
@@ -43,11 +44,11 @@ export default function ExercisesImportPage() {
   if ('error' in decoded) {
     return (
       <article>
-        <h1>Ćwiczenia od znajomego</h1>
+        <h1>{S.exercises.receive.title}</h1>
         <p className="pimport__error" role="alert">
-          Link jest uszkodzony albo niepełny. Poproś o wysłanie ćwiczeń jeszcze raz.
+          {S.exercises.receive.brokenLink}
         </p>
-        <Link to="/cwiczenia" className="plan-btn">Przejdź do ćwiczeń</Link>
+        <Link to="/cwiczenia" className="plan-btn">{S.exercises.receive.goToExercises}</Link>
       </article>
     );
   }
@@ -62,19 +63,19 @@ export default function ExercisesImportPage() {
     try {
       setResult(await importSharedExercises(items));
     } catch (e) {
-      setError(`Nie udało się dodać ćwiczeń: ${(e as Error).message}`);
+      setError(S.exercises.receive.addFailed((e as Error).message));
     }
     setBusy(false);
   };
 
   return (
     <article>
-      <Link to="/cwiczenia?t=moje" className="plan-back" aria-label="Wróć do ćwiczeń">
+      <Link to="/cwiczenia?t=moje" className="plan-back" aria-label={S.exercises.receive.backAria}>
         <ArrowLeft size={18} aria-hidden="true" />
-        Ćwiczenia
+        {S.exercises.receive.back}
       </Link>
-      <p className="plan-muted">Ćwiczenia od znajomego</p>
-      <h1>{items.length === 1 ? items[0].name : `Ćwiczenia (${items.length})`}</h1>
+      <p className="plan-muted">{S.exercises.receive.title}</p>
+      <h1>{items.length === 1 ? items[0].name : S.exercises.receive.heading(items.length)}</h1>
 
       <ul className="pimport__list">
         {items.map((it, i) => {
@@ -84,7 +85,7 @@ export default function ExercisesImportPage() {
           return (
             <li key={i} className="pimport__item">
               <span className="pimport__name">{it.name}</span>
-              {isKnown(it) && <span className="pimport__badge">Masz już</span>}
+              {isKnown(it) && <span className="pimport__badge">{S.exercises.receive.alreadyHave}</span>}
               {meta && <span className="pimport__meta">{meta}</span>}
             </li>
           );
@@ -93,14 +94,14 @@ export default function ExercisesImportPage() {
 
       {result && (
         <p className="pshare__status" role="status">
-          {result.added > 0 ? `Dodano: ${result.added}.` : 'Nic nie dodano.'}
-          {result.skipped > 0 && ` Pominięto (masz już): ${result.skipped}.`}
+          {result.added > 0 ? S.exercises.receive.added(result.added) : S.exercises.receive.nothingAdded}
+          {result.skipped > 0 && S.exercises.receive.skipped(result.skipped)}
         </p>
       )}
       {error && <p className="pimport__error" role="alert">{error}</p>}
       {result ? (
         <Link to="/cwiczenia?t=moje" className="plan-btn plan-btn--primary plan-btn--block pimport__add">
-          Przejdź do moich ćwiczeń
+          {S.exercises.receive.goToMine}
         </Link>
       ) : (
         <button
@@ -109,7 +110,7 @@ export default function ExercisesImportPage() {
           disabled={busy || newCount === 0}
           onClick={() => void add()}
         >
-          {busy ? 'Dodaję…' : newCount === 0 ? 'Wszystko już masz' : 'Dodaj ćwiczenia'}
+          {busy ? S.exercises.receive.adding : newCount === 0 ? S.exercises.receive.allHave : S.exercises.receive.add}
         </button>
       )}
     </article>

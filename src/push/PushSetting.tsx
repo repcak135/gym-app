@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { disablePush, enablePush, pushSupport, PUSH_ERRORS as ERRORS } from './client';
 import { pushConfigured } from './config';
+import { S } from '../i18n';
 
 
 /** Ustawienia › Koniec przerwy: opt-in push at rest end while the phone is locked. */
@@ -25,7 +26,7 @@ export default function PushSetting({ on, pushId }: { on: boolean; pushId?: stri
   return (
     <>
       <label className="settings-row settings-toggle">
-        <span className="settings-row__label">Powiadomienie przy zablokowanym ekranie</span>
+        <span className="settings-row__label">{S.settings.push.settingLabel}</span>
         <input
           type="checkbox"
           role="switch"
@@ -35,7 +36,7 @@ export default function PushSetting({ on, pushId }: { on: boolean; pushId?: stri
         />
       </label>
       {support === 'needs-install' && (
-        <p className="settings-group__hint">Na iPhonie działa tylko w aplikacji dodanej do ekranu początkowego (iOS 16.4 lub nowszy).</p>
+        <p className="settings-group__hint">{S.settings.push.iosNeedsInstall}</p>
       )}
       {support === 'unsupported' && <p className="settings-group__hint">{ERRORS.unsupported}</p>}
       {error && (
@@ -44,9 +45,7 @@ export default function PushSetting({ on, pushId }: { on: boolean; pushId?: stri
         </p>
       )}
       <p className="settings-group__hint settings-push-info">
-        Gdy aplikacja jest schowana albo telefon zablokowany, na koniec przerwy przyjdzie powiadomienie „Koniec przerwy”. Żeby to działało,
-        telefon wysyła na nasz serwer tylko anonimowy adres powiadomień, godzinę końca przerwy i jej opis (numer serii i nazwę ćwiczenia).
-        Ciężary, historia i plany zostają w telefonie. Wpis znika z serwera zaraz po wysłaniu powiadomienia.
+        {S.settings.push.settingInfo}
       </p>
     </>
   );

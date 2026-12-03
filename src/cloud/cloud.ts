@@ -6,6 +6,7 @@ import { api } from '../ranking/api';
 import { deriveKey, UserError } from '../ranking/account';
 import { cloudApi } from './api';
 import { b64u, backupKeyId, decryptBackup, encryptBackup, newBackupKey, unb64u, unwrapWithPassword, wrapForAdmin, wrapWithPassword } from './crypto';
+import { S } from '../i18n';
 import { exerciseTotals, readBaseline, resetBaseline, statsDelta, writeBaseline } from './stats';
 
 /** App owner's recovery public key (lock 2), from .env. The private key is only on the owner's PC. */
@@ -17,7 +18,7 @@ export const UPLOAD_GAP_MS = 10 * 60_000;
 
 async function account() {
   const s = await db.settings.get('app');
-  if (!s?.rankToken || !s.rankNick) throw new UserError('Najpierw zaloguj się w Rankingu (Statystyki › Ranking znajomych).');
+  if (!s?.rankToken || !s.rankNick) throw new UserError(S.data.cloudErr.loginFirst);
   return s;
 }
 
@@ -25,15 +26,15 @@ async function account() {
 export function cloudErrorText(e: unknown): string {
   if (e instanceof UserError) return e.message;
   if (e instanceof ApiError) {
-    if (e.status === 0) return 'Brak połączenia z internetem. Kopia zostaje w telefonie, wyślemy ją później.';
-    if (e.code === 'daily') return 'Dzisiejszy limit kopii w chmurze się wyczerpał. Następna pójdzie jutro.';
-    if (e.code === 'monthly' || e.code === 'full') return 'Serwer kopii jest chwilowo pełny. Kopia zostaje w telefonie — zrób też kopię do pliku.';
-    if (e.code === 'downloads') return 'Limit pobrań kopii w tym miesiącu się wyczerpał.';
-    if (e.code === 'size' || e.code === 'member') return 'Kopia jest za duża do chmury. Zrób kopię do pliku.';
-    if (e.status === 401) return 'Sesja wygasła. Zaloguj się ponownie w Rankingu.';
-    if (e.status === 404) return 'W chmurze nie ma jeszcze kopii.';
+    if (e.status === 0) return S.data.cloudErr.offline;
+    if (e.code === 'daily') return S.data.cloudErr.daily;
+    if (e.code === 'monthly' || e.code === 'full') return S.data.cloudErr.full;
+    if (e.code === 'downloads') return S.data.cloudErr.downloads;
+    if (e.code === 'size' || e.code === 'member') return S.data.cloudErr.tooBig;
+    if (e.status === 401) return S.data.cloudErr.sessionExpired;
+    if (e.status === 404) return S.data.cloudErr.noBackupYet;
   }
-  return 'Coś poszło nie tak. Spróbuj ponownie za chwilę.';
+  return S.data.cloudErr.generic;
 }
 
 /** Cheap fingerprint of the data a backup holds: a finished or deleted workout, a new set or measurement changes it. */
@@ -53,7 +54,7 @@ export async function dataFingerprint(): Promise<string> {
  */
 export async function enableCloud(password: string, shareStats: boolean): Promise<void> {
   const s = await account();
-  if (!ADMIN_KEY) throw new UserError('Ta wersja aplikacji nie ma klucza odzyskiwania. Zaktualizuj aplikację.');
+  if (!ADMIN_KEY) throw new UserError(S.data.cloudErr.noRecoveryKey);
   let token = s.rankToken!;
   try {
     const salt = await api.salt(s.rankNick!);
@@ -62,7 +63,7 @@ export async function enableCloud(password: string, shareStats: boolean): Promis
     token = login.token;
     await updateSettings({ rankToken: token });
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) throw new UserError('Złe hasło.');
+    if (e instanceof ApiError && e.status === 401) throw new UserError(S.data.cloudErr.wrongPassword);
     throw e;
   }
   let bk: Uint8Array<ArrayBuffer>;
@@ -85,7 +86,7 @@ export async function enableCloud(password: string, shareStats: boolean): Promis
 /** Encrypts the current backup and uploads it; then the anonymous exercise list (when allowed). */
 export async function uploadNow(): Promise<number> {
   const s = await db.settings.get('app');
-  if (!s?.cloudOn || !s.cloudKey || !s.rankToken) throw new UserError('Kopia w chmurze jest wyłączona.');
+  if (!s?.cloudOn || !s.cloudKey || !s.rankToken) throw new UserError(S.data.cloudErr.off);
   const fingerprint = await dataFingerprint();
   const file = await createBackup();
   const bk = unb64u(s.cloudKey);
@@ -97,7 +98,7 @@ export async function uploadNow(): Promise<number> {
     if (e instanceof ApiError && e.status === 409 && e.code === 'keys') {
       // Switched off (or on again with a new key) on another phone: this phone's key is stale.
       await updateSettings({ cloudKey: undefined, cloudOn: undefined, cloudLastAt: undefined, cloudFingerprint: undefined });
-      throw new UserError('Kopia w chmurze została wyłączona lub włączona od nowa na innym telefonie. Włącz ją tu ponownie swoim hasłem.');
+      throw new UserError(S.data.cloudErr.staleKey);
     }
     throw e;
   }
@@ -116,13 +117,13 @@ async function sendStats(token: string): Promise<void> {
 /** Downloads and opens the newest cloud backup (nothing on the phone changes yet). */
 export async function downloadLatest(): Promise<{ file: BackupFile; at: number }> {
   const s = await account();
-  if (!s.cloudKey) throw new UserError('Ten telefon nie ma klucza kopii. Włącz kopię w chmurze swoim hasłem.');
+  if (!s.cloudKey) throw new UserError(S.data.cloudErr.noPhoneKey);
   const { at, data } = await cloudApi.latest(s.rankToken!);
   let json: string;
   try {
     json = await decryptBackup(data, unb64u(s.cloudKey));
   } catch {
-    throw new UserError('Nie udało się otworzyć kopii (zły klucz). Wyloguj się i zaloguj ponownie.');
+    throw new UserError(S.data.cloudErr.cannotOpen);
   }
   return { file: parseBackup(json), at };
 }

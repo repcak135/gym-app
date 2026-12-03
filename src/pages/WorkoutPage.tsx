@@ -36,12 +36,13 @@ import ExerciseThumb from '../components/ExerciseThumb';
 import { isExerciseDone, nextAfterExerciseDone, setsWord, type ExerciseProgress } from '../data/workoutFlow';
 import ExercisePicker from '../components/ExercisePicker';
 import ActionSheet from '../components/ActionSheet';
+import { S, getLang } from '../i18n';
 import './PlansPage.css';
 import './WorkoutPage.css';
 
 function Elapsed({ since }: { since: number }) {
   const now = useNow(1000);
-  return <span className="workout-bar__time" aria-label="Czas treningu">{formatClock((now - since) / 1000)}</span>;
+  return <span className="workout-bar__time" aria-label={S.workout.page.elapsed}>{formatClock((now - since) / 1000)}</span>;
 }
 
 type Sheet =
@@ -331,15 +332,15 @@ export default function WorkoutPage() {
   if (!workout) {
     return (
       <div className="workout workout--none">
-        <p>Nie ma trwającego treningu.</p>
-        <Link to="/" className="plan-btn plan-btn--primary">Wróć na Start</Link>
+        <p>{S.workout.page.noWorkout}</p>
+        <Link to="/" className="plan-btn plan-btn--primary">{S.workout.page.backToStart}</Link>
       </div>
     );
   }
 
   const { exercises, notes, settings } = data as Exclude<typeof data, { workout: undefined }>;
   const currentItem = items[current];
-  const currentName = exercises[current]?.name ?? 'Nieznane ćwiczenie';
+  const currentName = exercises[current]?.name ?? S.workout.unknownExercise;
   const currentHasDone = currentItem
     ? (setsByExercise.get(currentItem.exerciseId) ?? []).some((s) => s.completedAt !== undefined)
     : false;
@@ -350,7 +351,7 @@ export default function WorkoutPage() {
     if (!g) return undefined;
     const size = g.end - g.start + 1;
     const nextIdx = i === g.end ? g.start : i + 1;
-    return `${groupLabel(size)} ${i - g.start + 1}/${size} · dalej: ${exercises[nextIdx]?.name ?? 'Nieznane ćwiczenie'}`;
+    return S.workout.page.groupChip(groupLabel(size), i - g.start + 1, size, exercises[nextIdx]?.name ?? S.workout.unknownExercise);
   };
   const canLink = linkItems(items, current) !== null;
   const currentGrouped = groupAt(items, current) !== null;
@@ -377,7 +378,7 @@ export default function WorkoutPage() {
       }}
     >
       <header className="workout-bar">
-        <Link to="/" className="workout-bar__icon" aria-label="Wróć na Start (trening trwa dalej)">
+        <Link to="/" className="workout-bar__icon" aria-label={S.workout.page.backAria}>
           <ChevronLeft size={26} aria-hidden="true" />
         </Link>
         <div className="workout-bar__title">
@@ -387,22 +388,22 @@ export default function WorkoutPage() {
         <button
           type="button"
           className={`workout-bar__icon${view === 'list' ? ' workout-bar__icon--on' : ''}`}
-          aria-label="Lista ćwiczeń"
+          aria-label={S.workout.page.exerciseList}
           aria-pressed={view === 'list'}
           onClick={() => setView(view === 'list' ? 'exercise' : 'list')}
         >
           <ListChecks size={24} aria-hidden="true" />
         </button>
-        <button type="button" className="workout-bar__icon" aria-label="Opcje treningu" onClick={() => setSheet({ kind: 'menu' })}>
+        <button type="button" className="workout-bar__icon" aria-label={S.workout.page.options} onClick={() => setSheet({ kind: 'menu' })}>
           <MoreHorizontal size={24} aria-hidden="true" />
         </button>
         <button type="button" className="workout-bar__finish" onClick={() => setSheet({ kind: 'finish' })}>
-          Zakończ
+          {S.workout.page.finish}
         </button>
       </header>
 
       {view === 'exercise' && items.length > 1 && (
-        <nav className="workout-dots" aria-label="Ćwiczenia">
+        <nav className="workout-dots" aria-label={S.workout.page.exercises}>
           {items.map((it, i) => {
             const list = setsByExercise.get(it.exerciseId) ?? [];
             const allDone = list.length > 0 && list.every((s) => s.completedAt !== undefined);
@@ -411,7 +412,7 @@ export default function WorkoutPage() {
                 key={it.exerciseId}
                 type="button"
                 className={`workout-dot${i === current ? ' workout-dot--on' : ''}${allDone ? ' workout-dot--done' : ''}`}
-                aria-label={`Ćwiczenie ${i + 1}: ${exercises[i]?.name ?? ''}`}
+                aria-label={S.workout.page.exerciseN(i + 1, exercises[i]?.name ?? '')}
                 aria-current={i === current ? 'step' : undefined}
                 onClick={() => goTo(i)}
               />
@@ -422,7 +423,7 @@ export default function WorkoutPage() {
 
       {view === 'list' && (
         <div className="workout-list">
-          <ul className="wl" aria-label="Lista ćwiczeń">
+          <ul className="wl" aria-label={S.workout.page.exerciseList}>
             {items.map((it, i) => {
               const ex = exercises[i];
               const p = progress[i] ?? { completed: 0, total: 0 };
@@ -449,15 +450,15 @@ export default function WorkoutPage() {
                   >
                     {ex ? <ExerciseThumb exercise={ex} size={56} /> : <span style={{ width: 56, height: 56 }} />}
                     <span className="wl-row__text">
-                      <span className="wl-row__name">{ex?.name ?? 'Nieznane ćwiczenie'}</span>
-                      {ex?.nameEn && <span className="wl-row__pl">{ex.nameEn}</span>}
+                      <span className="wl-row__name">{ex?.name ?? S.workout.unknownExercise}</span>
+                      {getLang() === 'pl' && ex?.nameEn && <span className="wl-row__pl">{ex.nameEn}</span>}
                       <span className="wl-row__progress">
                         {p.completed}/{p.total} {setsWord(p.total)}
-                        {done && ' · Zrobione'}
+                        {done && S.workout.page.doneSuffix}
                       </span>
                     </span>
                     {done && (
-                      <span className="wl-row__badge" role="img" aria-label="Zrobione">
+                      <span className="wl-row__badge" role="img" aria-label={S.workout.page.done}>
                         <Check size={18} strokeWidth={3} aria-hidden="true" />
                       </span>
                     )}
@@ -465,7 +466,7 @@ export default function WorkoutPage() {
                   <button
                     type="button"
                     className="wl-handle"
-                    aria-label="Przeciągnij, aby zmienić kolejność"
+                    aria-label={S.workout.page.dragHandle}
                     onPointerDown={(e) => onHandleDown(e, i)}
                     onPointerMove={onHandleMove}
                     onPointerUp={(e) => onHandleUp(e, true)}
@@ -479,11 +480,11 @@ export default function WorkoutPage() {
             })}
           </ul>
           <button type="button" className="workout-add" onClick={() => setSheet({ kind: 'add' })}>
-            + Dodaj ćwiczenie
+            {S.workout.page.addExercisePlus}
           </button>
           {items.length > 0 && progress.every(isExerciseDone) && (
             <button type="button" className="wl-finish" onClick={() => setSheet({ kind: 'finish' })}>
-              Zakończ trening
+              {S.workout.page.finishWorkout}
             </button>
           )}
         </div>
@@ -492,9 +493,9 @@ export default function WorkoutPage() {
       <div className={`workout-pager${view === 'list' ? ' workout-pager--hidden' : ''}`} ref={pager} onScroll={onScroll} inert={view === 'list'}>
         {items.length === 0 && (
           <div className="workout-page workout-page--empty">
-            <p>Pusty trening. Dodaj pierwsze ćwiczenie.</p>
+            <p>{S.workout.page.emptyWorkout}</p>
             <button type="button" className="plan-btn plan-btn--primary" onClick={() => setSheet({ kind: 'add' })}>
-              Dodaj ćwiczenie
+              {S.workout.page.addExercise}
             </button>
           </div>
         )}
@@ -527,7 +528,7 @@ export default function WorkoutPage() {
               />
               {i === items.length - 1 && (
                 <button type="button" className="workout-add" onClick={() => setSheet({ kind: 'add' })}>
-                  + Dodaj ćwiczenie
+                  {S.workout.page.addExercisePlus}
                 </button>
               )}
             </div>
@@ -550,123 +551,123 @@ export default function WorkoutPage() {
 
       {sheet?.kind === 'menu' && (
         <ActionSheet
-          title="Opcje treningu"
+          title={S.workout.page.options}
           onCancel={close}
           actions={[
-            { label: 'Dodaj ćwiczenie', kind: 'primary', onClick: () => setSheet({ kind: 'add' }) },
+            { label: S.workout.page.addExercise, kind: 'primary', onClick: () => setSheet({ kind: 'add' }) },
             ...(currentItem
               ? [
                   {
-                    label: `Zamień: ${currentName}`,
+                    label: S.workout.page.swap(currentName),
                     onClick: () => setSheet(currentHasDone ? { kind: 'swap-refused' } : { kind: 'swap' }),
                   },
                   ...(current > 0
-                    ? [{ label: `Przesuń wyżej: ${currentName}`, onClick: () => { close(); void reorder(current, current - 1); } }]
+                    ? [{ label: S.workout.page.moveUp(currentName), onClick: () => { close(); void reorder(current, current - 1); } }]
                     : []),
                   ...(current < items.length - 1
-                    ? [{ label: `Przesuń niżej: ${currentName}`, onClick: () => { close(); void reorder(current, current + 1); } }]
+                    ? [{ label: S.workout.page.moveDown(currentName), onClick: () => { close(); void reorder(current, current + 1); } }]
                     : []),
                   ...(canLink
-                    ? [{ label: 'Połącz z następnym w superserię', onClick: () => { close(); void linkExercises(workout.id, current); } }]
+                    ? [{ label: S.workout.page.link, onClick: () => { close(); void linkExercises(workout.id, current); } }]
                     : []),
                   ...(currentGrouped
-                    ? [{ label: 'Odłącz z superserii', onClick: () => { close(); void unlinkExercise(workout.id, current); } }]
+                    ? [{ label: S.workout.page.unlink, onClick: () => { close(); void unlinkExercise(workout.id, current); } }]
                     : []),
-                  { label: `Usuń: ${currentName}`, onClick: () => setSheet({ kind: 'remove-exercise' }) },
+                  { label: S.workout.page.removeNamed(currentName), onClick: () => setSheet({ kind: 'remove-exercise' }) },
                 ]
               : []),
-            { label: 'Anuluj trening', kind: 'danger' as const, onClick: () => setSheet({ kind: 'discard' }) },
-            { label: 'Zamknij', onClick: close },
+            { label: S.workout.page.cancelWorkout, kind: 'danger' as const, onClick: () => setSheet({ kind: 'discard' }) },
+            { label: S.workout.plate.close, onClick: close },
           ]}
         />
       )}
       {sheet?.kind === 'finish' && (
         <ActionSheet
-          title="Zakończyć trening?"
-          message="Niezaliczone serie nie zostaną zapisane."
+          title={S.workout.page.finishTitle}
+          message={S.workout.page.finishMessage}
           onCancel={close}
           actions={[
-            { label: 'Zakończ trening', kind: 'primary', onClick: () => void finish() },
-            { label: 'Ćwiczę dalej', onClick: close },
+            { label: S.workout.page.finishWorkout, kind: 'primary', onClick: () => void finish() },
+            { label: S.workout.page.keepGoing, onClick: close },
           ]}
         />
       )}
       {sheet?.kind === 'empty' && (
         <ActionSheet
-          title="Brak zaliczonych serii"
-          message="Nie ma czego zapisać. Usunąć ten trening?"
+          title={S.workout.page.emptyTitle}
+          message={S.workout.page.emptyMessage}
           onCancel={close}
           actions={[
-            { label: 'Usuń trening', kind: 'danger', onClick: () => void discard() },
-            { label: 'Ćwiczę dalej', onClick: close },
+            { label: S.workout.page.deleteWorkout, kind: 'danger', onClick: () => void discard() },
+            { label: S.workout.page.keepGoing, onClick: close },
           ]}
         />
       )}
       {sheet?.kind === 'discard' && (
         <ActionSheet
-          title="Anulować trening?"
-          message="Trening i wszystkie jego serie zostaną usunięte."
+          title={S.workout.page.discardTitle}
+          message={S.workout.page.discardMessage}
           onCancel={close}
           actions={[
-            { label: 'Usuń trening', kind: 'danger', onClick: () => void discard() },
-            { label: 'Wróć', onClick: close },
+            { label: S.workout.page.deleteWorkout, kind: 'danger', onClick: () => void discard() },
+            { label: S.workout.page.back, onClick: close },
           ]}
         />
       )}
       {sheet?.kind === 'remove-exercise' && currentItem && (
         <ActionSheet
-          title={`Usunąć ${currentName}?`}
-          message={currentHasDone ? 'Zaliczone serie tego ćwiczenia też zostaną usunięte.' : undefined}
+          title={S.workout.page.removeTitle(currentName)}
+          message={currentHasDone ? S.workout.page.removeMessage : undefined}
           onCancel={close}
           actions={[
             {
-              label: 'Usuń ćwiczenie',
+              label: S.workout.page.removeExercise,
               kind: 'danger',
               onClick: () => {
                 close();
                 void removeExercise(workout.id, current).then(() => setIndex(Math.max(0, current - (current === items.length - 1 ? 1 : 0))));
               },
             },
-            { label: 'Wróć', onClick: close },
+            { label: S.workout.page.back, onClick: close },
           ]}
         />
       )}
       {sheet?.kind === 'remove-set' && (
         <ActionSheet
-          title="Usunąć zaliczoną serię?"
+          title={S.workout.page.removeSetTitle}
           onCancel={close}
           actions={[
-            { label: 'Usuń serię', kind: 'danger', onClick: () => { close(); void removeSet(sheet.set.id); } },
-            { label: 'Wróć', onClick: close },
+            { label: S.workout.setEdit.remove, kind: 'danger', onClick: () => { close(); void removeSet(sheet.set.id); } },
+            { label: S.workout.page.back, onClick: close },
           ]}
         />
       )}
       {sheet?.kind === 'swap-refused' && (
         <ActionSheet
-          title="Nie można zamienić"
-          message="To ćwiczenie ma już zaliczone serie. Dodaj nowe ćwiczenie zamiast zamieniać."
+          title={S.workout.page.swapRefusedTitle}
+          message={S.workout.page.swapRefusedMessage}
           onCancel={close}
           actions={[
-            { label: 'Dodaj ćwiczenie', kind: 'primary', onClick: () => setSheet({ kind: 'add' }) },
-            { label: 'Wróć', onClick: close },
+            { label: S.workout.page.addExercise, kind: 'primary', onClick: () => setSheet({ kind: 'add' }) },
+            { label: S.workout.page.back, onClick: close },
           ]}
         />
       )}
       {sheet?.kind === 'add' && (
         <ExercisePicker
           existingIds={items.map((i) => i.exerciseId)}
-          existingLabel="W treningu"
+          existingLabel={S.workout.page.inWorkout}
           onDone={(ids) => addExercises(workout.id, ids)}
           onClose={close}
         />
       )}
       {sheet?.kind === 'swap' && currentItem && (
         <ExercisePicker
-          title={`Zamień: ${currentName}`}
+          title={S.workout.page.swap(currentName)}
           replacing={currentItem.exerciseId}
           single
           existingIds={items.map((i) => i.exerciseId)}
-          existingLabel="W treningu"
+          existingLabel={S.workout.page.inWorkout}
           onDone={([id]) => swapExercise(workout.id, current, id)}
           onClose={close}
         />

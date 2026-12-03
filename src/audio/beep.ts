@@ -12,6 +12,7 @@
 // the audio clock so it plays on time even if JS timers are throttled.
 
 import type { RestSoundPreset } from '../data/types';
+import { S } from '../i18n';
 
 type AudioSessionType = 'auto' | 'playback' | 'transient' | 'transient-solo' | 'ambient' | 'play-and-record';
 type NavigatorWithSession = Navigator & { audioSession?: { type: AudioSessionType } };
@@ -252,12 +253,12 @@ export async function previewSound(preset: RestSoundPreset): Promise<void> {
 }
 
 export const REST_SOUND_PRESETS: { value: RestSoundPreset; label: string }[] = [
-  { value: 'bell', label: 'Delikatny dzwonek' },
-  { value: 'gong', label: 'Gong' },
-  { value: 'twoTones', label: 'Dwa krótkie tony' },
-  { value: 'beeps', label: 'Piknięcia (dawne)' },
-  { value: 'vibrate', label: 'Tylko wibracja' },
-  { value: 'silent', label: 'Cisza (tylko napis)' },
+  { value: 'bell', label: S.settings.restPresets.bell },
+  { value: 'gong', label: S.settings.restPresets.gong },
+  { value: 'twoTones', label: S.settings.restPresets.twoTones },
+  { value: 'beeps', label: S.settings.restPresets.beeps },
+  { value: 'vibrate', label: S.settings.restPresets.vibrate },
+  { value: 'silent', label: S.settings.restPresets.silent },
 ];
 
 export function vibrateRestEnd(): void {

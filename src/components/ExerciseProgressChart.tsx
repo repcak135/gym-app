@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import { epley1RM } from '../data/progression';
 import type { Workout, WorkoutSet } from '../data/types';
 import MiniChart from './workout/MiniChart';
@@ -27,8 +28,8 @@ export default function ExerciseProgressChart({
   return (
     <MiniChart
       points={points.map((p) => ({ label: formatDay(p.t).slice(0, 5), a: p.weight, b: p.e1rm }))}
-      labelA="Ciężar"
-      labelB="Szac. 1RM"
+      labelA={S.exercises.history.chartWeight}
+      labelB={S.exercises.history.chartE1rm}
     />
   );
 }

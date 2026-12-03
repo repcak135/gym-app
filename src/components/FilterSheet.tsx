@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { S } from '../i18n';
 import './Sheet.css';
 
 interface FilterSheetProps {
@@ -49,7 +50,7 @@ export default function FilterSheet({
             className={`sheet__option${value === null ? ' sheet__option--active' : ''}`}
             onClick={() => { onSelect(null); onClose(); }}
           >
-            Wszystkie
+            {S.exercises.finder.all}
             {value === null && <Check size={18} className="sheet__check" aria-hidden="true" />}
           </button>
 

@@ -1,22 +1,23 @@
 import { db } from './db';
+import { S } from '../i18n';
 import type { BodyEntry, BodyMetric, MeasureKey } from './types';
 
 export const BODY_METRICS: readonly { key: BodyMetric; label: string; unit: 'kg' | 'cm' | '%' }[] = [
-  { key: 'weight', label: 'Waga', unit: 'kg' },
-  { key: 'bodyFat', label: 'Tkanka tłuszczowa', unit: '%' },
-  { key: 'neck', label: 'Szyja', unit: 'cm' },
-  { key: 'shoulders', label: 'Barki', unit: 'cm' },
-  { key: 'chest', label: 'Klatka', unit: 'cm' },
-  { key: 'waist', label: 'Talia', unit: 'cm' },
-  { key: 'hips', label: 'Biodra', unit: 'cm' },
-  { key: 'bicepsL', label: 'Biceps L', unit: 'cm' },
-  { key: 'bicepsR', label: 'Biceps P', unit: 'cm' },
-  { key: 'forearmL', label: 'Przedramię L', unit: 'cm' },
-  { key: 'forearmR', label: 'Przedramię P', unit: 'cm' },
-  { key: 'thighL', label: 'Udo L', unit: 'cm' },
-  { key: 'thighR', label: 'Udo P', unit: 'cm' },
-  { key: 'calfL', label: 'Łydka L', unit: 'cm' },
-  { key: 'calfR', label: 'Łydka P', unit: 'cm' },
+  { key: 'weight', label: S.history.body.weight, unit: 'kg' },
+  { key: 'bodyFat', label: S.history.body.bodyFat, unit: '%' },
+  { key: 'neck', label: S.history.body.neck, unit: 'cm' },
+  { key: 'shoulders', label: S.history.body.shoulders, unit: 'cm' },
+  { key: 'chest', label: S.history.body.chest, unit: 'cm' },
+  { key: 'waist', label: S.history.body.waist, unit: 'cm' },
+  { key: 'hips', label: S.history.body.hips, unit: 'cm' },
+  { key: 'bicepsL', label: S.history.body.bicepsL, unit: 'cm' },
+  { key: 'bicepsR', label: S.history.body.bicepsR, unit: 'cm' },
+  { key: 'forearmL', label: S.history.body.forearmL, unit: 'cm' },
+  { key: 'forearmR', label: S.history.body.forearmR, unit: 'cm' },
+  { key: 'thighL', label: S.history.body.thighL, unit: 'cm' },
+  { key: 'thighR', label: S.history.body.thighR, unit: 'cm' },
+  { key: 'calfL', label: S.history.body.calfL, unit: 'cm' },
+  { key: 'calfR', label: S.history.body.calfR, unit: 'cm' },
 ];
 
 type Values = Partial<Record<BodyMetric, number>>;
@@ -35,7 +36,7 @@ export async function saveBodyEntry(input: { id?: string; date: string; values: 
     else if (key === 'bodyFat') entry.bodyFatPct = v;
     else entry.measurements[key as MeasureKey] = v;
   }
-  if (count === 0) throw new Error('Wpisz przynajmniej jedną wartość');
+  if (count === 0) throw new Error(S.history.body.needOneValue);
   await db.body.put(entry);
   return entry.id;
 }
@@ -114,7 +115,7 @@ export function overview(entries: BodyEntry[]): {
 
 export function formatChange(v: number, unit: 'kg' | 'cm' | '%'): string {
   const r = Math.round(v * 10) / 10;
-  const abs = Math.abs(r).toFixed(1).replace(/\.0$/, '').replace('.', ',');
+  const abs = Math.abs(r).toFixed(1).replace(/\.0$/, '').replace('.', S.history.dates.decimal);
   const sign = r > 0 ? '+' : r < 0 ? '−' : '';
   return `${sign}${abs} ${unit}`;
 }

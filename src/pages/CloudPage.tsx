@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { langPendingReload } from '../i18n/lang';
+import { locale, S } from '../i18n';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, CloudDownload, CloudUpload } from 'lucide-react';
@@ -16,10 +17,10 @@ import './RankingPage.css';
 type Counts = { workouts: number; sets: number; measurements: number; plans: number };
 
 export function cloudStatusText(at: number | undefined, now = Date.now()): string {
-  if (!at) return 'Ostatnia kopia w chmurze: jeszcze nie wysłana';
+  if (!at) return S.data.cloud.statusNever;
   const d = new Date(at);
-  const time = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-  return `Ostatnia kopia w chmurze: ${daysAgo(at, now)} ${time}`;
+  const time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+  return S.data.cloud.status(daysAgo(at, now), time);
 }
 
 /** Ustawienia › Kopia w chmurze: switch on (password), status, send now, restore, switch off. */
@@ -45,14 +46,14 @@ export default function CloudPage() {
   if (s === undefined) return null;
   return (
     <article className="rank">
-      <Link to="/ustawienia" className="plan-back" aria-label="Wróć do ustawień">
+      <Link to="/ustawienia" className="plan-back" aria-label={S.data.cloud.backAria}>
         <ArrowLeft size={18} aria-hidden="true" />
-        Ustawienia
+        {S.data.cloud.backLabel}
       </Link>
-      <h1>Kopia w chmurze</h1>
+      <h1>{S.data.cloud.title}</h1>
       {!s?.rankToken ? (
         <p className="rank-intro">
-          Kopia w chmurze działa z kontem z Rankingu. Najpierw dołącz albo zaloguj się w <Link to="/statystyki/ranking">Statystyki › Ranking znajomych</Link>.
+          {S.data.cloud.needAccountPre}<Link to="/statystyki/ranking">{S.data.cloud.needAccountLink}</Link>{S.data.cloud.needAccountPost}
         </p>
       ) : !s.cloudOn ? (
         <EnableForm busy={busy} run={run} />
@@ -61,16 +62,16 @@ export default function CloudPage() {
           <p className="rank-intro" role="status">
             {cloudStatusText(s.cloudLastAt)}
           </p>
-          <p className="settings-group__hint">Nowa kopia wysyła się sama po treningu (najwyżej raz na 10 minut). W chmurze są 3 ostatnie kopie, zaszyfrowane Twoim hasłem.</p>
-          <button type="button" className="plan-btn plan-btn--block bk-btn" disabled={busy} onClick={() => void run(uploadNow, 'Kopia wysłana.')}>
-            <CloudUpload size={20} aria-hidden="true" /> Wyślij kopię teraz
+          <p className="settings-group__hint">{S.data.cloud.autoHint}</p>
+          <button type="button" className="plan-btn plan-btn--block bk-btn" disabled={busy} onClick={() => void run(uploadNow, S.data.cloud.uploaded)}>
+            <CloudUpload size={20} aria-hidden="true" /> {S.data.cloud.sendNow}
           </button>
           <RestoreFromCloud busy={busy} setBusy={setBusy} setError={setError} setInfo={setInfo} />
           <label className="settings-row settings-toggle rank-toggle">
-            <span className="settings-row__label">Udostępnij anonimowo listę ćwiczeń</span>
+            <span className="settings-row__label">{S.data.cloud.shareStats}</span>
             <input type="checkbox" role="switch" checked={!!s.cloudShareStats} onChange={(e) => void updateSettings({ cloudShareStats: e.target.checked })} />
           </label>
-          <p className="settings-group__hint">Tylko nazwy ćwiczeń z katalogu i liczba serii — bez nicku, dat i ciężarów. Pomaga wybrać kolejne ćwiczenia do rankingu.</p>
+          <p className="settings-group__hint">{S.data.cloud.shareStatsHint}</p>
           <DisableCloud busy={busy} run={run} />
         </>
       )}
@@ -89,24 +90,23 @@ function EnableForm({ busy, run }: { busy: boolean; run: (f: () => Promise<unkno
   const [share, setShare] = useState(true);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void run(() => enableCloud(password, share), 'Kopia w chmurze włączona. Pierwsza kopia wysłana.');
+    void run(() => enableCloud(password, share), S.data.cloud.enabled);
   };
   return (
     <form className="rank-form" onSubmit={submit}>
       <p className="rank-intro">
-        Kopia jest zaszyfrowana Twoim hasłem. Właściciel aplikacji może ją odzyskać, jeśli zgubisz hasło. Wysyła się sama po treningu, a na nowym
-        telefonie wystarczy zalogować się i przywrócić.
+        {S.data.cloud.enableIntro}
       </p>
       <label className="name-sheet__label">
-        Twoje hasło do konta
+        {S.data.cloud.passwordLabel}
         <input className="name-sheet__input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
       </label>
       <label className="rank-choice">
-        <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Udostępnij anonimowo listę ćwiczeń
+        <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />{S.data.cloud.shareStatsShort}
       </label>
-      <p className="rank-hint">Tylko nazwy ćwiczeń z katalogu i liczba serii — bez nicku, dat i ciężarów. Można to wyłączyć później.</p>
+      <p className="rank-hint">{S.data.cloud.shareStatsHintLater}</p>
       <button type="submit" className="confirm-sheet__btn confirm-sheet__btn--primary rank-submit" disabled={busy || password.length === 0}>
-        {busy ? 'Chwila…' : 'Włącz kopię w chmurze'}
+        {busy ? S.data.cloud.busy : S.data.cloud.enable}
       </button>
     </form>
   );
@@ -114,18 +114,18 @@ function EnableForm({ busy, run }: { busy: boolean; run: (f: () => Promise<unkno
 
 function CountsTable({ cloud, phone }: { cloud: Counts; phone: Counts }) {
   const rows: [string, keyof Counts][] = [
-    ['Treningi', 'workouts'],
-    ['Serie', 'sets'],
-    ['Pomiary ciała', 'measurements'],
-    ['Plany', 'plans'],
+    [S.data.cloud.rowWorkouts, 'workouts'],
+    [S.data.cloud.rowSets, 'sets'],
+    [S.data.cloud.rowBody, 'measurements'],
+    [S.data.cloud.rowPlans, 'plans'],
   ];
   return (
     <table className="cloud-counts">
       <thead>
         <tr>
           <th />
-          <th>W chmurze</th>
-          <th>Na telefonie</th>
+          <th>{S.data.cloud.colCloud}</th>
+          <th>{S.data.cloud.colPhone}</th>
         </tr>
       </thead>
       <tbody>
@@ -175,7 +175,7 @@ function RestoreFromCloud({
     try {
       await restoreFromCloud(preview.file);
       setPreview(null);
-      setInfo('Dane przywrócone z kopii w chmurze.');
+      setInfo(S.data.cloud.restoredInfo);
       if (langPendingReload()) location.reload();
     } catch (e) {
       setError(cloudErrorText(e));
@@ -187,27 +187,27 @@ function RestoreFromCloud({
   return (
     <>
       <button type="button" className="plan-btn plan-btn--block bk-btn" disabled={busy} onClick={() => void open()}>
-        <CloudDownload size={20} aria-hidden="true" /> Przywróć kopię z chmury
+        <CloudDownload size={20} aria-hidden="true" /> {S.data.cloud.restoreFromCloud}
       </button>
       {preview && sum && (
         <div className="sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget && !saving) setPreview(null); }}>
-          <div role="dialog" aria-modal="true" aria-label="Kopia z chmury" className="sheet">
+          <div role="dialog" aria-modal="true" aria-label={S.data.cloud.dialogAria} className="sheet">
             <div className="sheet__handle" aria-hidden="true" />
             <div className="confirm-sheet__body">
-              <p className="confirm-sheet__title">Kopia z {formatBackupDate(preview.at)}</p>
+              <p className="confirm-sheet__title">{S.data.cloud.previewTitle(formatBackupDate(preview.at))}</p>
               <CountsTable cloud={{ workouts: sum.workouts, sets: sum.sets, measurements: sum.measurements, plans: sum.plans }} phone={preview.phone} />
               {preview.newer > 0 && (
                 <p className="name-sheet__error" role="alert">
-                  Na tym telefonie są nowsze treningi, które przepadną ({preview.newer}).
+                  {S.data.cloud.newerWorkouts(preview.newer)}
                 </p>
               )}
-              <p className="action-sheet__message">Dane na tym telefonie zostaną zastąpione kopią. Tego nie da się cofnąć.</p>
+              <p className="action-sheet__message">{S.data.cloud.replaceWarning}</p>
               <div className="confirm-sheet__actions">
                 <button type="button" className="confirm-sheet__btn confirm-sheet__btn--danger" disabled={saving} onClick={() => void confirm()}>
-                  {saving ? 'Przywracam…' : 'Przywróć'}
+                  {saving ? S.data.cloud.saving : S.data.cloud.restore}
                 </button>
                 <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" disabled={saving} onClick={() => setPreview(null)}>
-                  Anuluj
+                  {S.data.cloud.cancel}
                 </button>
               </div>
             </div>
@@ -224,18 +224,18 @@ function DisableCloud({ busy, run }: { busy: boolean; run: (f: () => Promise<unk
     if (busy) setAsk(false);
   }, [busy]);
   return ask ? (
-    <div className="rank-leave" role="alertdialog" aria-label="Wyłączyć kopię w chmurze?">
-      <p>Wyłączyć kopię w chmurze? Kopie zostaną usunięte z serwera. Dane w telefonie zostają.</p>
-      <button type="button" className="confirm-sheet__btn confirm-sheet__btn--danger" disabled={busy} onClick={() => void run(disableCloud, 'Kopia w chmurze wyłączona i usunięta z serwera.')}>
-        Tak, wyłącz i usuń
+    <div className="rank-leave" role="alertdialog" aria-label={S.data.cloud.disableAria}>
+      <p>{S.data.cloud.disableAsk}</p>
+      <button type="button" className="confirm-sheet__btn confirm-sheet__btn--danger" disabled={busy} onClick={() => void run(disableCloud, S.data.cloud.disabledInfo)}>
+        {S.data.cloud.disableYes}
       </button>
       <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={() => setAsk(false)}>
-        Anuluj
+        {S.data.cloud.cancel}
       </button>
     </div>
   ) : (
     <button type="button" className="settings-row settings-link settings-calc settings-danger-text" onClick={() => setAsk(true)}>
-      <span className="settings-row__label">Wyłącz kopię w chmurze</span>
+      <span className="settings-row__label">{S.data.cloud.disable}</span>
     </button>
   );
 }
@@ -256,7 +256,7 @@ export function CloudRestoreHint() {
   if (!show) return null;
   return (
     <p className="rank-hint" role="status">
-      To konto ma kopię w chmurze. <Link to="/ustawienia/chmura">Przywróć kopię z chmury</Link>
+      {S.data.cloud.restoreHintPre}<Link to="/ustawienia/chmura">{S.data.cloud.restoreHintLink}</Link>
     </p>
   );
 }

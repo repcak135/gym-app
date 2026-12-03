@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { backupFileName, createBackup, markBackupDone, type BackupFile } from './backup';
 import { shareFile, type SaveResult } from './shareFile';
+import { S } from '../i18n';
 
 export type { SaveResult };
 
@@ -37,7 +38,7 @@ export function useMakeBackup() {
       await markBackupDone(backup.exportedAt);
       setStatus({ kind: 'done', result });
     } catch (e) {
-      setStatus({ kind: 'error', message: `Nie udało się zapisać kopii: ${(e as Error).message}` });
+      setStatus({ kind: 'error', message: S.data.backup.saveFailed((e as Error).message) });
     }
   };
 
@@ -47,7 +48,7 @@ export function useMakeBackup() {
     try {
       await save(await createBackup());
     } catch (e) {
-      setStatus({ kind: 'error', message: `Nie udało się przygotować kopii: ${(e as Error).message}` });
+      setStatus({ kind: 'error', message: S.data.backup.prepareFailed((e as Error).message) });
     }
   };
 

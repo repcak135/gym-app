@@ -3,6 +3,7 @@ import '../Sheet.css';
 import './DifficultySheet.css';
 import './WarmupSheet.css';
 import { formatKg } from '../../data/progression';
+import { S } from '../../i18n';
 
 interface Props {
   work: number;
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export default function WarmupSheet({ work, ramp, replaces, onAdd, onClose }: Props) {
-  const title = `Rozgrzewka przed ${formatKg(work)} kg`;
+  const title = S.workout.warmupSheet.title(formatKg(work));
   return (
     <div
       className="sheet-backdrop"
@@ -22,7 +23,7 @@ export default function WarmupSheet({ work, ramp, replaces, onAdd, onClose }: Pr
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
     >
       <div role="dialog" aria-label={title} aria-modal="true" className="sheet diff-sheet warmup-sheet">
-        <button type="button" className="diff-sheet__close" aria-label="Zamknij" onClick={onClose}>
+        <button type="button" className="diff-sheet__close" aria-label={S.workout.warmupSheet.close} onClick={onClose}>
           <X size={22} aria-hidden="true" />
         </button>
         <div className="diff-sheet__head">
@@ -31,28 +32,28 @@ export default function WarmupSheet({ work, ramp, replaces, onAdd, onClose }: Pr
         <div className="warmup-sheet__body">
           {ramp.length === 0 ? (
             <>
-              <p>Ten ciężar jest na tyle lekki, że rozgrzewka nie jest potrzebna.</p>
+              <p>{S.workout.warmupSheet.notNeeded}</p>
               <button type="button" className="warmup-sheet__btn" onClick={onClose}>
-                Zamknij
+                {S.workout.warmupSheet.close}
               </button>
             </>
           ) : (
             <>
-              <ol className="warmup-sheet__list" aria-label="Proponowane serie">
+              <ol className="warmup-sheet__list" aria-label={S.workout.warmupSheet.proposed}>
                 {ramp.map((r, i) => (
                   <li key={i}>
-                    <span className="warmup-sheet__num">R{i + 1}</span>
+                    <span className="warmup-sheet__num">{S.workout.warmupSheet.rowPrefix}{i + 1}</span>
                     <span>{formatKg(r.weight)} kg × {r.reps}</span>
                   </li>
                 ))}
               </ol>
-              <p>Lekkie serie przed właściwymi — rozgrzewają mięśnie i stawy, nie męczą.</p>
-              {replaces && <p className="warmup-sheet__replace">Zastąpi obecne serie rozgrzewkowe.</p>}
+              <p>{S.workout.warmupSheet.explain}</p>
+              {replaces && <p className="warmup-sheet__replace">{S.workout.warmupSheet.replace}</p>}
               <button type="button" className="warmup-sheet__btn warmup-sheet__btn--primary" onClick={onAdd}>
-                Dodaj rozgrzewkę
+                {S.workout.warmupSheet.add}
               </button>
               <button type="button" className="warmup-sheet__btn" onClick={onClose}>
-                Anuluj
+                {S.workout.warmupSheet.cancel}
               </button>
             </>
           )}

@@ -5,6 +5,7 @@ import { updateSet, removeSet } from '../data/workouts';
 import { formatKg, parseWeight } from '../data/progression';
 import { rirToRpeLabel } from '../data/difficulty';
 import DifficultySheet from './workout/DifficultySheet';
+import { S } from '../i18n';
 import './Sheet.css';
 import './SetEditSheet.css';
 
@@ -40,15 +41,15 @@ export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProp
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
     >
-      <div role="dialog" aria-label="Edytuj serię" aria-modal="true" className="sheet">
+      <div role="dialog" aria-label={S.workout.setEdit.title} aria-modal="true" className="sheet">
         <div className="sheet__handle" aria-hidden="true" />
         <div className="confirm-sheet__body">
           <div className="set-edit__fields">
             <label className="name-sheet__label">
-              Ciężar (kg)
+              {S.workout.setEdit.weightKg}
               <input
                 className="name-sheet__input"
-                aria-label="Ciężar"
+                aria-label={S.workout.setEdit.weight}
                 type="text"
                 inputMode="decimal"
                 value={weightText}
@@ -56,10 +57,10 @@ export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProp
               />
             </label>
             <label className="name-sheet__label">
-              Powtórzenia
+              {S.workout.setEdit.reps}
               <input
                 className="name-sheet__input"
-                aria-label="Powtórzenia"
+                aria-label={S.workout.setEdit.reps}
                 type="number"
                 inputMode="numeric"
                 min={0}
@@ -70,20 +71,20 @@ export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProp
           </div>
 
           <label className="set-edit__switch">
-            <span>Rozgrzewka</span>
+            <span>{S.workout.setEdit.warmup}</span>
             <input type="checkbox" role="switch" checked={warmup} onChange={(e) => setWarmup(e.target.checked)} />
           </label>
 
           {(showRir || set.rir !== undefined) && (
             <div className="set-edit__switch">
-              <span>Trudność</span>
+              <span>{S.workout.setEdit.difficulty}</span>
               <button
                 type="button"
                 className="set-edit__chip"
-                aria-label={`Trudność serii: ${rir !== undefined ? rirToRpeLabel(rir) : 'oceń'}`}
+                aria-label={S.workout.setEdit.difficultyOf(rir !== undefined ? rirToRpeLabel(rir) : S.workout.setEdit.rateLower)}
                 onClick={() => setDiffOpen(true)}
               >
-                {rir !== undefined ? rirToRpeLabel(rir) : 'Oceń'}
+                {rir !== undefined ? rirToRpeLabel(rir) : S.workout.setEdit.rate}
               </button>
             </div>
           )}
@@ -97,13 +98,13 @@ export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProp
 
           <div className="confirm-sheet__actions">
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--primary" onClick={() => void save()}>
-              Zapisz
+              {S.workout.setEdit.save}
             </button>
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--danger" onClick={() => void remove()}>
-              Usuń serię
+              {S.workout.setEdit.remove}
             </button>
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={onClose}>
-              Anuluj
+              {S.workout.setEdit.cancel}
             </button>
           </div>
         </div>

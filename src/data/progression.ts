@@ -1,5 +1,6 @@
 import { rirToRpeLabel } from './difficulty'
 import { formatDistance, formatDuration } from './measure'
+import { S } from '../i18n'
 
 export type SetValue ={ weight: number; reps: number }
 type FullSet = SetValue & { warmup: boolean }
@@ -43,15 +44,15 @@ export function suggestProgression(
 }
 
 export function formatKg(n: number): string {
-  return String(round2(n)).replace('.', ',')
+  return String(round2(n)).replace('.', S.workout.decimalSep)
 }
 
 export function progressionText(s: Suggestion): string {
   if (s.kind === 'increase') {
     const reps = s.repsLow === s.repsHigh ? `${s.repsLow}` : `${s.repsLow}–${s.repsHigh}`
-    return `Spróbuj ${formatKg(s.weight)} kg × ${reps} (ostatnio pełny zakres przy ${formatKg(s.fromWeight)} kg)`
+    return S.workout.progression.increase(formatKg(s.weight), reps, formatKg(s.fromWeight))
   }
-  if (s.kind === 'reps') return `Ten sam ciężar ${formatKg(s.weight)} kg, spróbuj ${s.reps} powt.`
+  if (s.kind === 'reps') return S.workout.progression.sameWeight(formatKg(s.weight), s.reps)
   return ''
 }
 
@@ -84,7 +85,7 @@ export function formatRir(rir: number): string {
 /** Long form of a set for history lists: "30 kg × 10 powt." or, for time / distance sets, "20 kg · 0:45". */
 export function formatSetLine(s: SetValue & { durationSec?: number; distanceM?: number }): string {
   if ((s.durationSec ?? 0) > 0 || (s.distanceM ?? 0) > 0) return formatSetShort(s)
-  return `${formatKg(s.weight)} kg × ${s.reps} powt.`
+  return S.workout.progression.setLine(formatKg(s.weight), s.reps)
 }
 
 export function formatSetShort(s: SetValue & { rir?: number; durationSec?: number; distanceM?: number }): string {

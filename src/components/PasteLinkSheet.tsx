@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { routePayload } from '../data/payloadRouter';
+import { S } from '../i18n';
 import './Sheet.css';
 import '../pages/PlanSharePage.css';
 
@@ -18,7 +19,7 @@ export default function PasteLinkSheet({
   const submit = () => {
     const routed = routePayload(text);
     if (routed.kind === 'unknown') {
-      return setError('To nie jest link do planu ani do ćwiczeń. Wklej cały link od znajomego.');
+      return setError(S.plans.paste.notOurs);
     }
     onOpen(routed.path);
   };
@@ -29,26 +30,26 @@ export default function PasteLinkSheet({
       onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
       onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
     >
-      <div role="dialog" aria-label="Dodaj plan z linku" aria-modal="true" className="sheet">
+      <div role="dialog" aria-label={S.plans.paste.title} aria-modal="true" className="sheet">
         <form className="confirm-sheet__body" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <p className="confirm-sheet__title">Dodaj plan z linku</p>
+          <p className="confirm-sheet__title">{S.plans.paste.title}</p>
           <label className="name-sheet__label">
-            Link od znajomego
+            {S.plans.paste.linkLabel}
             <textarea
               className="paste-sheet__input"
               value={text}
               autoFocus
-              placeholder="https://…#/plan?d=…"
+              placeholder={S.plans.paste.placeholder}
               onChange={(e) => { setText(e.target.value); setError(null); }}
             />
           </label>
           {error && <p className="name-sheet__error" role="alert">{error}</p>}
           <div className="confirm-sheet__actions">
             <button type="submit" className="confirm-sheet__btn confirm-sheet__btn--primary">
-              Pokaż plan
+              {S.plans.paste.show}
             </button>
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={onCancel}>
-              Anuluj
+              {S.plans.paste.cancel}
             </button>
           </div>
         </form>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Trash2 } from 'lucide-react';
 import { haptic, motionMs } from '../haptics';
+import { S } from '../i18n';
 import './SwipeRow.css';
 
 interface SwipeRowProps {
@@ -184,14 +185,14 @@ export default function SwipeRow({ label, onDelete, children, className, index }
       <button
         type="button"
         className="swipe-row__action"
-        aria-label={`Usuń: ${label}`}
+        aria-label={S.settings.swipeRow.deleteAria(label)}
         aria-hidden={!open}
         tabIndex={open ? 0 : -1}
         onClick={() => void remove()}
       >
         <span className="swipe-row__label">
           <Trash2 size={20} aria-hidden="true" />
-          Usuń
+          {S.settings.swipeRow.deleteAction}
         </span>
       </button>
       <div

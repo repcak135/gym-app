@@ -1,4 +1,5 @@
 import { formatKg } from '../../data/progression';
+import { S } from '../../i18n';
 import './MiniChart.css';
 
 interface Point {
@@ -31,7 +32,7 @@ export default function MiniChart({ points, labelA, labelB }: Props) {
 
   return (
     <figure className="mini-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Wykres: ${labelA} i ${labelB}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={S.workout.miniChart(labelA, labelB)}>
         {[lo, (lo + hi) / 2, hi].map((v) => (
           <g key={v}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} className="mini-chart__grid" />

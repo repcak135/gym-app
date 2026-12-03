@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, Plus, X } from 'lucide-react';
 
 import { db } from '../data/db';
+import { S } from '../i18n';
 import type { Exercise } from '../data/types';
 import ExerciseFinder, { FinderEmpty } from './ExerciseFinder';
 import { EMPTY_FINDER, useExerciseFinder, type FinderState } from '../hooks/useExerciseFinder';
@@ -36,8 +37,8 @@ export default function ExercisePicker({
   existingIds,
   onDone,
   onClose,
-  title = 'Dodaj ćwiczenia',
-  existingLabel = 'W dniu',
+  title = S.exercises.picker.title,
+  existingLabel = S.exercises.picker.inDay,
   single = false,
   replacing,
 }: ExercisePickerProps) {
@@ -60,7 +61,7 @@ export default function ExercisePicker({
   const ordered = swap ? [...swap.similar, ...swap.rest] : filtered;
   const similarCount = swap?.similar.length ?? 0;
   const similarTitle = replaced
-    ? `Podobne (${swapMuscles(replaced).map((m) => muscleLabel(m).toLowerCase()).join(', ')})`
+    ? S.exercises.picker.similar(swapMuscles(replaced).map((m) => muscleLabel(m).toLowerCase()).join(', '))
     : '';
   const changeFinder = (patch: Partial<FinderState>) => {
     setFinder((f) => ({ ...f, ...patch }));
@@ -124,7 +125,7 @@ export default function ExercisePicker({
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
     >
       <div className="picker__bar">
-        <button type="button" className="picker__close" aria-label="Zamknij" onClick={onClose}>
+        <button type="button" className="picker__close" aria-label={S.exercises.picker.close} onClick={onClose}>
           <X size={24} aria-hidden="true" />
         </button>
         <h2 className="picker__title">{title}</h2>
@@ -137,31 +138,31 @@ export default function ExercisePicker({
         <button type="button" className="picker__create" onClick={() => setCreating(true)}>
           <Plus size={20} aria-hidden="true" />
           <span>
-            Utwórz własne ćwiczenie
+            {S.exercises.picker.createOwn}
             {finder.query.trim() && <small> „{finder.query.trim()}”</small>}
           </span>
         </button>
-        {all === undefined && <p className="picker__empty">Ładowanie…</p>}
+        {all === undefined && <p className="picker__empty">{S.exercises.picker.loading}</p>}
         {all !== undefined && filtered.length === 0 && (
           <FinderEmpty state={finder} withAddHint={false} onReset={() => changeFinder({ query: '', muscle: null, equipment: null })} />
         )}
         {!swap && !isFiltered && recent.length > 0 && (
-          <section aria-label="Ostatnio używane" className="picker__section">
-            <p className="exercises-section-title">Ostatnio używane</p>
+          <section aria-label={S.exercises.picker.recent} className="picker__section">
+            <p className="exercises-section-title">{S.exercises.picker.recent}</p>
             {recent.map(renderRow)}
-            <p className="exercises-section-title">Wszystkie ćwiczenia</p>
+            <p className="exercises-section-title">{S.exercises.picker.allExercises}</p>
           </section>
         )}
         {ordered.slice(0, limit).map((ex, i) => (
           <Fragment key={ex.id}>
             {swap && i === 0 && similarCount > 0 && <p className="exercises-section-title">{similarTitle}</p>}
-            {swap && i === similarCount && similarCount > 0 && <p className="exercises-section-title">Pozostałe</p>}
+            {swap && i === similarCount && similarCount > 0 && <p className="exercises-section-title">{S.exercises.picker.others}</p>}
             {renderRow(ex)}
           </Fragment>
         ))}
         {filtered.length > limit && (
           <button type="button" className="exercises-more-btn" onClick={() => setLimit((l) => l + PAGE_SIZE)}>
-            Pokaż więcej ({filtered.length - limit} pozostałych)
+            {S.exercises.picker.showMore(filtered.length - limit)}
           </button>
         )}
       </div>
@@ -170,7 +171,7 @@ export default function ExercisePicker({
         <div
           className="picker picker--form"
           role="dialog"
-          aria-label="Nowe ćwiczenie"
+          aria-label={S.exercises.picker.newExercise}
           aria-modal="true"
           onKeyDown={(e) => {
             // Escape closes only the form, not the picker under it.
@@ -178,10 +179,10 @@ export default function ExercisePicker({
           }}
         >
           <div className="picker__bar">
-            <button type="button" className="picker__close" aria-label="Wróć do listy" onClick={() => setCreating(false)}>
+            <button type="button" className="picker__close" aria-label={S.exercises.picker.backToList} onClick={() => setCreating(false)}>
               <X size={24} aria-hidden="true" />
             </button>
-            <h2 className="picker__title">Nowe ćwiczenie</h2>
+            <h2 className="picker__title">{S.exercises.picker.newExercise}</h2>
           </div>
           <div className="picker__list picker__form">
             <ExerciseForm initialName={finder.query.trim()} onSaved={created} onCancel={() => setCreating(false)} />
@@ -191,7 +192,7 @@ export default function ExercisePicker({
 
       {!single && <div className="picker__footer">
         <button type="button" className="plan-btn plan-btn--primary plan-btn--block" onClick={() => void done()}>
-          {selected.length > 0 ? `Gotowe (${selected.length})` : 'Gotowe'}
+          {selected.length > 0 ? S.exercises.picker.doneCount(selected.length) : S.exercises.picker.done}
         </button>
       </div>}
     </div>

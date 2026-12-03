@@ -5,6 +5,7 @@ import { db } from '../data/db';
 import { BAR_WEIGHT_OPTIONS, getSettings } from '../data/settings';
 import { formatKg, parseWeight } from '../data/progression';
 import { calculatePlates } from '../data/plates';
+import { S } from '../i18n';
 import './Sheet.css';
 import './PlateCalculatorSheet.css';
 
@@ -41,7 +42,7 @@ function BarDrawing({ perSide }: { perSide: number[] }) {
     />
   ));
   return (
-    <div className="plate-calc__bar" role="img" aria-label="Sztanga">
+    <div className="plate-calc__bar" role="img" aria-label={S.workout.plate.barbell}>
       <div className="plate-calc__side plate-calc__side--left">{[...plates].reverse()}</div>
       <div className="plate-calc__shaft" />
       <div className="plate-calc__side">{plates}</div>
@@ -83,11 +84,11 @@ export default function PlateCalculatorSheet({ initialWeight, exercise, onUse, o
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
     >
-      <div role="dialog" aria-label="Kalkulator talerzy" aria-modal="true" className="sheet">
+      <div role="dialog" aria-label={S.workout.plate.title} aria-modal="true" className="sheet">
         <div className="sheet__handle" aria-hidden="true" />
         <div className="confirm-sheet__body plate-calc">
           <label className="name-sheet__label">
-            Ciężar docelowy
+            {S.workout.plate.target}
             <input
               className="name-sheet__input"
               inputMode="decimal"
@@ -96,7 +97,7 @@ export default function PlateCalculatorSheet({ initialWeight, exercise, onUse, o
             />
           </label>
           <label className="name-sheet__label">
-            Gryf
+            {S.workout.plate.bar}
             <select
               className="name-sheet__input"
               value={bar}
@@ -107,13 +108,13 @@ export default function PlateCalculatorSheet({ initialWeight, exercise, onUse, o
               ))}
             </select>
           </label>
-          {exercise && saved && <p className="plate-calc__hint">Zapamiętane dla tego ćwiczenia</p>}
+          {exercise && saved && <p className="plate-calc__hint">{S.workout.plate.saved}</p>}
 
           {result && (
             <div className="plate-calc__result">
-              <p className="plate-calc__heading">Na każdą stronę:</p>
+              <p className="plate-calc__heading">{S.workout.plate.perSide}</p>
               {result.perSide.length > 0 ? (
-                <ul className="plate-calc__chips" aria-label="Talerze">
+                <ul className="plate-calc__chips" aria-label={S.workout.plate.plates}>
                   {result.perSide.map((kg, i) => (
                     <li key={i} className="plate-calc__chip">
                       <span className="plate-calc__dot" style={{ background: plateColor(kg) }} aria-hidden="true" />
@@ -122,13 +123,13 @@ export default function PlateCalculatorSheet({ initialWeight, exercise, onUse, o
                   ))}
                 </ul>
               ) : (
-                <p className="plate-calc__chips-text">Sam gryf</p>
+                <p className="plate-calc__chips-text">{S.workout.plate.barOnly}</p>
               )}
               <BarDrawing perSide={result.perSide} />
               {!result.exact && (
                 <div className="plate-calc__near">
-                  <p>Nie da się dokładnie ułożyć {formatKg(target ?? 0)} kg.</p>
-                  <p className="plate-calc__near-label">Najbliżej:</p>
+                  <p>{S.workout.plate.cannot(formatKg(target ?? 0))}</p>
+                  <p className="plate-calc__near-label">{S.workout.plate.nearest}</p>
                   <div className="plate-calc__near-btns">
                     {result.lower && (
                       <button type="button" onClick={() => setText(formatKg(result.lower!.total))}>
@@ -149,11 +150,11 @@ export default function PlateCalculatorSheet({ initialWeight, exercise, onUse, o
           <div className="confirm-sheet__actions">
             {onUse && result && (
               <button type="button" className="confirm-sheet__btn confirm-sheet__btn--primary" onClick={use}>
-                Użyj {formatKg(result.total)} kg
+                {S.workout.plate.use(formatKg(result.total))}
               </button>
             )}
             <button type="button" className="confirm-sheet__btn confirm-sheet__btn--cancel" onClick={onClose}>
-              Zamknij
+              {S.workout.plate.close}
             </button>
           </div>
         </div>

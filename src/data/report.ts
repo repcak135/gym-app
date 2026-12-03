@@ -1,3 +1,4 @@
+import { S } from '../i18n';
 import { BODY_METRICS, entryValues } from './body';
 import { db } from './db';
 import { workoutDurationSec } from './history';
@@ -50,8 +51,8 @@ export function reportRange(
   custom?: { from: string; to: string },
 ): ReportRange {
   if (p === 'custom') {
-    if (!custom || !custom.from || !custom.to) throw new Error('Wybierz obie daty');
-    if (custom.from > custom.to) throw new Error('Data początkowa jest po końcowej');
+    if (!custom || !custom.from || !custom.to) throw new Error(S.history.report.pickBothDates);
+    if (custom.from > custom.to) throw new Error(S.history.report.startAfterEnd);
     return { start: parseYmd(custom.from), end: addDays(parseYmd(custom.to), 1), from: custom.from, to: custom.to };
   }
   if (p === 'all') {
@@ -64,7 +65,7 @@ export function reportRange(
 }
 
 export function reportFileName(r: { from: string; to: string }): string {
-  return `raport-${r.from}_${r.to}.xlsx`;
+  return `${S.history.report.filePrefix}-${r.from}_${r.to}.xlsx`;
 }
 
 export interface ReportInput {
@@ -93,7 +94,7 @@ export interface ReportData {
     totalSec: number;
     workingSets: number;
     volume: number;
-    records: { date: number; exercise: string; kind: 'Ciężar' | 'Szacowany 1RM'; value: number; previous: number }[];
+    records: { date: number; exercise: string; kind: string; value: number; previous: number }[];
     body: { label: string; unit: string; start?: number; end?: number; change?: number }[];
   };
   workouts: {
@@ -141,7 +142,7 @@ function bestOf(sets: WorkoutSet[]): { weight: number; e1rm: number } {
 }
 
 export function buildReport(input: ReportInput, range: ReportRange): ReportData {
-  const name = (id: string) => input.exercises.get(id)?.name ?? 'Nieznane ćwiczenie';
+  const name = (id: string) => input.exercises.get(id)?.name ?? S.history.report.unknownExercise;
   const finished = input.workouts.filter(isFinished);
   const inRange = finished
     .filter((w) => w.startedAt >= range.start && w.startedAt < range.end)
@@ -234,7 +235,7 @@ export function buildReport(input: ReportInput, range: ReportRange): ReportData 
   for (const [id, list] of perExercise) {
     const prev = before.get(id);
     if (!prev) continue; // first time: everything would be a "record"
-    for (const [kind, key] of [['Ciężar', 'weight'], ['Szacowany 1RM', 'e1rm']] as const) {
+    for (const [kind, key] of [[S.history.report.kindWeight, 'weight'], [S.history.report.kindE1rm, 'e1rm']] as const) {
       const best = Math.max(...list.map((x) => x[key]));
       if (best > prev[key]) {
         const first = list.find((x) => x[key] === best)!;
