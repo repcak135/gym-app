@@ -1,4 +1,5 @@
 import sample from '../../tests/fixtures/sample-export.csv?raw';
+import hevy from '../../tests/fixtures/hevy-export.csv?raw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import { commitImport, prepareImport } from './importHistory';
@@ -79,5 +80,21 @@ describe('import', () => {
     const p = await prepareImport(text);
     const res = await commitImport(p, { 'wiosło krzywe': 'custom', 'Wiosło Krzywe': 'custom' });
     expect(res.created).toBe(1);
+  });
+
+  it('Hevy: second import adds nothing; warm-ups and timed sets are kept', async () => {
+    const first = await commitImport(await prepareImport(hevy), {});
+    expect(first.workouts).toBe(3);
+    expect(first.sets).toBe(9);
+    const sets = await db.sets.toArray();
+    expect(sets.filter((s) => s.warmup)).toHaveLength(1);
+    expect(sets.find((s) => s.durationSec === 45)).toBeDefined();
+    expect(sets.find((s) => s.durationSec === 900)).toBeDefined();
+
+    const again = await prepareImport(hevy);
+    expect(again).toMatchObject({ newWorkouts: 0, existingWorkouts: 3, sets: 0 });
+    expect(await commitImport(again, {})).toMatchObject({ workouts: 0, sets: 0 });
+    expect(await db.workouts.count()).toBe(3);
+    expect(await db.sets.count()).toBe(9);
   });
 });

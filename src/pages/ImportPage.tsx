@@ -91,6 +91,10 @@ export default function ImportPage() {
           {' '}
           {S.exercises.imp.intro2}
         </p>
+        <p className="imp-howto-title">{S.exercises.imp.howToTitle}</p>
+        <ul className="imp-notes imp-howto">
+          {S.exercises.imp.howTo.map((t) => <li key={t}>{t}</li>)}
+        </ul>
         <ul className="imp-notes">
           <li>{S.exercises.imp.note1}</li>
           <li>{S.exercises.imp.note2}</li>

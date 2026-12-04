@@ -1,0 +1,10 @@
+ Title,Date,Duration,Exercise,"Superset id",Weight,Reps,Distance,Time,"Set Type"
+"Push A","2026-07-13 07:30:19",01:07:22,"Bench Press",,30.000,12,null,null,WARMUP_SET
+"Push A","2026-07-13 07:30:19",01:07:22,"Bench Press",,55.000,10,null,null,NORMAL_SET
+"Push A","2026-07-13 07:30:19",01:07:22,"Bench Press",,55.000,8,null,null,NORMAL_SET
+"Push A","2026-07-13 07:30:19",01:07:22,"Push-Up",,0.000,15,null,null,NORMAL_SET
+"Push A","2026-07-13 07:30:19",01:07:22,"Plank",,null,,null,1:15,NORMAL_SET
+"Pull A","2026-07-15 07:35:00",00:55:10,"Seated Row",,45.000,10,null,null,NORMAL_SET
+"Pull A","2026-07-15 07:35:00",00:55:10,"Seated Row",,45.000,9,null,null,NORMAL_SET
+"Pull A","2026-07-15 07:35:00",00:55:10,"Lat Pulldown",,50.000,10,null,null,NORMAL_SET
+"Pull A","2026-07-15 07:35:00",00:55:10,"Lat Pulldown",,50.000,8,null,null,NORMAL_SET

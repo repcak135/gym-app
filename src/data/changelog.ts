@@ -19,6 +19,15 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.27',
+    date: '2026-12-04',
+    items: [
+      'Nowe: import historii ze Strong, Hevy i Lyfta (plik CSV). Ustawienia → Dane → Importuj historię — aplikacja sama rozpoznaje, skąd jest plik. Na ekranie importu jest podpowiedź, gdzie w każdej aplikacji znaleźć eksport.',
+      'Rozgrzewki oznaczone w tamtych aplikacjach wchodzą jako rozgrzewki, a ćwiczenia na czas (np. deska) razem z czasem. Ćwiczenia, których nie ma w bazie, można dopasować albo dodać jako własne — tak samo jak przy Gym Day.',
+      'Ponowny import tego samego pliku nie dubluje treningów.',
+    ],
+  },
+  {
     version: '0.9.26',
     date: '2026-12-04',
     items: [

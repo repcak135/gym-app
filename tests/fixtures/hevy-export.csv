@@ -1,0 +1,10 @@
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Push A","30 Jun 2025, 19:56","30 Jun 2025, 20:58","","Bench Press (Barbell)",,"",0,"warmup",40,10,,,
+"Push A","30 Jun 2025, 19:56","30 Jun 2025, 20:58","","Bench Press (Barbell)",,"",1,"normal",60,8,,,
+"Push A","30 Jun 2025, 19:56","30 Jun 2025, 20:58","","Bench Press (Barbell)",,"",2,"normal",60,7,,,
+"Push A","30 Jun 2025, 19:56","30 Jun 2025, 20:58","","Plank",,"",0,"normal",,,,45,
+"Cardio B","2 Jul 2025, 07:10","2 Jul 2025, 07:30","","Running",,"",0,"normal",,,2.5,900,
+"Pull A","4 Jul 2025, 18:30","4 Jul 2025, 19:20","","Lat Pulldown (Cable)",,"",0,"normal",50,10,,,
+"Pull A","4 Jul 2025, 18:30","4 Jul 2025, 19:20","","Lat Pulldown (Cable)",,"",1,"normal",50,9,,,
+"Pull A","4 Jul 2025, 18:30","4 Jul 2025, 19:20","","Lat Pulldown (Cable)",,"",2,"normal",50,8,,,
+"Pull A","4 Jul 2025, 18:30","4 Jul 2025, 19:20","","Pull Up",,"",0,"normal",0,6,,,

@@ -112,3 +112,5 @@
 .imp-done { margin: var(--space-3) 0 var(--space-5); font-size: 1.05rem; }
 .imp-again { margin-top: var(--space-3); }
 .imp-row__suggest { font-size: 0.85rem; overflow-wrap: anywhere; }
+
+.imp-howto-title { margin: var(--space-3) 0 var(--space-1); font-weight: 700; }

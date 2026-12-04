@@ -1,8 +1,15 @@
 import { S } from '../i18n';
 import type { Exercise, ExerciseAlias } from './types';
 
-// Pure parsing and matching for the old app's CSV export (no Dexie here).
-// Header: Date,Workout name,Exercise,Set,Weight,Reps,Distance,Duration,Measurement unit,Notes
+// Pure parsing and matching for CSV exports of other apps (no Dexie here).
+// The format is detected from the header row:
+// - Gym Day: Date,Workout name,Exercise,Set,Weight,Reps,Distance,Duration,Measurement unit,Notes
+// - Strong:  Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
+//            (Set Order "W" = warm-up, "Rest Timer" rows skipped; weight in the app's unit, read as kg
+//            unless the header says "Weight (lbs)"; some versions use ";" as the separator)
+// - Hevy:    "title","start_time","end_time",…,"exercise_title",…,"set_index","set_type","weight_kg"|"weight_lbs","reps",
+//            "distance_km","duration_seconds","rpe"; start_time like "30 Jun 2025, 19:56"
+// - Lyfta:   Title,Date,Duration,Exercise,"Superset id",Weight,Reps,Distance,Time,"Set Type" (Set Type WARMUP_SET)
 
 export interface ImportRow {
   date: string; // as in the file, e.g. "2025-01-16 17:20:57"
@@ -12,7 +19,14 @@ export interface ImportRow {
   set: number;
   weight: number; // kg
   reps: number;
+  /** Marked as a warm-up in the source app (Strong, Hevy, Lyfta). */
+  warmup?: boolean;
+  /** Timed sets (plank etc.) from Strong, Hevy, Lyfta. */
+  durationSec?: number;
+  distanceM?: number;
 }
+
+export type CsvFormat = 'gymday' | 'strong' | 'hevy' | 'lyfta';
 
 export interface ImportWorkout {
   importKey: string;
@@ -26,7 +40,7 @@ export class ImportFormatError extends Error {}
 const LB = 0.45359237;
 
 /** Splits CSV text into records (quotes, escaped quotes, CRLF). */
-export function splitCsv(text: string): string[][] {
+export function splitCsv(text: string, sep = ','): string[][] {
   const out: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -39,7 +53,7 @@ export function splitCsv(text: string): string[][] {
         if (s[i + 1] === '"') { field += '"'; i++; } else quoted = false;
       } else field += c;
     } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === sep) { row.push(field); field = ''; }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && s[i + 1] === '\n') i++;
       row.push(field); field = '';
@@ -57,15 +71,55 @@ function parseDate(text: string): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** Hevy: "30 Jun 2025, 19:56" (also accepts seconds and a missing comma). */
+function parseHevyDate(text: string): number | null {
+  const m = /^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(text.trim());
+  if (!m) return parseDate(text);
+  const month = MONTHS.indexOf(m[2].toLowerCase());
+  if (month < 0) return null;
+  const t = new Date(+m[3], month, +m[1], +m[4], +m[5], +(m[6] ?? 0)).getTime();
+  return Number.isFinite(t) ? t : null;
+}
+
 const num = (s: string | undefined) => {
   const t = (s ?? '').trim().replace(',', '.');
-  if (t === '') return NaN;
+  if (t === '' || t.toLowerCase() === 'null') return NaN;
   return Number(t);
 };
 
-export function parseCsv(text: string): { rows: ImportRow[]; skipped: number } {
-  const records = splitCsv(text);
+/** "75", "1:15" or "1:02:03" → seconds; NaN when empty. */
+function seconds(s: string | undefined): number {
+  const t = (s ?? '').trim();
+  if (t.includes(':')) {
+    const parts = t.split(':').map(Number);
+    if (parts.some((n) => !Number.isFinite(n))) return NaN;
+    return parts.reduce((acc, n) => acc * 60 + n, 0);
+  }
+  return num(t);
+}
+
+/** "," or ";" — whichever splits the header line into more columns. */
+function detectSeparator(text: string): string {
+  const first = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
+  const count = (c: string) => first.split(c).length;
+  return count(';') > count(',') ? ';' : ',';
+}
+
+export function detectFormat(header: string[]): CsvFormat {
+  const has = (h: string) => header.includes(h);
+  if (has('exercise_title') && has('start_time')) return 'hevy';
+  if (has('exercise name')) return 'strong';
+  if (has('exercise') && has('set type') && has('title')) return 'lyfta';
+  return 'gymday';
+}
+
+export function parseCsv(text: string): { rows: ImportRow[]; skipped: number; format: CsvFormat } {
+  const records = splitCsv(text, detectSeparator(text));
   const header = (records.shift() ?? []).map((h) => h.trim().toLowerCase());
+  const format = detectFormat(header);
+  if (format !== 'gymday') return parseOther(records, header, format);
   const col = (name: string) => header.indexOf(name);
   const iDate = col('date');
   const iName = col('workout name');
@@ -105,7 +159,84 @@ export function parseCsv(text: string): { rows: ImportRow[]; skipped: number } {
       reps: Math.min(999, Math.round(reps)),
     });
   }
-  return { rows, skipped };
+  return { rows, skipped, format };
+}
+
+/** Strong, Hevy and Lyfta: one row per set, columns found by name. */
+function parseOther(
+  records: string[][],
+  header: string[],
+  format: Exclude<CsvFormat, 'gymday'>,
+): { rows: ImportRow[]; skipped: number; format: CsvFormat } {
+  const col = (...names: string[]) => {
+    for (const n of names) {
+      const i = header.indexOf(n);
+      if (i >= 0) return i;
+    }
+    return -1;
+  };
+  const hevy = format === 'hevy';
+  const iDate = hevy ? col('start_time') : col('date');
+  const iName = hevy || format === 'lyfta' ? col('title') : col('workout name');
+  const iEx = hevy ? col('exercise_title') : format === 'strong' ? col('exercise name') : col('exercise');
+  const iSet = hevy ? col('set_index') : format === 'strong' ? col('set order') : -1;
+  const iKg = hevy ? col('weight_kg') : col('weight', 'weight (kg)');
+  const iLb = hevy ? col('weight_lbs') : col('weight (lbs)', 'weight (lb)');
+  const iR = col('reps');
+  const iSec = hevy ? col('duration_seconds') : format === 'strong' ? col('seconds') : col('time');
+  const iKm = hevy ? col('distance_km') : -1;
+  const iDist = hevy ? -1 : col('distance', 'distance (meters)', 'distance (m)');
+  const iType = hevy ? col('set_type') : format === 'lyfta' ? col('set type') : -1;
+  if ([iDate, iEx, iR].some((i) => i < 0) || (iKg < 0 && iLb < 0)) {
+    throw new ImportFormatError(S.exercises.csv.badFormat);
+  }
+
+  const rows: ImportRow[] = [];
+  let skipped = 0;
+  const perWorkout = new Map<string, number>();
+  for (const r of records) {
+    const date = (r[iDate] ?? '').trim();
+    const startedAt = hevy ? parseHevyDate(date) : parseDate(date);
+    const exercise = (r[iEx] ?? '').trim().replace(/\s+/g, ' ');
+    const setText = iSet >= 0 ? (r[iSet] ?? '').trim() : '';
+    if (/rest/i.test(setText)) continue; // Strong "Rest Timer" rows are not sets
+    let reps = num(r[iR]);
+    const sec = iSec >= 0 ? seconds(r[iSec]) : NaN;
+    const timed = Number.isFinite(sec) && sec > 0;
+    if (!Number.isFinite(reps) && timed) reps = 0;
+    if (startedAt === null || !exercise || !Number.isFinite(reps) || reps < 0) {
+      skipped++;
+      continue;
+    }
+    let weight = num(iKg >= 0 ? r[iKg] : '');
+    if (!(weight > 0) && iLb >= 0) {
+      const lb = num(r[iLb]);
+      weight = Number.isFinite(lb) ? lb * LB : NaN;
+    }
+    if (!Number.isFinite(weight) || weight < 0) weight = 0;
+    const type = iType >= 0 ? (r[iType] ?? '').trim().toLowerCase() : '';
+    const warmup = setText.toUpperCase() === 'W' || type.startsWith('warmup') || type.startsWith('warm_up');
+    const km = iKm >= 0 ? num(r[iKm]) : NaN;
+    const m = iDist >= 0 ? num(r[iDist]) : NaN;
+    const distanceM = km > 0 ? Math.round(km * 1000) : m > 0 ? Math.round(m) : undefined;
+    const workoutName = (iName >= 0 ? r[iName] : '')?.trim() || S.exercises.csv.defaultWorkout;
+    const key = `${date}|${workoutName}`;
+    const n = (perWorkout.get(key) ?? 0) + 1;
+    perWorkout.set(key, n);
+    rows.push({
+      date,
+      startedAt,
+      workoutName,
+      exercise,
+      set: n,
+      weight: Math.min(2000, Math.round(weight * 100) / 100),
+      reps: Math.min(999, Math.round(reps)),
+      ...(warmup ? { warmup: true } : {}),
+      ...(timed ? { durationSec: Math.min(86400, Math.round(sec)) } : {}),
+      ...(distanceM !== undefined ? { distanceM } : {}),
+    });
+  }
+  return { rows, skipped, format };
 }
 
 export function groupWorkouts(rows: ImportRow[]): ImportWorkout[] {

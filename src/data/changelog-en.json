@@ -1,4 +1,9 @@
 {
+  "0.9.27": [
+    "New: import your history from Strong, Hevy and Lyfta (CSV file). Settings → Data → Import history — the app recognises where the file comes from. The import screen shows where to find the export in each app.",
+    "Warm-ups marked in those apps come in as warm-ups, and timed exercises (e.g. plank) with their time. Exercises missing from the database can be matched or added as your own — just like with Gym Day.",
+    "Importing the same file again does not duplicate workouts."
+  ],
   "0.9.26": [
     "New: “Recommend to a friend” — at the top of Settings and on the start screen. Send the link or show a big QR code; install steps for iPhone and Android are underneath.",
     "During a workout you can change the rest length: tap “rest 2:00” under the exercise name. It applies to this workout, and with “Save in the plan too” also to the plan.",

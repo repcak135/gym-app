@@ -108,5 +108,20 @@ test('usunięcie wszystkich danych zostawia pełną bazę ćwiczeń', async ({ p
 test('import: plik w złym formacie pokazuje komunikat', async ({ page }) => {
   await page.goto('/#/ustawienia/import');
   await page.getByLabel('Plik CSV').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
-  await expect(page.getByRole('alert')).toContainText('To nie wygląda na eksport z aplikacji');
+  await expect(page.getByRole('alert')).toContainText('Nie rozpoznaję tego pliku');
+});
+
+test('import CSV z Hevy: rozpoznany format, a drugi import nic nie dubluje', async ({ page }) => {
+  const HEVY = fileURLToPath(new URL('../tests/fixtures/hevy-export.csv', import.meta.url));
+  await page.goto('/#/ustawienia/import');
+  await expect(page.getByText('Hevy: Profil')).toBeVisible();
+  await page.getByLabel('Plik CSV').setInputFiles(HEVY);
+  await expect(page.getByRole('heading', { name: 'Dopasuj ćwiczenia' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('status')).toContainText('3 treningi do dodania (9 serii)');
+  await page.getByRole('button', { name: 'Importuj 3 treningi' }).click();
+  await expect(page.getByRole('status')).toContainText('Zaimportowano 3 treningi (9 serii)');
+
+  await page.getByRole('button', { name: 'Importuj kolejny plik' }).click();
+  await page.getByLabel('Plik CSV').setInputFiles(HEVY);
+  await expect(page.getByRole('heading', { name: 'Masz już te treningi' })).toBeVisible({ timeout: 15_000 });
 });

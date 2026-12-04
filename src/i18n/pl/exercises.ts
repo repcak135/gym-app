@@ -226,7 +226,7 @@ const pl = {
 
   // Importing history from a CSV file.
   csv: {
-    badFormat: 'To nie wygląda na eksport z aplikacji (brak kolumn Date, Exercise, Weight, Reps).',
+    badFormat: 'Nie rozpoznaję tego pliku. Działa eksport CSV z Gym Day, Strong, Hevy i Lyfta (kolumny daty, ćwiczenia, ciężaru i powtórzeń).',
     defaultWorkout: 'Trening',
   },
   imp: {
@@ -234,9 +234,16 @@ const pl = {
     importFailed: 'Import się nie udał. Nic nie zostało zapisane — spróbuj jeszcze raz.',
     back: 'Wróć',
     title: 'Importuj historię',
-    intro1: 'Wybierz plik CSV wyeksportowany z poprzedniej aplikacji (kolumny Date, Workout name, Exercise, Set, Weight, Reps…).',
+    intro1: 'Wybierz plik CSV wyeksportowany z poprzedniej aplikacji: Gym Day, Strong, Hevy albo Lyfta. Aplikację rozpoznam sam.',
+    howToTitle: 'Skąd wziąć plik',
+    howTo: [
+      'Strong: Ustawienia → „Export Strong Data” → CSV.',
+      'Hevy: Profil → Ustawienia → „Export & Import Data” → „Export Workouts”.',
+      'Lyfta: Ustawienia → eksport danych → CSV.',
+      'Gym Day: eksport historii do pliku CSV.',
+    ],
     intro2: 'Na iPhonie zapisz go najpierw w aplikacji Pliki (np. iCloud Drive).',
-    note1: 'Każda seria wchodzi jako robocza — rozgrzewki możesz potem oznaczyć w Historii.',
+    note1: 'Rozgrzewki oznaczone w Strong, Hevy i Lyfta wchodzą jako rozgrzewki, reszta jako serie robocze. Z Gym Day wszystko wchodzi jako robocze — rozgrzewki możesz potem oznaczyć w Historii.',
     note2: 'Zaimportowane treningi nie mają czasu trwania.',
     note3: 'Ponowny import tego samego pliku nie doda drugi raz tych samych treningów.',
     reading: 'Czytam plik…',

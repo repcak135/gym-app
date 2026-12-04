@@ -115,7 +115,9 @@ export async function commitImport(
           setOrder,
           weight: r.weight,
           reps: r.reps,
-          warmup: false,
+          warmup: !!r.warmup,
+          ...(r.durationSec !== undefined ? { durationSec: r.durationSec } : {}),
+          ...(r.distanceM !== undefined ? { distanceM: r.distanceM } : {}),
           completedAt: iw.startedAt,
         });
       }

@@ -215,7 +215,7 @@ const en: typeof pl = {
   },
 
   csv: {
-    badFormat: 'This does not look like an export from the app (missing columns Date, Exercise, Weight, Reps).',
+    badFormat: 'This file is not recognised. CSV exports from Gym Day, Strong, Hevy and Lyfta work (columns for date, exercise, weight and reps).',
     defaultWorkout: 'Workout',
   },
   imp: {
@@ -223,9 +223,16 @@ const en: typeof pl = {
     importFailed: 'The import failed. Nothing was saved — try again.',
     back: 'Back',
     title: 'Import history',
-    intro1: 'Choose a CSV file exported from your previous app (columns Date, Workout name, Exercise, Set, Weight, Reps…).',
+    intro1: 'Choose a CSV file exported from your previous app: Gym Day, Strong, Hevy or Lyfta. The app is recognised automatically.',
+    howToTitle: 'Where to get the file',
+    howTo: [
+      'Strong: Settings → “Export Strong Data” → CSV.',
+      'Hevy: Profile → Settings → “Export & Import Data” → “Export Workouts”.',
+      'Lyfta: Settings → data export → CSV.',
+      'Gym Day: export your history to a CSV file.',
+    ],
     intro2: 'On an iPhone, save it in the Files app first (e.g. iCloud Drive).',
-    note1: 'Every set is imported as a working set — you can mark warm-ups later in History.',
+    note1: 'Warm-ups marked in Strong, Hevy and Lyfta come in as warm-ups, the rest as working sets. From Gym Day everything comes in as working sets — you can mark warm-ups later in History.',
     note2: 'Imported workouts have no duration.',
     note3: 'Importing the same file again will not add the same workouts twice.',
     reading: 'Reading the file…',

@@ -1,4 +1,9 @@
 import sample from '../../tests/fixtures/sample-export.csv?raw';
+import hevy from '../../tests/fixtures/hevy-export.csv?raw';
+import hevyLbs from '../../tests/fixtures/hevy-export-lbs.csv?raw';
+import lyfta from '../../tests/fixtures/lyfta-export.csv?raw';
+import strong from '../../tests/fixtures/strong-export.csv?raw';
+import strongSemi from '../../tests/fixtures/strong-export-semicolon.csv?raw';
 import { describe, expect, it } from 'vitest';
 import { groupWorkouts, ImportFormatError, matchExercises, matchScore, parseCsv, splitCsv } from './csvImport';
 import rawDb from './exercise-db.json';
@@ -36,6 +41,91 @@ describe('parseCsv', () => {
 
   it('handles escaped quotes', () => {
     expect(splitCsv('a,"b ""x"", c"\n')).toEqual([['a', 'b "x", c']]);
+  });
+});
+
+describe('Strong format', () => {
+  const p = parseCsv(strong);
+  it('is detected; Rest Timer is neither a row nor skipped', () => {
+    expect(p.format).toBe('strong');
+    expect(p.rows).toHaveLength(9);
+    expect(p.skipped).toBe(0);
+  });
+  it('reads warm-up, timed set and quoted name with a comma', () => {
+    expect(p.rows.filter((r) => r.warmup)).toHaveLength(1);
+    expect(p.rows[0]).toMatchObject({ exercise: 'Bench Press (Barbell)', weight: 40, reps: 10, warmup: true });
+    expect(p.rows[0].startedAt).toBe(new Date(2026, 2, 2, 18, 5, 0).getTime());
+    const plank = p.rows.find((r) => r.exercise === 'Plank')!;
+    expect(plank).toMatchObject({ reps: 0, durationSec: 60 });
+    expect(p.rows.some((r) => r.exercise === 'Row, Seated (Cable)')).toBe(true);
+  });
+  it('groups into 3 workouts', () => {
+    const ws = groupWorkouts(p.rows);
+    expect(ws.map((w) => w.name)).toEqual(['Push A', 'Pull A', 'Legs A']);
+    expect(ws.map((w) => w.rows.length)).toEqual([4, 3, 2]);
+  });
+});
+
+describe('Strong format with semicolons', () => {
+  const p = parseCsv(strongSemi);
+  it('is parsed', () => {
+    expect(p.format).toBe('strong');
+    expect(p.rows).toHaveLength(3);
+    expect(p.skipped).toBe(0);
+    expect(p.rows[1].weight).toBe(62.5);
+    expect(p.rows[0].warmup).toBe(true);
+    expect(p.rows[2]).toMatchObject({ exercise: 'Plank', durationSec: 60 });
+    expect(groupWorkouts(p.rows)).toHaveLength(1);
+  });
+});
+
+describe('Hevy format', () => {
+  const p = parseCsv(hevy);
+  it('is detected with the right counts', () => {
+    expect(p.format).toBe('hevy');
+    expect(p.rows).toHaveLength(9);
+    expect(p.skipped).toBe(0);
+  });
+  it('parses the date as local time', () => {
+    expect(p.rows[0].startedAt).toBe(new Date(2025, 5, 30, 19, 56).getTime());
+    expect(p.rows[0].date).toBe('30 Jun 2025, 19:56');
+  });
+  it('reads warm-up, timed set and running distance', () => {
+    expect(p.rows.filter((r) => r.warmup)).toHaveLength(1);
+    expect(p.rows[0]).toMatchObject({ weight: 40, reps: 10, warmup: true });
+    expect(p.rows.find((r) => r.exercise === 'Plank')).toMatchObject({ reps: 0, durationSec: 45 });
+    expect(p.rows.find((r) => r.exercise === 'Running')).toMatchObject({ distanceM: 2500, durationSec: 900 });
+  });
+  it('groups into 3 workouts', () => {
+    const ws = groupWorkouts(p.rows);
+    expect(ws).toHaveLength(3);
+    expect(ws[0].importKey).toBe('csv|30 Jun 2025, 19:56|Push A');
+  });
+  it('converts weight_lbs to kg', () => {
+    const l = parseCsv(hevyLbs);
+    expect(l.format).toBe('hevy');
+    expect(l.rows).toHaveLength(3);
+    expect(l.rows[1].weight).toBe(61.23);
+    expect(l.rows[0]).toMatchObject({ weight: 43.09, warmup: true });
+  });
+});
+
+describe('Lyfta format', () => {
+  const p = parseCsv(lyfta);
+  it('is detected despite the leading space in the header', () => {
+    expect(p.format).toBe('lyfta');
+    expect(p.rows).toHaveLength(9);
+    expect(p.skipped).toBe(0);
+  });
+  it('reads warm-up, bodyweight and timed plank', () => {
+    expect(p.rows.filter((r) => r.warmup)).toHaveLength(1);
+    expect(p.rows[0]).toMatchObject({ weight: 30, reps: 12, warmup: true });
+    expect(p.rows[0].startedAt).toBe(new Date(2026, 6, 13, 7, 30, 19).getTime());
+    expect(p.rows.find((r) => r.exercise === 'Push-Up')).toMatchObject({ weight: 0, reps: 15 });
+    expect(p.rows.find((r) => r.exercise === 'Plank')).toMatchObject({ weight: 0, reps: 0, durationSec: 75 });
+  });
+  it('groups into 2 workouts', () => {
+    expect(groupWorkouts(p.rows).map((w) => w.rows.length)).toEqual([5, 4]);
   });
 });
 
