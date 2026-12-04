@@ -114,3 +114,11 @@
   font-size: 0.9rem;
   resize: vertical;
 }
+
+/* Poleć znajomemu: the code is shown to a friend's camera, so it is bigger. */
+.recommend .qr {
+  width: min(86vw, 360px);
+  height: min(86vw, 360px);
+}
+.recommend__hint { text-align: center; margin-top: var(--space-2); }
+.recommend__install { margin-top: var(--space-5, 24px); }

@@ -1,4 +1,9 @@
 {
+  "0.9.26": [
+    "New: “Recommend to a friend” — at the top of Settings and on the start screen. Send the link or show a big QR code; install steps for iPhone and Android are underneath.",
+    "During a workout you can change the rest length: tap “rest 2:00” under the exercise name. It applies to this workout, and with “Save in the plan too” also to the plan.",
+    "In the list of all exercises during a workout, each exercise has a swap button (two arrows). An exercise with completed sets cannot be swapped, so those sets never move to another exercise — add a new one instead."
+  ],
   "0.9.25": [
     "New: the app in English. The “Język / Language” switch is at the very top of Settings — the whole app changes at once, including exercise names, instructions and tips.",
     "In Polish everything looks just as before. A new install on a phone set to English starts in English; existing users stay in Polish.",

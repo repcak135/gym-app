@@ -25,6 +25,8 @@ import {
   applyWeight,
   scaleWorkingWeights,
   replaceWarmups,
+  setExerciseRest,
+  linkExercises,
 } from './workouts';
 
 beforeEach(async () => {
@@ -418,5 +420,52 @@ describe('timed sets', () => {
     await addSet(next.id, 0);
     expect((await getWorkoutSets(next.id)).at(-1)?.durationSec).toBeDefined();
     expect((await summarizeWorkout(w.id)).sets).toBe(2);
+  });
+});
+
+describe('setExerciseRest', () => {
+  it('changes the rest of a plain item only', async () => {
+    const { plan, day } = await planDay();
+    const w = await startWorkout({ planId: plan.id, dayId: day.id });
+    expect(await setExerciseRest(w.id, 0, 150)).toBe(false);
+    const cur = await db.workouts.get(w.id);
+    expect(cur!.exercises![0].restSec).toBe(150);
+    expect(cur!.exercises![1].restSec).not.toBe(150);
+    expect((await db.plans.get(plan.id))!.days[0].items[0].restSec).toBe(90);
+  });
+
+  it('writes to the last item of a superset group', async () => {
+    const { plan, day } = await planDay(['bench', 'row']);
+    const w = await startWorkout({ planId: plan.id, dayId: day.id });
+    expect(await linkExercises(w.id, 0)).toBe(true);
+    const before = (await db.workouts.get(w.id))!.exercises!;
+    await setExerciseRest(w.id, 0, 200);
+    const after = (await db.workouts.get(w.id))!.exercises!;
+    expect(after[1].restSec).toBe(200);
+    expect(after[0].restSec).toBe(before[0].restSec);
+  });
+
+  it('alsoPlan updates the plan day item and returns true', async () => {
+    const { plan, day } = await planDay();
+    const w = await startWorkout({ planId: plan.id, dayId: day.id });
+    expect(await setExerciseRest(w.id, 0, 180, true)).toBe(true);
+    expect((await db.plans.get(plan.id))!.days[0].items[0].restSec).toBe(180);
+    expect((await db.workouts.get(w.id))!.exercises![0].restSec).toBe(180);
+  });
+
+  it('alsoPlan without a plan returns false', async () => {
+    const w = await startWorkout({});
+    await addExercises(w.id, ['bench']);
+    expect(await setExerciseRest(w.id, 0, 120, true)).toBe(false);
+    expect((await db.workouts.get(w.id))!.exercises![0].restSec).toBe(120);
+  });
+
+  it('clamps to 0..600', async () => {
+    const { plan, day } = await planDay();
+    const w = await startWorkout({ planId: plan.id, dayId: day.id });
+    await setExerciseRest(w.id, 0, 9999);
+    expect((await db.workouts.get(w.id))!.exercises![0].restSec).toBe(600);
+    await setExerciseRest(w.id, 0, -5);
+    expect((await db.workouts.get(w.id))!.exercises![0].restSec).toBe(0);
   });
 });

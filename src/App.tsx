@@ -34,6 +34,7 @@ import ImportPage from './pages/ImportPage';
 import PlanFromHistoryPage from './pages/PlanFromHistoryPage';
 import BackupPage from './pages/BackupPage';
 import CloudPage from './pages/CloudPage';
+import RecommendPage from './pages/RecommendPage';
 import CloudSync from './cloud/CloudSync';
 import WorkoutPage from './pages/WorkoutPage';
 import WorkoutSummaryPage from './pages/WorkoutSummaryPage';
@@ -154,6 +155,7 @@ export default function App() {
           <Route path="/ustawienia/import" element={<ImportPage />} />
           <Route path="/ustawienia/plan-z-historii" element={<PlanFromHistoryPage />} />
           <Route path="/ustawienia/kopia" element={<BackupPage />} />
+          <Route path="/ustawienia/polec" element={<RecommendPage />} />
           <Route path="/ustawienia/chmura" element={<CloudPage />} />
           <Route path="/trening" element={<WorkoutPage />} />
           <Route path="/trening/podsumowanie/:id" element={<WorkoutSummaryPage />} />

@@ -690,3 +690,36 @@
 .wl-group-head { padding-left: var(--space-3); color: var(--accent); font-size: 0.85rem; list-style: none; margin-bottom: calc(var(--space-2) * -1); }
 .wl-item--grouped { border-left: 3px solid var(--accent); padding-left: var(--space-2); }
 .wl-item--grouped:not(.wl-item--glast) { margin-bottom: calc(var(--space-2) * -1); padding-bottom: var(--space-2); }
+
+/* "przerwa 2:00" in the target line: tap to change the rest of this exercise. */
+.ex-panel__rest {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  margin: -6px 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ex-panel__rest:disabled { border-color: transparent; background: none; padding: 0; cursor: default; }
+
+/* Exercise list: "Zamień ćwiczenie" button left of the drag handle. */
+.wl-item .wl-row { padding-right: 96px; }
+.wl-swap {
+  position: absolute;
+  top: 0;
+  right: 48px;
+  bottom: 0;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}

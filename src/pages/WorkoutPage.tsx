@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
-import { Check, ChevronLeft, GripVertical, ListChecks, MoreHorizontal } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronLeft, GripVertical, ListChecks, MoreHorizontal } from 'lucide-react';
 import { db } from '../data/db';
 import { getSettings } from '../data/settings';
 import { presetHasSound, setBreakSilent, setSoundWanted } from '../audio/beep';
@@ -21,6 +21,7 @@ import {
   removeSet,
   setCurrentIndex,
   swapExercise,
+  setExerciseRest,
   unlinkExercise,
 } from '../data/workouts';
 import { groupAt, groupLabel, groupsOf, linkItems, nextInRound } from '../data/supersets';
@@ -35,6 +36,7 @@ import ExerciseInfoSheet, { type InfoTab } from '../components/workout/ExerciseI
 import ExerciseThumb from '../components/ExerciseThumb';
 import { isExerciseDone, nextAfterExerciseDone, setsWord, type ExerciseProgress } from '../data/workoutFlow';
 import ExercisePicker from '../components/ExercisePicker';
+import RestEditSheet from '../components/workout/RestEditSheet';
 import ActionSheet from '../components/ActionSheet';
 import { S, getLang } from '../i18n';
 import './PlansPage.css';
@@ -54,7 +56,8 @@ type Sheet =
   | { kind: 'remove-set'; set: WorkoutSet }
   | { kind: 'swap-refused' }
   | { kind: 'add' }
-  | { kind: 'swap' }
+  | { kind: 'swap'; index: number }
+  | { kind: 'rest'; index: number }
   | { kind: 'info'; tab: InfoTab };
 
 export default function WorkoutPage() {
@@ -341,9 +344,11 @@ export default function WorkoutPage() {
   const { exercises, notes, settings } = data as Exclude<typeof data, { workout: undefined }>;
   const currentItem = items[current];
   const currentName = exercises[current]?.name ?? S.workout.unknownExercise;
-  const currentHasDone = currentItem
-    ? (setsByExercise.get(currentItem.exerciseId) ?? []).some((s) => s.completedAt !== undefined)
-    : false;
+  const hasDone = (i: number) =>
+    items[i] ? (setsByExercise.get(items[i].exerciseId) ?? []).some((s) => s.completedAt !== undefined) : false;
+  const currentHasDone = hasDone(current);
+  // Swap refuses exercises with completed sets, so those sets never move to another exercise.
+  const askSwap = (i: number) => setSheet(hasDone(i) ? { kind: 'swap-refused' } : { kind: 'swap', index: i });
 
   const groups = groupsOf(items);
   const groupChipOf = (i: number): string | undefined => {
@@ -465,6 +470,14 @@ export default function WorkoutPage() {
                   </button>
                   <button
                     type="button"
+                    className="wl-swap"
+                    aria-label={S.workout.page.swap(ex?.name ?? S.workout.unknownExercise)}
+                    onClick={() => askSwap(i)}
+                  >
+                    <ArrowLeftRight size={20} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
                     className="wl-handle"
                     aria-label={S.workout.page.dragHandle}
                     onPointerDown={(e) => onHandleDown(e, i)}
@@ -521,6 +534,7 @@ export default function WorkoutPage() {
                 restVibration={settings.restVibration}
                 askDifficulty={settings.showRir && settings.askDifficultyAfterSet}
                 onInfo={(tab) => setSheet({ kind: 'info', tab })}
+                onRest={() => setSheet({ kind: 'rest', index: i })}
                 onConfirmRemoveSet={(set) => setSheet({ kind: 'remove-set', set })}
                 onSetCompleted={(i, done) => void onSetCompleted(i, done)}
                 groupChip={groupChipOf(i)}
@@ -559,7 +573,7 @@ export default function WorkoutPage() {
               ? [
                   {
                     label: S.workout.page.swap(currentName),
-                    onClick: () => setSheet(currentHasDone ? { kind: 'swap-refused' } : { kind: 'swap' }),
+                    onClick: () => askSwap(current),
                   },
                   ...(current > 0
                     ? [{ label: S.workout.page.moveUp(currentName), onClick: () => { close(); void reorder(current, current - 1); } }]
@@ -661,17 +675,31 @@ export default function WorkoutPage() {
           onClose={close}
         />
       )}
-      {sheet?.kind === 'swap' && currentItem && (
+      {sheet?.kind === 'swap' && items[sheet.index] && (
         <ExercisePicker
-          title={S.workout.page.swap(currentName)}
-          replacing={currentItem.exerciseId}
+          title={S.workout.page.swap(exercises[sheet.index]?.name ?? S.workout.unknownExercise)}
+          replacing={items[sheet.index].exerciseId}
           single
           existingIds={items.map((i) => i.exerciseId)}
           existingLabel={S.workout.page.inWorkout}
-          onDone={([id]) => swapExercise(workout.id, current, id)}
+          onDone={([id]) => swapExercise(workout.id, sheet.index, id)}
           onClose={close}
         />
       )}
+      {sheet?.kind === 'rest' && items[sheet.index] && (() => {
+        const g = groupAt(items, sheet.index);
+        const at = g ? g.end : sheet.index;
+        return (
+          <RestEditSheet
+            exerciseName={exercises[sheet.index]?.name ?? S.workout.unknownExercise}
+            restSec={items[at].restSec}
+            inRound={g !== null}
+            fromPlan={!!workout.planId && !!workout.dayId}
+            onSave={(sec, alsoPlan) => { close(); void setExerciseRest(workout.id, sheet.index, sec, alsoPlan); }}
+            onClose={close}
+          />
+        );
+      })()}
       {sheet?.kind === 'info' && currentItem && (
         <ExerciseInfoSheet
           exerciseId={currentItem.exerciseId}

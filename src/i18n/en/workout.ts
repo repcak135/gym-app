@@ -147,6 +147,15 @@ const en: typeof pl = {
     p6: 'If nothing improves for 3 workouts, you’ll see a suggestion to drop about 10% and build up again.',
     p7: 'At the start, the workout fills in what you did last time. The suggestion is only a proposal — the “Apply” button puts it into the set, or you can enter your own numbers.',
   },
+  restEdit: {
+    title: (name) => `Rest: ${name}`,
+    change: 'Change rest',
+    label: 'Rest length',
+    roundNote: 'In a superset there is one rest, after the whole round.',
+    alsoPlan: 'Save in the plan too',
+    save: 'Save',
+    cancel: 'Cancel',
+  },
   panel: {
     repsLine: (sets, reps) => `${sets} × ${reps} reps`,
     minutes: (n) => `${n} min`,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Calculator, Check, Minus, Plus } from 'lucide-react';
+import { Calculator, Check, Minus, Plus, Pencil } from 'lucide-react';
 import PlateCalculatorSheet from '../PlateCalculatorSheet';
 import DifficultySheet from './DifficultySheet';
 import { rirToRpeLabel } from '../../data/difficulty';
@@ -52,6 +52,8 @@ interface Props {
   /** Open the difficulty sheet right after "Zalicz serię". */
   askDifficulty?: boolean;
   onInfo: (tab: InfoTab) => void;
+  /** Opens the rest-length sheet (tap on "przerwa 2:00"). */
+  onRest?: () => void;
   onConfirmRemoveSet: (set: WorkoutSet) => void;
   /** Called after "Zalicz serię"; exerciseDone = it was the last uncompleted set of this exercise. */
   onSetCompleted?: (index: number, exerciseDone: boolean) => void;
@@ -175,6 +177,7 @@ export default function ExercisePanel({
   restSoundPreset,
   restVibration,
   onInfo,
+  onRest,
   onConfirmRemoveSet,
   onSetCompleted,
   groupChip,
@@ -522,7 +525,11 @@ export default function ExercisePanel({
       {groupChip && <p className="ex-panel__group">{groupChip}</p>}
       <h2 className="ex-panel__name">{exercise?.name ?? S.workout.unknownExercise}</h2>
       <p className="ex-panel__target">
-        {targetLine(item, measure)} · {groupRestSec !== undefined ? S.workout.panel.restAfterRound(formatRest(groupRestSec)) : S.workout.panel.rest(formatRest(item.restSec))}
+        {targetLine(item, measure)} ·{' '}
+        <button type="button" className="ex-panel__rest" aria-label={S.workout.restEdit.change} onClick={onRest} disabled={!onRest}>
+          {groupRestSec !== undefined ? S.workout.panel.restAfterRound(formatRest(groupRestSec)) : S.workout.panel.rest(formatRest(item.restSec))}
+          <Pencil size={13} aria-hidden="true" />
+        </button>
       </p>
 
       <div className="ex-panel__info">

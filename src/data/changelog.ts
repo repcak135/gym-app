@@ -19,6 +19,15 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.26',
+    date: '2026-12-04',
+    items: [
+      'Nowe: „Poleć znajomemu” — na górze Ustawień i na ekranie startowym. Wyślij link albo pokaż duży kod QR; pod spodem jest instrukcja instalacji na iPhonie i Androidzie.',
+      'W trakcie treningu można zmienić długość przerwy: dotknij „przerwa 2:00” pod nazwą ćwiczenia. Zmiana działa w tym treningu, a po zaznaczeniu „Zapisz też w planie” — także w planie.',
+      'Na liście wszystkich ćwiczeń w treningu każde ćwiczenie ma przycisk zamiany (dwie strzałki). Ćwiczenia ze zrobionymi seriami nie da się zamienić, żeby serie nie przeszły na inne ćwiczenie — wtedy dodaj nowe.',
+    ],
+  },
+  {
     version: '0.9.25',
     date: '2026-12-03',
     items: [

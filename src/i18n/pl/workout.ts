@@ -148,6 +148,15 @@ const pl = {
     p6: 'Gdy przez 3 treningi nic nie rośnie, zobaczysz propozycję, żeby zejść o ok. 10% i zbudować się od nowa.',
     p7: 'Na start trening wpisuje to samo, co ostatnio. Podpowiedź to tylko propozycja — przycisk „Zastosuj” wpisze ją do serii, a możesz też wpisać własne liczby.',
   },
+  restEdit: {
+    title: (name: string) => `Przerwa: ${name}`,
+    change: 'Zmień przerwę',
+    label: 'Długość przerwy',
+    roundNote: 'W superserii przerwa jest jedna, po całej rundzie.',
+    alsoPlan: 'Zapisz też w planie',
+    save: 'Zapisz',
+    cancel: 'Anuluj',
+  },
   panel: {
     repsLine: (sets: number, reps: string) => `${sets} × ${reps} powt.`,
     minutes: (n: number) => `${n} min`,

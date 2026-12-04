@@ -192,6 +192,36 @@ export async function swapExercise(workoutId: string, index: number, newExercise
   });
 }
 
+/**
+ * Changes the rest length of an exercise in a running workout. In a superset the rest belongs
+ * to the round, so it is stored on the group's last item. With `alsoPlan`, the same item of the
+ * plan day the workout was started from gets the new rest too. Returns true when the plan changed.
+ */
+export async function setExerciseRest(
+  workoutId: string,
+  index: number,
+  restSec: number,
+  alsoPlan = false,
+): Promise<boolean> {
+  const sec = Math.min(600, Math.max(0, Math.round(restSec)));
+  return db.transaction('rw', db.workouts, db.plans, async () => {
+    const w = await db.workouts.get(workoutId);
+    const list = w?.exercises;
+    if (!w || !list || !list[index]) throw new Error(S.workout.errors.exerciseNotFound);
+    const target = groupAt(list, index)?.end ?? index;
+    list[target] = { ...list[target], restSec: sec };
+    await db.workouts.put(w);
+    if (!alsoPlan || !w.planId || !w.dayId) return false;
+    const plan = await db.plans.get(w.planId);
+    const day = plan?.days.find((d) => d.id === w.dayId);
+    const item = day?.items.find((it) => it.exerciseId === list[target].exerciseId);
+    if (!plan || !item) return false;
+    item.restSec = sec;
+    await db.plans.put(plan);
+    return true;
+  });
+}
+
 export async function removeExercise(workoutId: string, index: number): Promise<void> {
   await db.transaction('rw', db.workouts, db.sets, async () => {
     const w = await db.workouts.get(workoutId);

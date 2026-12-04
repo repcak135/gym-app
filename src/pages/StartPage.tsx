@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
 import { useState } from 'react';
-import { Settings, ScanLine } from 'lucide-react';
+import { Settings, ScanLine, UserPlus } from 'lucide-react';
 import { S } from '../i18n';
 import { db } from '../data/db';
 import { formatTarget, getLastPlanDayId, nextDay } from '../data/plans';
@@ -68,6 +68,14 @@ function ScanButton() {
   );
 }
 
+function RecommendLink() {
+  return (
+    <Link to="/ustawienia/polec" className="start-scan">
+      <UserPlus size={16} aria-hidden="true" /> {S.settings.recommend.row}
+    </Link>
+  );
+}
+
 export default function StartPage() {
   const navigate = useNavigate();
   const data = useLiveQuery(async () => {
@@ -114,6 +122,7 @@ export default function StartPage() {
         <EmptyWorkoutButton />
         <WeekGoalCard />
         <ScanButton />
+      <RecommendLink />
       </article>
     );
   }
@@ -169,6 +178,7 @@ export default function StartPage() {
       <EmptyWorkoutButton />
       <WeekGoalCard />
       <ScanButton />
+      <RecommendLink />
     </article>
   );
 }
