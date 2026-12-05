@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
@@ -13,13 +13,16 @@ import { CloudRestoreHint } from './CloudPage';
 import { api, ApiError, type Ranking, type Row } from '../ranking/api';
 import { changePassword, errorText, joinRanking, loginRanking, MIN_PASSWORD, NICK_RE, signOutLocally } from '../ranking/account';
 import { hasBodyWeight, isoWeekKey, monthKey } from '../ranking/scores';
-import { syncScores } from '../ranking/RankingSync';
+import { RANK_SENT_EVENT, syncScores } from '../ranking/RankingSync';
 import './PlansPage.css';
 import './StatsPage.css';
 import '../components/Sheet.css';
 import './RankingPage.css';
 
 const SEEN_KEY = 'gym.rankSeen';
+/** Ranking screen: reload when the app comes back after this long, and poll friends' results this often. */
+const RANK_REFRESH_GAP_MS = 15_000;
+const RANK_POLL_MS = 60_000;
 const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -247,6 +250,39 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Keep the table current while it is open: after this phone sends new scores, when the app comes
+  // back to the front (iPhone resumes on this screen) and once a minute for friends' results.
+  // A few small requests a minute at most, far inside the Worker's free limits.
+  const lastFetch = useRef(0);
+  const refresh = useCallback(async () => {
+    if (document.visibilityState === 'hidden') return;
+    lastFetch.current = Date.now();
+    try {
+      setData(await api.ranking(token, isoWeekKey(Date.now()), monthKey(Date.now())));
+      setError(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) await signOutLocally();
+    }
+  }, [token]);
+  useEffect(() => {
+    lastFetch.current = Date.now();
+    const onShow = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastFetch.current > RANK_REFRESH_GAP_MS) {
+        lastFetch.current = Date.now();
+        void load();
+      }
+    };
+    const onSent = () => void refresh();
+    const timer = setInterval(() => void refresh(), RANK_POLL_MS);
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener(RANK_SENT_EVENT, onSent);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener(RANK_SENT_EVENT, onSent);
+    };
+  }, [load, refresh]);
 
   // Remember the places seen now, for "↑ x" next time.
   useEffect(() => {

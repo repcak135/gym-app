@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
 import { api, ApiError } from './api';
@@ -29,6 +29,9 @@ export async function currentScores(now = Date.now()) {
   return { token: s.rankToken, nick: s.rankNick ?? '', payload };
 }
 
+/** Fired after new scores reached the server; RankingPage listens and reloads its table. */
+export const RANK_SENT_EVENT = 'gym:rank-sent';
+
 /** Sends the scores when they differ from the last successful send. Failures retry on the next change or app start. */
 export async function syncScores(now = Date.now()): Promise<'sent' | 'same' | 'off' | 'failed'> {
   const cur = await currentScores(now);
@@ -38,6 +41,7 @@ export async function syncScores(now = Date.now()): Promise<'sent' | 'same' | 'o
   try {
     await api.scores(cur.token, cur.payload);
     markSent(json);
+    window.dispatchEvent(new Event(RANK_SENT_EVENT)); // an open ranking table reloads
     return 'sent';
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) await signOutLocally(); // the session ended elsewhere
@@ -49,16 +53,32 @@ export async function syncScores(now = Date.now()): Promise<'sent' | 'same' | 'o
  * Mounted once in App. Watches workouts, sets, Ciało and the ranking settings, so finishing, editing
  * or deleting a workout, restoring a backup or a new body weight all resync (a short delay batches
  * quick edits). The month key is part of the watch so a new week or month also resyncs on start.
+ * When the app is hidden (phone locked right after "Zakończ trening") a waiting send goes out at once,
+ * because iOS stops timers in the background.
  */
 export default function RankingSync() {
   const tick = useLiveQuery(async () => {
     const cur = await currentScores();
     return cur ? JSON.stringify(cur.payload) + monthKey(Date.now()) : null;
   }, []);
+  const pending = useRef(false);
   useEffect(() => {
     if (!tick) return;
-    const t = setTimeout(() => void syncScores(), 1500);
+    pending.current = true;
+    const t = setTimeout(() => {
+      pending.current = false;
+      void syncScores();
+    }, 1500);
     return () => clearTimeout(t);
   }, [tick]);
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState !== 'hidden' || !pending.current) return;
+      pending.current = false;
+      void syncScores();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, []);
   return null;
 }

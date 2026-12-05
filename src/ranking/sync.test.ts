@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../data/db';
 import { getSettings, updateSettings } from '../data/settings';
-import { syncScores } from './RankingSync';
+import RankingSync, { RANK_SENT_EVENT, syncScores } from './RankingSync';
+import { render, cleanup } from '@testing-library/react';
+import { createElement } from 'react';
 import { dots } from '../data/dots';
 import { deriveKey, forgetLastSent } from './account';
 import { createBackup, parseBackup, restoreBackup } from '../data/backup';
@@ -21,6 +23,32 @@ afterEach(() => vi.unstubAllGlobals());
 async function joined() {
   await updateSettings({ rankToken: TOKEN, rankNick: 'Ola', rankSex: 'f', rankShareWorkouts: true, rankShareBench: true });
 }
+
+describe('live ranking', () => {
+  it('a successful send tells an open ranking screen to reload; an unchanged one does not', async () => {
+    await joined();
+    await db.workouts.add({ id: 'w1', name: 'A', startedAt: NOW - 3600_000, endedAt: NOW, source: 'app' });
+    const heard = vi.fn();
+    window.addEventListener(RANK_SENT_EVENT, heard);
+    await syncScores(NOW);
+    await syncScores(NOW);
+    window.removeEventListener(RANK_SENT_EVENT, heard);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('locking the phone right after finishing a workout sends at once instead of waiting', async () => {
+    await joined();
+    render(createElement(RankingSync));
+    await db.workouts.add({ id: 'w1', name: 'A', startedAt: Date.now() - 3600_000, endedAt: Date.now(), source: 'app' });
+    await vi.waitFor(async () => expect(fetchMock).not.toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 300)); // live query picked the change up; 1.5 s timer still waiting
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/scores'))).toBe(true), { timeout: 1000 });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    cleanup();
+  });
+});
 
 describe('syncScores', () => {
   it('not in the ranking: nothing is sent', async () => {

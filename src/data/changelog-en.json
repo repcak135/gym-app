@@ -1,4 +1,9 @@
 {
+  "0.9.28": [
+    "Fix: \"Last cloud backup\" counts calendar days. A backup from yesterday 16:12 seen this morning now says \"yesterday\", not \"today\".",
+    "The ranking refreshes by itself: right after you finish a workout, when you come back to the app and every minute while the ranking screen is open, so friends' new results show up too.",
+    "If you lock the phone right after \"Finish workout\", your result still reaches the ranking at once, not on the next app start."
+  ],
   "0.9.27": [
     "New: import your history from Strong, Hevy and Lyfta (CSV file). Settings → Data → Import history — the app recognises where the file comes from. The import screen shows where to find the export in each app.",
     "Warm-ups marked in those apps come in as warm-ups, and timed exercises (e.g. plank) with their time. Exercises missing from the database can be matched or added as your own — just like with Gym Day.",

@@ -19,6 +19,15 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.28',
+    date: '2026-12-05',
+    items: [
+      'Poprawka: „Ostatnia kopia w chmurze” liczy dni według kalendarza. Kopia z wczoraj 16:12 oglądana dziś rano pokazuje się jako „wczoraj”, a nie „dzisiaj”.',
+      'Ranking odświeża się sam: zaraz po zakończonym treningu, po powrocie do aplikacji i co minutę, gdy ekran rankingu jest otwarty — widać też nowe wyniki znajomych.',
+      'Jeśli zablokujesz telefon od razu po „Zakończ trening”, wynik i tak trafia do rankingu od razu, a nie dopiero przy następnym otwarciu.',
+    ],
+  },
+  {
     version: '0.9.27',
     date: '2026-12-04',
     items: [
