@@ -19,6 +19,14 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.35',
+    date: '2026-12-05',
+    items: [
+      'Podsumowanie miesiąca: „Udostępnij obrazek” najpierw pokazuje podgląd obrazka. Stamtąd „Wyślij” (np. do Messengera) albo „Zapisz obrazek”. Na iPhonie można też przytrzymać obrazek, żeby zapisać go w Zdjęciach.',
+      'Przy wysyłaniu iPhone powinien teraz pokazać miniaturę obrazka zamiast samej ikony pliku PNG.',
+    ],
+  },
+  {
     version: '0.9.34',
     date: '2026-12-05',
     items: [

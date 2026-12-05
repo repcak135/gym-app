@@ -4,9 +4,8 @@ import { Link, useParams } from 'react-router';
 import { ChevronLeft, Share2 } from 'lucide-react';
 import { S } from '../i18n';
 import { isMonthKey } from '../data/monthSummary';
-import { shareFile } from '../data/shareFile';
 import { compareText, fmtKg, fmtNumber, fmtTime, loadMonthView, monthTitle, weightChange, type MonthView } from './monthView';
-import { monthImageFile } from './shareImage';
+import SharePreviewSheet from './SharePreviewSheet';
 import '../pages/StatsPage.css';
 import './Month.css';
 
@@ -21,29 +20,15 @@ function Tile({ label, value, sub, wide }: { label: string; value: string; sub?:
 }
 
 function ShareButton({ view }: { view: MonthView }) {
-  const [busy, setBusy] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const share = async () => {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const f = file ?? (await monthImageFile(view));
-      setFile(f);
-      const r = await shareFile(f);
-      setMsg(r === 'needs-tap' ? S.history.month.shareTapAgain : r === 'downloaded' ? S.history.month.shareSaved : null);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [open, setOpen] = useState(false);
   return (
     <div className="month-share">
-      <button type="button" className="start-btn" disabled={busy} onClick={() => void share()}>
+      <button type="button" className="start-btn" onClick={() => setOpen(true)}>
         <Share2 size={18} aria-hidden="true" style={{ marginRight: 8 }} />
-        {busy ? S.history.month.sharing : S.history.month.share}
+        {S.history.month.share}
       </button>
-      {msg && <p className="month-share__msg" role="status">{msg}</p>}
       <p className="month-share__note">{S.history.month.shareNote}</p>
+      {open && <SharePreviewSheet view={view} onClose={() => setOpen(false)} />}
     </div>
   );
 }

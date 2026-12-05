@@ -46,6 +46,17 @@ async function seed(page: Page) {
 
 test('podsumowanie miesiąca: karta na Starcie, szczegóły, obrazek, archiwum', async ({ page }) => {
   await page.clock.install({ time: NOW });
+  // A phone-like Web Share that records what was shared.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shared: string[] };
+    w.__shared = [];
+    Object.assign(navigator, {
+      canShare: (d: { files?: File[] }) => !!d.files?.length,
+      share: async (d: Record<string, unknown>) => {
+        w.__shared.push(Object.keys(d).join(',') + ':' + (d.files as File[]).map((f) => f.name).join(','));
+      },
+    });
+  });
   await page.goto('/#/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await seed(page);
@@ -70,13 +81,28 @@ test('podsumowanie miesiąca: karta na Starcie, szczegóły, obrazek, archiwum',
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'docs/screenshots/month-detail.png' });
 
-  // Share: no Web Share in desktop Chromium → a PNG download.
-  const download = page.waitForEvent('download');
+  // Share (0.9.35): a preview sheet with the real image first.
   await page.getByRole('button', { name: 'Udostępnij obrazek' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Podgląd obrazka' });
+  const img = sheet.getByRole('img', { name: 'Obrazek: Listopad 2026 w skrócie' });
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1080);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'docs/screenshots/month-share-preview.png' });
+
+  // "Wyślij" shares the file only (no title/text, so iOS shows the picture, not a file icon).
+  await sheet.getByRole('button', { name: 'Wyślij' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: string[] }).__shared)).toEqual([['files', 'banana-gym-2026-11.png'].join(':')]);
+
+  // "Zapisz obrazek": a PNG download.
+  const download = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Zapisz obrazek' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('banana-gym-2026-11.png');
   await file.saveAs('docs/screenshots/month-share.png');
-  await expect(page.getByRole('status')).toContainText('Obrazek zapisany');
+  await expect(sheet.getByRole('status')).toContainText('Obrazek zapisany');
+  await sheet.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(sheet).toHaveCount(0);
 
   // Archive in Statystyki: November and October, not the current month.
   await page.goto('/#/statystyki');
