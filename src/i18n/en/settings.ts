@@ -160,6 +160,9 @@ const en: typeof pl = {
     iosNeedsInstall: 'On iPhone, this only works in the app added to your Home Screen (iOS 16.4 or later).',
     settingInfo:
       'When the app is in the background or your phone is locked, you’ll get a “Rest over” notification when rest ends. To make this work, your phone sends our server only an anonymous push address, the rest end time and a short label (set number and exercise name). Your weights, history and plans stay on your phone. The entry is removed from the server right after the notification is sent.',
+    monthLabel: 'Monthly recap — notification',
+    monthInfo:
+      'On the 1st of the month at 6 pm you get "Your November recap is waiting 🍌". The server only knows an anonymous notification address and the language; the phone does the numbers.',
     restTitle: 'Rest over',
     restFallback: 'Time for your next set',
     restWarmup: (name) => `Warm-up · ${name}`,

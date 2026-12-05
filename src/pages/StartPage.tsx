@@ -17,6 +17,7 @@ import ScanQrSheet from '../components/ScanQrSheet';
 import BackupReminder from '../components/BackupReminder';
 import WeekGoalCard from '../components/WeekGoalCard';
 import QuickWeight from '../components/QuickWeight';
+import MonthCard from '../month/MonthCard';
 import './StartPage.css';
 import './SettingsPage.css';
 
@@ -117,6 +118,7 @@ export default function StartPage() {
         <StartHeader />
         <InstallCard />
         <BackupReminder />
+        <MonthCard />
         <section className="start-card">
           <p style={{ margin: 0 }}>{S.history.start.noPlan}</p>
           <Link to="/plany" className="start-btn inline">{S.history.start.createPlan}</Link>
@@ -136,6 +138,7 @@ export default function StartPage() {
       <StartHeader />
       <InstallCard />
       <BackupReminder />
+      <MonthCard />
       <section className="start-card" aria-label={S.history.start.nextWorkout}>
         <p className="start-label">{S.history.start.activePlan}</p>
         <Link to={`/plany/${plan.id}`} className="start-plan-link">{plan.name}</Link>

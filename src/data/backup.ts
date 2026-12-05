@@ -28,7 +28,7 @@ export interface ExerciseOverride {
 /** Settings that travel with the data (device-only fields stay on the device). */
 export type BackupSettings = Partial<Omit<AppSettings, 'key' | 'exerciseDbVersion' | 'lastBackupAt' | 'backupReminderSnoozedUntil' | 'lastSeenVersion' | 'restPush' | 'pushId' | 'pushPromptDone' | 'errorReports' | RankKey>>;
 
-const RANK_KEYS = ['rankToken', 'rankNick', 'rankSex', 'rankShareWorkouts', 'rankShareBench', 'cloudKey', 'cloudOn', 'cloudLastAt', 'cloudShareStats', 'cloudFingerprint'] as const;
+const RANK_KEYS = ['rankToken', 'rankNick', 'rankSex', 'rankShareWorkouts', 'rankShareBench', 'cloudKey', 'cloudOn', 'cloudLastAt', 'cloudShareStats', 'cloudFingerprint', 'monthCardDismissed', 'monthPush'] as const;
 type RankKey = (typeof RANK_KEYS)[number];
 
 export interface BackupData {

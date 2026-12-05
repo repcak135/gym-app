@@ -19,6 +19,16 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.34',
+    date: '2026-12-05',
+    items: [
+      'Podsumowanie miesiąca: przez pierwszy tydzień miesiąca na Starcie widać „Listopad w skrócie” — treningi (w porównaniu z miesiącem wcześniej), objętość, nowe rekordy, najczęstsze ćwiczenie, czas treningów i zmiana masy ciała. Kartę można zamknąć krzyżykiem.',
+      'Dotknięcie karty otwiera szczegóły z przyciskiem „Udostępnij obrazek” — gotowa grafika do wysłania znajomym (bez masy ciała i bez imienia).',
+      'Statystyki › Podsumowania miesięcy: wszystkie wcześniejsze miesiące z treningami, także listopad.',
+      '1. dnia miesiąca o 18:00 przychodzi powiadomienie „Twój listopad w skrócie czeka 🍌” (gdy powiadomienia o końcu przerwy są włączone). Wyłączysz je w Ustawieniach › Koniec przerwy. Liczby liczy telefon — serwer ich nie zna.',
+    ],
+  },
+  {
     version: '0.9.33',
     date: '2026-12-05',
     items: [

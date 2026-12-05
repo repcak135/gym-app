@@ -73,14 +73,15 @@ export async function vapidJwt(audience: string, subject: string, privateJwk: Js
   return `${header}.${claims}.${b64u(sig)}`;
 }
 
-export async function sendPush(sub: PushSub, payload: object, vapid: Vapid): Promise<Response> {
+/** Defaults fit the rest-end push (stale after a minute); the monthly summary passes a day and 'normal'. */
+export async function sendPush(sub: PushSub, payload: object, vapid: Vapid, opts: { ttl?: number; urgency?: string } = {}): Promise<Response> {
   const body = await encryptPayload(enc.encode(JSON.stringify(payload)), sub.keys.p256dh, sub.keys.auth);
   const jwt = await vapidJwt(new URL(sub.endpoint).origin, vapid.subject, vapid.privateJwk);
   return fetch(sub.endpoint, {
     method: 'POST',
     headers: {
-      TTL: '60',
-      Urgency: 'high',
+      TTL: String(opts.ttl ?? 60),
+      Urgency: opts.urgency ?? 'high',
       'Content-Type': 'application/octet-stream',
       'Content-Encoding': 'aes128gcm',
       Authorization: `vapid t=${jwt}, k=${vapid.publicKey}`,

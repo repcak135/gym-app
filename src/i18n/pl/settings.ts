@@ -159,6 +159,9 @@ const pl = {
     iosNeedsInstall: 'Na iPhonie działa tylko w aplikacji dodanej do ekranu początkowego (iOS 16.4 lub nowszy).',
     settingInfo:
       'Gdy aplikacja jest schowana albo telefon zablokowany, na koniec przerwy przyjdzie powiadomienie „Koniec przerwy”. Żeby to działało, telefon wysyła na nasz serwer tylko anonimowy adres powiadomień, godzinę końca przerwy i jej opis (numer serii i nazwę ćwiczenia). Ciężary, historia i plany zostają w telefonie. Wpis znika z serwera zaraz po wysłaniu powiadomienia.',
+    monthLabel: 'Podsumowanie miesiąca — powiadomienie',
+    monthInfo:
+      '1. dnia miesiąca o 18:00 przyjdzie „Twój listopad w skrócie czeka 🍌”. Serwer zna tylko anonimowy adres powiadomień i język; liczby liczy telefon.',
     restTitle: 'Koniec przerwy',
     restFallback: 'Czas na kolejną serię',
     restWarmup: (name: string) => `Rozgrzewka · ${name}`,

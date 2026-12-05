@@ -17,7 +17,8 @@ self.addEventListener('push', (event) => {
       body: data.body || 'Czas na kolejną serię',
       icon: 'pwa-192x192.png',
       badge: 'pwa-64x64.png',
-      tag: 'rest',
+      // 'month' = the 1st-of-month summary (0.9.34); it must not replace a rest notification.
+      tag: data.tag || 'rest',
       renotify: true,
       data: { url: data.url || '#/trening' },
     }),

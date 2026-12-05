@@ -115,6 +115,19 @@ describe('backup', () => {
     expect((await getSettings()).errorReports).toBe(false);
   });
 
+  it('monthly summary flags stay on this phone: not in the backup, kept on restore', async () => {
+    await seedEverything();
+    await updateSettings({ monthCardDismissed: '2026-11', monthPush: false });
+    const file = await createBackup(5);
+    expect(file.data.settings).not.toHaveProperty('monthCardDismissed');
+    expect(file.data.settings).not.toHaveProperty('monthPush');
+    const foreign = { ...file, data: { ...file.data, settings: { ...file.data.settings, monthCardDismissed: '2026-10', monthPush: true } } };
+    await restoreBackup(parseBackup(JSON.stringify(foreign)));
+    const s = await getSettings();
+    expect(s.monthCardDismissed).toBe('2026-11');
+    expect(s.monthPush).toBe(false);
+  });
+
   it('restore on a phone without push leaves push off', async () => {
     await seedEverything();
     await restoreBackup(parseBackup(JSON.stringify(await createBackup(5))));

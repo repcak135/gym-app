@@ -29,6 +29,9 @@ import ExerciseFormPage from './pages/ExerciseFormPage';
 import HistoryPage from './pages/HistoryPage';
 import WorkoutDetailPage from './pages/WorkoutDetailPage';
 import StatsPage from './pages/StatsPage';
+import MonthSummaryPage from './month/MonthSummaryPage';
+import MonthArchivePage from './month/MonthArchivePage';
+import MonthPushSync from './push/MonthPushSync';
 import SettingsPage from './pages/SettingsPage';
 import ImportPage from './pages/ImportPage';
 import PlanFromHistoryPage from './pages/PlanFromHistoryPage';
@@ -127,6 +130,7 @@ export default function App() {
       <RankingSync />
       <CloudSync />
       <RestPush />
+      <MonthPushSync />
       <KeyboardInset />
       <main>
         <Screen>
@@ -151,6 +155,8 @@ export default function App() {
           <Route path="/statystyki/raport" element={<ReportPage />} />
           <Route path="/statystyki/rekordy" element={<RecordsPage />} />
           <Route path="/statystyki/ranking" element={<RankingPage />} />
+          <Route path="/statystyki/miesiace" element={<MonthArchivePage />} />
+          <Route path="/statystyki/miesiac/:month" element={<MonthSummaryPage />} />
           <Route path="/ustawienia" element={<SettingsPage />} />
           <Route path="/ustawienia/import" element={<ImportPage />} />
           <Route path="/ustawienia/plan-z-historii" element={<PlanFromHistoryPage />} />

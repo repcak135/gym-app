@@ -4,6 +4,8 @@ import { ErrorLogCore, parseReport, type ListStorage } from './errors';
 import { rankRoute, type RankEnv } from './accounts';
 import { cloudAdminRoute, cloudRoute } from './cloud';
 import { addSample, listSamples, MAX_SAMPLE_BODY } from './importSamples';
+import { asLang, forgetMonthPush, refreshMonthPush, runMonthPush, saveMonthPush } from './monthPush';
+import type { PushSub, Vapid } from './webpush';
 
 export interface Env extends DeviceEnv, RankEnv {
   DEVICE: DurableObjectNamespace;
@@ -68,7 +70,9 @@ function cors(origin: string): Record<string, string> {
   };
 }
 
-const ROUTES = ['POST /subscribe', 'DELETE /subscribe', 'POST /schedule', 'POST /cancel', 'POST /errors'];
+const ROUTES = ['POST /subscribe', 'DELETE /subscribe', 'POST /schedule', 'POST /cancel', 'POST /errors', 'POST /month-push'];
+
+const vapidOf = (env: Env): Vapid => ({ publicKey: env.VAPID_PUBLIC_KEY, privateJwk: JSON.parse(env.VAPID_PRIVATE_KEY), subject: env.VAPID_SUBJECT });
 
 const RANK_PREFIXES = ['/account', '/scores', '/ranking'];
 
@@ -111,6 +115,15 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
   }
   // Admin scripts run from the computer (no Origin); the admin token protects them.
   if (pathname.startsWith('/admin/')) {
+    if (req.method === 'POST' && pathname === '/admin/month-push') {
+      // Dry run ({dry: true}) or a test send to one phone ({id}); never commit the token.
+      const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+      if (!env.ADMIN_TOKEN || !sameSecret(token, env.ADMIN_TOKEN)) return new Response('unauthorized', { status: 401 });
+      const b = await readJson(req);
+      if (typeof b === 'number') return new Response(null, { status: b });
+      if (b.id !== undefined && !isId(b.id)) return new Response(null, { status: 400 });
+      return Response.json(await runMonthPush(env.DB, vapidOf(env), now, { dry: b.dry === true, only: b.id as string | undefined }));
+    }
     const cloud = await cloudAdminRoute(req, env, now);
     if (cloud) return cloud;
     return req.method === 'POST' ? ((await rank(req, env, now, {})) ?? new Response(null, { status: 404 })) : new Response(null, { status: 404 });
@@ -164,14 +177,36 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
     // A known id refreshes that device (pushsubscriptionchange); otherwise a new random id.
     const id = isId(data.id) ? data.id : newId();
     await call(id, '/subscribe', { sub });
+    if (isId(data.id)) await refreshMonthPush(env.DB, id, sub);
     return reply(200, { id });
   }
   if (!isId(data.id)) return reply(400);
-  if (route === 'DELETE /subscribe') return reply(await call(data.id, '/forget'));
+  if (route === 'DELETE /subscribe') {
+    await forgetMonthPush(env.DB, data.id);
+    return reply(await call(data.id, '/forget'));
+  }
+  if (route === 'POST /month-push') {
+    // Monthly summary opt-in/out (0.9.34): the subscription is copied from this phone's Device.
+    if (data.on !== true) {
+      await forgetMonthPush(env.DB, data.id);
+      return reply(204);
+    }
+    const stub = env.DEVICE.get(env.DEVICE.idFromName(data.id));
+    const res = await stub.fetch('https://device/sub', { method: 'POST', body: '{}' });
+    if (res.status !== 200) return reply(404);
+    await saveMonthPush(env.DB, data.id, (await res.json()) as PushSub, asLang(data.lang), now);
+    return reply(204);
+  }
   if (route === 'POST /cancel') return reply(await call(data.id, '/cancel'));
   const pending = parseSchedule(data, now);
   if (!pending) return reply(400);
   return reply(await call(data.id, '/schedule', { pending }));
 }
 
-export default { fetch: (req: Request, env: Env) => handle(req, env) };
+export default {
+  fetch: (req: Request, env: Env) => handle(req, env),
+  // Cron "0 16-19 1 * *" (UTC): the run at 18:00 Warsaw sends, later ones pick up anything left.
+  scheduled: (_c: ScheduledController, env: Env, ctx: ExecutionContext) => {
+    ctx.waitUntil(runMonthPush(env.DB, vapidOf(env), Date.now()).then((r) => console.log(JSON.stringify({ monthPush: r }))));
+  },
+};

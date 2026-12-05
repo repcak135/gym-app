@@ -86,6 +86,11 @@ export async function disablePush(id: string | undefined): Promise<void> {
   }
 }
 
+/** Monthly summary push on the 1st (0.9.34): the server copies this phone's subscription, or forgets it. */
+export function setMonthPush(id: string, on: boolean, lang: string): Promise<Response> {
+  return post('/month-push', { id, on, lang });
+}
+
 /** Fired at the moment the app is hidden or the phone locks, so keepalive and no await. */
 export function scheduleRestPush(id: string, endsAt: number, title: string, body: string): void {
   post('/schedule', { id, endsAt, title, body }, 'POST', true).catch(() => {});

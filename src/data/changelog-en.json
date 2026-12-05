@@ -1,4 +1,10 @@
 {
+  "0.9.34": [
+    "Monthly recap: during the first week of a month, Start shows \"November recap\" with workouts (compared with the month before), volume, new records, the most frequent exercise, training time and body weight change. Close the card with the cross.",
+    "Tap the card for the details and a \"Share image\" button: a ready picture to send to friends (no body weight, no name).",
+    "Stats › Monthly recaps: every earlier month with workouts, November included.",
+    "On the 1st of the month at 6 pm you get \"Your November recap is waiting 🍌\" (when rest-end notifications are on). Turn it off in Settings › End of rest. The phone does the numbers; the server never sees them."
+  ],
   "0.9.33": [
     "History import: a clear note that a file from another app is worth choosing too: if we do not recognise it, you can send us a sample and we will add support."
   ],

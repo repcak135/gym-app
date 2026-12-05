@@ -268,7 +268,7 @@ export default function SettingsPage() {
           </p>
         )}
         <RestLockNote background={!!settings.restBackgroundAudio} push={!!settings.restPush} />
-        <PushSetting on={!!settings.restPush} pushId={settings.pushId} />
+        <PushSetting on={!!settings.restPush} pushId={settings.pushId} monthPush={settings.monthPush} />
       </section>
 
       <section className="settings-group" aria-labelledby="set-after">

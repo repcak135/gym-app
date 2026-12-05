@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Trophy, Users } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Trophy, Users } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 
 import { S } from '../i18n';
@@ -88,6 +88,11 @@ export default function StatsPage() {
       <Link to="/statystyki/ranking" className="stats-records-link">
         <Users size={18} aria-hidden="true" />
         <span>{S.history.statsPage.rankingLink}</span>
+        <ChevronRight size={18} aria-hidden="true" className="stats-records-link__chev" />
+      </Link>
+      <Link to="/statystyki/miesiace" className="stats-records-link">
+        <CalendarDays size={18} aria-hidden="true" />
+        <span>{S.history.month.archive}</span>
         <ChevronRight size={18} aria-hidden="true" className="stats-records-link__chev" />
       </Link>
       <Segmented

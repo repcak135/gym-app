@@ -189,6 +189,10 @@ export interface AppSettings {
   pushId?: string;
   /** Device-only: the "Powiadomienie o końcu przerwy?" question was answered (asked once). */
   pushPromptDone?: boolean;
+  /** Device-only: month ("YYYY-MM") whose summary card on Start was closed with ✕ (0.9.34). */
+  monthCardDismissed?: string;
+  /** Device-only: "Podsumowanie miesiąca — powiadomienie" (undefined = on while the rest push is on). */
+  monthPush?: boolean;
   /** Device-only: "Wysyłaj raporty błędów" (undefined = on). */
   errorReports?: boolean;
   /** Device-only ranking account (never in backups: the token would hand over the account). */

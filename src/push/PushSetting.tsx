@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { disablePush, enablePush, pushSupport, PUSH_ERRORS as ERRORS } from './client';
 import { pushConfigured } from './config';
 import { S } from '../i18n';
+import { updateSettings } from '../data/settings';
 
 
 /** Ustawienia › Koniec przerwy: opt-in push at rest end while the phone is locked. */
-export default function PushSetting({ on, pushId }: { on: boolean; pushId?: string }) {
+export default function PushSetting({ on, pushId, monthPush }: { on: boolean; pushId?: string; monthPush?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!pushConfigured()) return null;
@@ -47,6 +48,20 @@ export default function PushSetting({ on, pushId }: { on: boolean; pushId?: stri
       <p className="settings-group__hint settings-push-info">
         {S.settings.push.settingInfo}
       </p>
+      {on && (
+        <>
+          <label className="settings-row settings-toggle">
+            <span className="settings-row__label">{S.settings.push.monthLabel}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={monthPush !== false}
+              onChange={(e) => void updateSettings({ monthPush: e.target.checked })}
+            />
+          </label>
+          <p className="settings-group__hint">{S.settings.push.monthInfo}</p>
+        </>
+      )}
     </>
   );
 }

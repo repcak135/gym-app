@@ -37,6 +37,11 @@ export class DeviceCore {
       case '/subscribe':
         await this.storage.put('sub', data.sub);
         return status(204);
+      case '/sub': {
+        // The monthly summary opt-in copies this phone's subscription into D1 (0.9.34).
+        const sub = await this.storage.get<PushSub>('sub');
+        return sub ? Response.json(sub) : status(404);
+      }
       case '/schedule':
         return this.schedule(data.pending as Pending);
       case '/cancel':

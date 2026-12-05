@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handle, type Env } from './index';
 import { isAllowedEndpoint } from './validate';
+import { nodeD1 } from './d1-node';
 
 const NOW = 1_800_000_000_000;
 const ID = 'a'.repeat(32);
@@ -22,7 +23,7 @@ beforeEach(() => {
       }),
     }),
   };
-  env = { DEVICE: ns as unknown as DurableObjectNamespace, VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '', VAPID_SUBJECT: '' };
+  env = { DEVICE: ns as unknown as DurableObjectNamespace, DB: nodeD1(new URL('../migrations/', import.meta.url)), VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '', VAPID_SUBJECT: '' } as unknown as Env;
 });
 
 const req = (method: string, path: string, body?: unknown, origin = ORIGIN) =>
