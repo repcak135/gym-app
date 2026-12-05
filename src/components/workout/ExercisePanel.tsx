@@ -221,6 +221,8 @@ export default function ExercisePanel({
     repsMax: item.repsMax,
     step,
     effort,
+    // Sets already done today steer the next set's hint (too heavy, hard, easy).
+    today: workingSets.map((s) => (s.completedAt !== undefined ? { weight: s.weight, reps: s.reps, rir: s.rir } : undefined)),
   });
   const measure = measureOf(exercise);
   const isReps = measure === 'reps';
@@ -249,7 +251,8 @@ export default function ExercisePanel({
     if (!reason || !selected) return null;
     if (measure === 'reps') {
       const t = targets[selectedWorkingIndex];
-      if (!t || (t.weight === selected.weight && t.reps === selected.reps)) return null;
+      // "Pierwszy raz" is advice only: there are no numbers to put into the set yet.
+      if (!t || t.reason === 'first' || (t.weight === selected.weight && t.reps === selected.reps)) return null;
       const kg = t.weight > 0 ? `${formatKg(t.weight)} kg × ` : '';
       return { label: `${kg}${t.reps}`, patch: { weight: t.weight, reps: t.reps } };
     }
@@ -268,7 +271,8 @@ export default function ExercisePanel({
     plates,
     step,
   });
-  const showStagnation = stagnating && (deloaded || !workingSets.some((s) => s.completedAt !== undefined));
+  // Only rep sets: a timed set has no reps to compare, so the check would always say "no progress".
+  const showStagnation = isReps && stagnating && (deloaded || !workingSets.some((s) => s.completedAt !== undefined));
 
   const complete = async (set: WorkoutSet) => {
     unlockAudio();

@@ -1,4 +1,11 @@
 {
+  "0.9.29": [
+    "Smarter weight suggestion: when you end up clearly below the range, it offers a lighter weight (e.g. \"too heavy — take 52.5 kg and do 8\") instead of \"add 1\" again and again.",
+    "The suggestion looks at the sets done today: if set 1 felt hard or fell short of its target, set 2 won't ask for more; if it felt light, it offers 1 more rep.",
+    "Bodyweight exercises: at 3 or more reps past the range the suggestion offers extra load (a belt or a vest).",
+    "First time with an exercise: a tip on how to pick the starting weight.",
+    "Fix: after \"Apply −10%\" the \"3 workouts without progress\" note no longer comes back at the very next workout, and it no longer shows for timed exercises (e.g. plank)."
+  ],
   "0.9.28": [
     "Fix: \"Last cloud backup\" counts calendar days. A backup from yesterday 16:12 seen this morning now says \"yesterday\", not \"today\".",
     "The ranking refreshes by itself: right after you finish a workout, when you come back to the app and every minute while the ranking screen is open, so friends' new results show up too.",

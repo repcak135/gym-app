@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { setTargets, timeTargets, effortOf, isStagnating, deloadWeight, EFFORT_OPTIONS } from './setTargets';
+import { setTargets, timeTargets, effortOf, isStagnating, deloadWeight, lighterWeight, EFFORT_OPTIONS } from './setTargets';
 
 const base = { repsMin: 8, repsMax: 12, step: 2.5, effort: 'close' as const };
 
@@ -48,9 +48,9 @@ describe('setTargets', () => {
     expect(t).toMatchObject({ weight: 0, reps: 13, reason: 'reps' });
   });
 
-  it('keeps the weight and adds 1 rep below the range', () => {
-    const [t] = setTargets({ ...base, lastWorking: [{ weight: 30, reps: 5 }], count: 1 });
-    expect(t).toMatchObject({ weight: 30, reps: 6, reason: 'below', text: 'Ostatnio 5 — poniżej zakresu, dorzuć 1' });
+  it('keeps the weight and adds 1 rep just below the range', () => {
+    const [t] = setTargets({ ...base, lastWorking: [{ weight: 30, reps: 7 }], count: 1 });
+    expect(t).toMatchObject({ weight: 30, reps: 8, reason: 'below', text: 'Ostatnio 7 — poniżej zakresu, dorzuć 1' });
   });
 
   it('copies the last set target for extra sets', () => {
@@ -67,8 +67,8 @@ describe('setTargets', () => {
     expect(t[3]).toEqual({ weight: t[2].weight, reps: t[2].reps, reason: 'copy', text: 'Jak poprzednia seria' });
   });
 
-  it('returns [] without history', () => {
-    expect(setTargets({ ...base, lastWorking: [], count: 3 })).toEqual([]);
+  it('without history every set gets the first-time advice', () => {
+    expect(setTargets({ ...base, lastWorking: [], count: 3 }).map((t) => t.reason)).toEqual(['first', 'first', 'first']);
   });
 });
 
@@ -125,5 +125,139 @@ describe('timeTargets', () => {
       { durationSec: 45, text: '' },
     ]);
     expect(timeTargets({ lastDurations: [], count: 1 })[0].durationSec).toBe(30);
+  });
+});
+
+describe('setTargets: too heavy → lighter weight', () => {
+  it('2+ reps under the range: Epley estimate for repsMin, rounded down to the step', () => {
+    const [t] = setTargets({ ...base, lastWorking: [{ weight: 60, reps: 4 }], count: 1 });
+    expect(t).toEqual({ weight: 52.5, reps: 8, reason: 'heavy', text: 'Ostatnio 4 — za ciężko. Weź 52,5 kg i zrób 8' });
+  });
+  it('1 under and rated hard also goes lighter; 1 under without a rating adds a rep', () => {
+    const [hard] = setTargets({ ...base, lastWorking: [{ weight: 60, reps: 7, rir: 0 }], count: 1 });
+    expect(hard).toMatchObject({ weight: 57.5, reps: 8, reason: 'heavy' });
+    const [plain] = setTargets({ ...base, lastWorking: [{ weight: 60, reps: 7 }], count: 1 });
+    expect(plain).toMatchObject({ weight: 60, reps: 8, reason: 'below' });
+  });
+  it('dumbbells with step 2 and a 3–5 strength range', () => {
+    const [db] = setTargets({ ...base, step: 2, lastWorking: [{ weight: 20, reps: 5 }], count: 1 });
+    expect(db).toMatchObject({ weight: 18, reps: 8 });
+    const [str] = setTargets({ ...base, repsMin: 3, repsMax: 5, lastWorking: [{ weight: 100, reps: 1 }], count: 1 });
+    expect(str).toMatchObject({ weight: 92.5, reps: 3 });
+    const [str2] = setTargets({ ...base, repsMin: 3, repsMax: 5, lastWorking: [{ weight: 100, reps: 2 }], count: 1 });
+    expect(str2).toMatchObject({ weight: 100, reps: 3, reason: 'below' });
+  });
+  it('0 reps logged still gives a lighter weight', () => {
+    const [t] = setTargets({ ...base, lastWorking: [{ weight: 60, reps: 0 }], count: 1 });
+    expect(t).toMatchObject({ weight: 45, reps: 8 });
+  });
+  it('bodyweight below the range cannot go lighter: +1 rep', () => {
+    const [t] = setTargets({ ...base, lastWorking: [{ weight: 0, reps: 5 }], count: 1 });
+    expect(t).toMatchObject({ weight: 0, reps: 6, reason: 'below' });
+  });
+});
+
+describe('lighterWeight', () => {
+  it('is at least one step lighter and never 0 or less', () => {
+    expect(lighterWeight(60, 7, 8, 2.5)).toBe(57.5);
+    expect(lighterWeight(10, 6, 8, 2)).toBe(8);
+    expect(lighterWeight(2, 6, 8, 2)).toBeNull();
+    expect(lighterWeight(0, 3, 8, 2.5)).toBeNull();
+  });
+});
+
+describe('setTargets: owner decisions kept', () => {
+  it('owner example: 6–10, 30×10 ×3 → 32,5 × 6 per set', () => {
+    const t = setTargets({ ...base, repsMin: 6, repsMax: 10, lastWorking: [30, 30, 30].map((w) => ({ weight: w, reps: 10 })), count: 3 });
+    expect(t.map((x) => [x.weight, x.reps])).toEqual([[32.5, 6], [32.5, 6], [32.5, 6]]);
+  });
+  it('mixed weights: each set from its own last result', () => {
+    const t = setTargets({
+      ...base, repsMin: 6, repsMax: 8,
+      lastWorking: [{ weight: 35, reps: 8 }, { weight: 35, reps: 6 }, { weight: 30, reps: 5 }],
+      count: 3,
+    });
+    expect(t.map((x) => [x.weight, x.reps])).toEqual([[37.5, 6], [35, 7], [30, 6]]);
+  });
+});
+
+describe('setTargets: bodyweight far past the range', () => {
+  it('up to 2 over the top: +1 rep; 3+ over: add the step as load and start at repsMin', () => {
+    const [a] = setTargets({ ...base, lastWorking: [{ weight: 0, reps: 14 }], count: 1 });
+    expect(a).toMatchObject({ weight: 0, reps: 15, reason: 'reps' });
+    const [b] = setTargets({ ...base, lastWorking: [{ weight: 0, reps: 15 }], count: 1 });
+    expect(b).toEqual({
+      weight: 2.5, reps: 8, reason: 'load',
+      text: 'Ostatnio 15 — sporo ponad zakres. Dodaj 2,5 kg (pas lub kamizelka) i zacznij od 8',
+    });
+  });
+});
+
+describe('setTargets: first time', () => {
+  it('advice text for the first set, nothing to apply', () => {
+    const t = setTargets({ ...base, lastWorking: [], count: 2 });
+    expect(t[0]).toMatchObject({ reason: 'first', text: 'Pierwszy raz — dobierz ciężar na 8–12 powt. z 1–2 w zapasie' });
+    expect(t[1].reason).toBe('first');
+    expect(setTargets({ ...base, effort: 'reserve', repsMin: 10, repsMax: 10, lastWorking: [], count: 1 })[0].text)
+      .toBe('Pierwszy raz — dobierz ciężar na 10 powt. z 2–3 w zapasie');
+    expect(setTargets({ ...base, effort: 'failure', lastWorking: [], count: 1 })[0].text)
+      .toBe('Pierwszy raz — dobierz ciężar tak, by 8–12 powt. było do upadku');
+  });
+  it('after set 1 today: stay at its weight, lighter when too heavy, heavier when far too light', () => {
+    const stay = setTargets({ ...base, lastWorking: [], count: 2, today: [{ weight: 40, reps: 10 }] });
+    expect(stay[1]).toEqual({ weight: 40, reps: 10, reason: 'today', text: 'Jak seria 1 — zostań przy 40 kg' });
+    const heavy = setTargets({ ...base, lastWorking: [], count: 2, today: [{ weight: 40, reps: 5 }] });
+    expect(heavy[1]).toMatchObject({ weight: 35, reps: 8, text: 'Seria 1 dziś za ciężka — weź 35 kg i zrób 8' });
+    const light = setTargets({ ...base, lastWorking: [], count: 2, today: [{ weight: 40, reps: 16 }] });
+    expect(light[1]).toMatchObject({ weight: 42.5, reps: 8, text: 'Seria 1 dziś: 16 powt., za lekko — weź 42,5 kg' });
+  });
+});
+
+describe('setTargets: sets done today', () => {
+  const hist = (...reps: number[]) => reps.map((r) => ({ weight: 60, reps: r }));
+  it('set 1 hard today → set 2 repeats last time, no +1', () => {
+    const t = setTargets({ ...base, lastWorking: hist(10, 9), count: 2, today: [{ weight: 60, reps: 10, rir: 0 }] });
+    expect(t[1]).toEqual({ weight: 60, reps: 9, reason: 'today', text: 'Seria 1 dziś wyszła ciężko — zostań przy 60 kg' });
+  });
+  it('set 1 missed its target → set 2 no more than set 1 did', () => {
+    const t = setTargets({ ...base, lastWorking: hist(10, 10), count: 2, today: [{ weight: 60, reps: 8 }] });
+    expect(t[1]).toEqual({ weight: 60, reps: 8, reason: 'today', text: 'Seria 1 dziś: 8 powt. — zostań przy 60 kg' });
+  });
+  it('normal drop-off (1 short of target) changes nothing', () => {
+    const t = setTargets({ ...base, lastWorking: hist(10, 9), count: 2, today: [{ weight: 60, reps: 10 }] });
+    expect(t[1]).toMatchObject({ weight: 60, reps: 10, reason: 'reps' });
+  });
+  it('set 1 at the new weight was too heavy → set 2 lighter instead of +step', () => {
+    const t = setTargets({ ...base, lastWorking: hist(12, 12), count: 2, today: [{ weight: 62.5, reps: 5 }] });
+    expect(t[1]).toEqual({ weight: 57.5, reps: 8, reason: 'today', text: 'Seria 1 dziś za ciężka — weź 57,5 kg i zrób 8' });
+  });
+  it('set 1 hard at the top → set 2 keeps today’s weight instead of +step', () => {
+    const t = setTargets({ ...base, lastWorking: hist(12, 12), count: 2, today: [{ weight: 60, reps: 11, rir: 0 }] });
+    expect(t[1]).toMatchObject({ weight: 60, reps: 11, reason: 'today' });
+  });
+  it('set 1 easy and on target → set 2 one more rep', () => {
+    const t = setTargets({ ...base, lastWorking: hist(10, 9), count: 2, today: [{ weight: 60, reps: 11, rir: 5 }] });
+    expect(t[1]).toEqual({ weight: 60, reps: 11, reason: 'today', text: 'Seria 1 dziś poszła lekko — spróbuj o 1 więcej' });
+  });
+  it('bodyweight hard today → stay at the reps', () => {
+    const t = setTargets({ ...base, lastWorking: [{ weight: 0, reps: 10 }, { weight: 0, reps: 9 }], count: 2, today: [{ weight: 0, reps: 8, rir: 0 }] });
+    expect(t[1]).toMatchObject({ weight: 0, reps: 8, text: 'Seria 1 dziś wyszła ciężko — zostań przy 8 powt.' });
+  });
+  it('a set planned lighter than today’s set is left alone', () => {
+    const t = setTargets({
+      ...base, lastWorking: [{ weight: 60, reps: 10 }, { weight: 50, reps: 10 }], count: 2, today: [{ weight: 60, reps: 6 }],
+    });
+    expect(t[1]).toMatchObject({ weight: 50, reps: 11, reason: 'reps' });
+  });
+});
+
+describe('isStagnating: fixes', () => {
+  const s = [{ weight: 60, reps: 8 }];
+  it('a lighter session (deload) is a fresh start, so the hint does not return', () => {
+    expect(isStagnating([[{ weight: 54, reps: 8 }], s, s, s])).toBe(false);
+  });
+  it('never for sets without weight', () => {
+    const bw = [{ weight: 0, reps: 10 }];
+    expect(isStagnating([bw, bw, bw, bw])).toBe(false);
   });
 });

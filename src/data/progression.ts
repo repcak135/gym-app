@@ -5,11 +5,6 @@ import { S } from '../i18n'
 export type SetValue ={ weight: number; reps: number }
 type FullSet = SetValue & { warmup: boolean }
 
-export type Suggestion =
-  | { kind: 'increase'; weight: number; fromWeight: number; repsLow: number; repsHigh: number }
-  | { kind: 'reps'; weight: number; reps: number }
-  | { kind: 'none' }
-
 const round1 = (n: number) => Math.round(n * 10) / 10
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -19,41 +14,8 @@ export function epley1RM(weight: number, reps: number): number {
   return round1(weight * (1 + reps / 30))
 }
 
-export function suggestProgression(
-  lastWorking: SetValue[],
-  repsMin: number,
-  repsMax: number,
-  step: number,
-): Suggestion {
-  if (lastWorking.length === 0) return { kind: 'none' }
-  const ref = Math.max(...lastWorking.map((s) => s.weight))
-  if (lastWorking.every((s) => s.reps >= repsMax)) {
-    // New weight: start at the bottom of the range again (owner: 30×10 ×3 in 6–10 → 32,5 × 6–8).
-    return {
-      kind: 'increase',
-      weight: round2(ref + step),
-      fromWeight: ref,
-      repsLow: repsMin,
-      repsHigh: Math.min(repsMax, repsMin + 2),
-    }
-  }
-  const atRef = lastWorking.filter((s) => s.weight === ref)
-  const minReps = Math.min(...atRef.map((s) => s.reps))
-  const reps = atRef.some((s) => s.reps < repsMin) ? repsMin : Math.min(repsMax, minReps + 1)
-  return { kind: 'reps', weight: ref, reps }
-}
-
 export function formatKg(n: number): string {
   return String(round2(n)).replace('.', S.workout.decimalSep)
-}
-
-export function progressionText(s: Suggestion): string {
-  if (s.kind === 'increase') {
-    const reps = s.repsLow === s.repsHigh ? `${s.repsLow}` : `${s.repsLow}–${s.repsHigh}`
-    return S.workout.progression.increase(formatKg(s.weight), reps, formatKg(s.fromWeight))
-  }
-  if (s.kind === 'reps') return S.workout.progression.sameWeight(formatKg(s.weight), s.reps)
-  return ''
 }
 
 export function buildPrefill(

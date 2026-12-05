@@ -19,6 +19,17 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.29',
+    date: '2026-12-05',
+    items: [
+      'Mądrzejsza podpowiedź ciężaru: gdy wyszło wyraźnie poniżej zakresu, proponuje mniejszy ciężar (np. „za ciężko — weź 52,5 kg i zrób 8”), zamiast w kółko „dorzuć 1”.',
+      'Podpowiedź patrzy na serie zrobione dziś: gdy seria 1 wyszła ciężko albo poniżej celu, seria 2 nie każe dokładać; gdy poszła lekko — proponuje 1 powtórzenie więcej.',
+      'Ćwiczenia z masą ciała: przy 3 lub więcej powtórzeniach ponad zakres podpowiedź proponuje dodatkowe obciążenie (pas lub kamizelka).',
+      'Pierwszy raz z ćwiczeniem: podpowiedź, jak dobrać ciężar na start.',
+      'Poprawka: po „Zastosuj −10%” komunikat „3 treningi bez postępu” nie wraca od razu na następnym treningu, a przy ćwiczeniach na czas (np. plank) już się nie pokazuje.',
+    ],
+  },
+  {
     version: '0.9.28',
     date: '2026-12-05',
     items: [

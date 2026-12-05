@@ -25,6 +25,10 @@ export default function ProgressionHelpSheet({ onClose }: { onClose: () => void 
           <p>{S.workout.help.p2}</p>
           <p>{S.workout.help.p3}</p>
           <p>{S.workout.help.p4}</p>
+          <p>{S.workout.help.pHeavy}</p>
+          <p>{S.workout.help.pToday}</p>
+          <p>{S.workout.help.pBodyweight}</p>
+          <p>{S.workout.help.pFirst}</p>
           <p className="help-sheet__example-title">{S.workout.help.exampleTitle}</p>
           <ul className="help-sheet__example">
             <li>{S.workout.help.example1}</li>
