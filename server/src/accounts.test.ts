@@ -4,7 +4,7 @@ import { nodeD1 } from './d1-node';
 import { handle, type Env } from './index';
 
 const ORIGIN = 'https://repcak135.github.io';
-const NOW = 1_800_000_000_000;
+const NOW = Date.UTC(2026, 10, 20, 12); // 20 Nov 2026: MONTH is the server's month
 const SALT = 'AAAAAAAAAAAAAAAAAAAAAA'; // 22 chars = 16 bytes
 const KEY_A = 'a'.repeat(43);
 const KEY_B = 'b'.repeat(43);
@@ -243,11 +243,11 @@ describe('scores and ranking', () => {
 
   it('week rows older than 3 months are deleted; month rows stay as history; the bench record stays', async () => {
     const a = (await join('Adam')).json.token;
-    await call('POST', '/scores', { week: '2026-W30', month: '2026-07', workoutsWeek: 1, workoutsMonth: 1, benchBest: 200 }, { token: a });
-    now += 93 * 24 * 3600_000;
-    await call('POST', '/scores', { week: WEEK, month: MONTH, workoutsWeek: 1, workoutsMonth: 1, benchBest: 200 }, { token: a });
+    await call('POST', '/scores', { week: '2026-W47', month: MONTH, workoutsWeek: 1, workoutsMonth: 1, benchBest: 200 }, { token: a });
+    now += 93 * 24 * 3600_000; // 21 Feb 2027
+    await call('POST', '/scores', { week: '2027-W08', month: '2027-02', workoutsWeek: 1, workoutsMonth: 1, benchBest: 200 }, { token: a });
     const periods = (await env.DB.prepare('SELECT period FROM scores ORDER BY period').all<{ period: string }>()).results.map((r) => r.period);
-    expect(periods).toEqual(['2026-07', MONTH, WEEK]);
+    expect(periods).toEqual([MONTH, '2027-02', '2027-W08']);
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM records').first<{ n: number }>())!.n).toBe(1);
   });
 });
@@ -303,6 +303,13 @@ describe('month history (0.9.30)', () => {
     expect((await env.DB.prepare("SELECT updated_at AS t FROM scores WHERE period = '2026-11'").first<{ t: number }>())!.t).toBe(t1);
     await call('POST', '/scores', { week: W49, month: DEC, workoutsWeek: 1, workoutsMonth: 1, history: { '2026-11': 5 } }, { token: a });
     expect((await rows())[0]).toEqual({ period: '2026-11', value: 5 });
+  });
+
+  it('a month far from the server clock stores no month row and no history (rows cannot pile up)', async () => {
+    const a = (await join('Adam')).json.token;
+    await call('POST', '/scores', { week: W49, month: '2099-12', workoutsWeek: 1, workoutsMonth: 3, history: { '2026-11': 2, '2099-11': 5 } }, { token: a });
+    expect(await rows()).toEqual([]);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM scores').first<{ n: number }>())!.n).toBe(1); // only the week (it expires)
   });
 
   it('a member who does not share workouts cannot store history', async () => {

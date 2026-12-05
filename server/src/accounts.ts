@@ -83,6 +83,12 @@ export const isSalt = (v: unknown): v is string => isB64u(v, 22, 22); // 16 byte
 export const isIterations = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= MIN_ITERATIONS && (v as number) <= MAX_ITERATIONS;
 const isWeek = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(v);
 const isMonth = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+/** "YYYY-MM" of the server clock (UTC), shifted by `by` months. */
+export function utcMonth(now: number, by = 0): string {
+  const d = new Date(now);
+  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + by, 1));
+  return `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}`;
+}
 const count = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
 
 async function fakeSalt(lower: string, secret: string): Promise<string> {
@@ -301,13 +307,16 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
         }
       };
       // The phone always sends its current truth; a missing value removes the row (an edit can lower a score).
+      // Month rows never expire, so the phone's month must be the server's month ±1 (time zones,
+      // a wrong clock): a made-up future month cannot pile up rows. Otherwise only the week is stored.
+      const monthOk = b.month >= utcMonth(now, -1) && b.month <= utcMonth(now, 1);
       if (m.share_workouts) {
         put('workouts', b.week, b.workoutsWeek, 100);
-        put('workouts', b.month, b.workoutsMonth, 400);
+        if (monthOk) put('workouts', b.month, b.workoutsMonth, 400);
         // 0.9.30+: past months from RANK_FIRST_MONTH on, so earlier months can be browsed. Only rows whose
         // value changed are written (a resend of the same history costs reads, not writes).
         const h = b.history;
-        if (h && typeof h === 'object' && !Array.isArray(h)) {
+        if (monthOk && h && typeof h === 'object' && !Array.isArray(h)) {
           const entries = Object.entries(h as Record<string, unknown>).filter(
             ([k, v]) => isMonth(k) && k >= RANK_FIRST_MONTH && k < b.month && count(v, 400),
           );
