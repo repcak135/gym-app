@@ -189,6 +189,10 @@ const pl = {
     signedInPre: 'Zalogowano jako ',
     signedInPost: '. Konto: Ustawienia › Konto.',
     nobody: 'Nikt jeszcze nie ma wyniku w tym okresie.',
+    weekRange: (a: Date, b: Date) => `${a.getDate()}.${a.getMonth() + 1} – ${b.getDate()}.${b.getMonth() + 1} (pon.–niedz.)`,
+    prevMonth: 'Poprzedni miesiąc',
+    nextMonth: 'Następny miesiąc',
+    pastNote: 'Zakończony miesiąc: widać osoby, których aplikacja przesłała wynik.',
   },
   account: {
     title: 'Konto',

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { db } from '../data/db';
 import { S } from '../i18n';
 import { saveBodyEntry } from '../data/body';
@@ -14,6 +14,7 @@ import { api, ApiError, type Ranking, type Row } from '../ranking/api';
 import { changePassword, errorText, joinRanking, loginRanking, MIN_PASSWORD, NICK_RE, signOutLocally } from '../ranking/account';
 import { hasBodyWeight, isoWeekKey, monthKey } from '../ranking/scores';
 import { RANK_SENT_EVENT, syncScores } from '../ranking/RankingSync';
+import { monthLabel, pickerMonths, weekDays } from '../ranking/periods';
 import './PlansPage.css';
 import './StatsPage.css';
 import '../components/Sheet.css';
@@ -233,6 +234,24 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
   const body = useLiveQuery(() => db.body.toArray(), []);
   const now = Date.now();
   const keys = { week: isoWeekKey(now), month: monthKey(now) };
+  // Miesiąc view: the month shown (current by default) and the finished months fetched so far.
+  const [viewMonth, setViewMonth] = useState(keys.month);
+  const [past, setPast] = useState<Record<string, Row[]>>({});
+  const [pastError, setPastError] = useState(false);
+  useEffect(() => {
+    if (viewMonth === keys.month || past[viewMonth]) return;
+    let live = true;
+    setPastError(false);
+    api
+      .ranking(token, isoWeekKey(Date.now()), monthKey(Date.now()), viewMonth)
+      .then((r) => {
+        if (live && r.view) setPast((p) => ({ ...p, [r.view!.month]: r.view!.workouts }));
+      })
+      .catch(() => live && setPastError(true));
+    return () => {
+      live = false;
+    };
+  }, [viewMonth, keys.month, past, token]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -301,6 +320,8 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
     }
   }, [data, keys.week, keys.month]);
 
+  const showingPast = period === 'month' && viewMonth !== keys.month;
+  const workoutRows = (d: Ranking): Row[] => (period === 'week' ? d.week.workouts : showingPast ? (past[viewMonth] ?? []) : d.month.workouts);
   const benchNeedsWeight = settings.rankShareBench && body !== undefined && !hasBodyWeight(body);
   const [helpOpen, setHelpOpen] = useState(false);
   return (
@@ -316,20 +337,31 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
         <>
           <Table
             title={S.data.ranking.workoutsTitle}
-            rows={data[period].workouts}
+            rows={workoutRows(data)}
+            loading={showingPast && !past[viewMonth] && !pastError}
             me={data.me}
-            prev={seen[`${keys[period]}:workouts`]}
+            prev={showingPast ? undefined : seen[`${keys[period]}:workouts`]}
             format={(v) => String(v)}
+            note={showingPast ? S.data.ranking.pastNote : undefined}
             head={
-              <Segmented
-                label={S.data.ranking.periodLabel}
-                options={[
-                  { key: 'week', label: S.data.ranking.week },
-                  { key: 'month', label: S.data.ranking.month },
-                ]}
-                value={period}
-                onChange={setPeriod}
-              />
+              <>
+                <Segmented
+                  label={S.data.ranking.periodLabel}
+                  options={[
+                    { key: 'week', label: S.data.ranking.week },
+                    { key: 'month', label: S.data.ranking.month },
+                  ]}
+                  value={period}
+                  onChange={setPeriod}
+                />
+                {period === 'week' ? (
+                  <p className="rank-period" aria-live="polite">
+                    {S.data.ranking.weekRange(...weekDays(now))}
+                  </p>
+                ) : (
+                  <MonthPicker months={pickerMonths(data.firstMonth, keys.month)} value={viewMonth} onChange={setViewMonth} />
+                )}
+              </>
             }
           />
           <Table
@@ -360,9 +392,35 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
   );
 }
 
+/** ‹ Grudzień 2026 ›: steps through the months the ranking has data for (never earlier). */
+function MonthPicker({ months, value, onChange }: { months: string[]; value: string; onChange: (m: string) => void }) {
+  const i = Math.max(0, months.indexOf(value));
+  const at = months[i] ?? value;
+  return (
+    <div className="rank-period rank-month">
+      <button type="button" className="rank-month__btn" aria-label={S.data.ranking.prevMonth} disabled={i <= 0} onClick={() => onChange(months[i - 1])}>
+        <ChevronLeft size={20} aria-hidden="true" />
+      </button>
+      <span className="rank-month__label" aria-live="polite">
+        {monthLabel(at)}
+      </span>
+      <button
+        type="button"
+        className="rank-month__btn"
+        aria-label={S.data.ranking.nextMonth}
+        disabled={i >= months.length - 1}
+        onClick={() => onChange(months[i + 1])}
+      >
+        <ChevronRight size={20} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 function Table({
   title,
   rows,
+  loading,
   me,
   prev,
   format,
@@ -372,6 +430,7 @@ function Table({
 }: {
   title: string;
   rows: Row[];
+  loading?: boolean;
   me: string;
   prev?: number;
   format: (v: number) => string;
@@ -388,7 +447,9 @@ function Table({
         {info}
       </div>
       {head}
-      {rows.length === 0 ? (
+      {loading ? (
+        <p className="rank-hint">{S.data.ranking.loading}</p>
+      ) : rows.length === 0 ? (
         <p className="rank-hint">{S.data.ranking.nobody}</p>
       ) : (
         <ol>

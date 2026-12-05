@@ -19,6 +19,15 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.30',
+    date: '2026-12-05',
+    items: [
+      'Ranking: pod „Tydzień” widać daty tygodnia (np. 30.11 – 6.12, pon.–niedz.). Trening z poniedziałku 30.11 liczy się do tego tygodnia, ale do listopada — stąd inna liczba w tygodniu i w miesiącu.',
+      'Ranking › Miesiąc: strzałki ‹ › pokazują poprzednie miesiące, od listopada 2026 (start rankingu).',
+      'Aplikacja przesyła liczbę treningów z zakończonych miesięcy, więc stare miesiące nie znikają z rankingu.',
+    ],
+  },
+  {
     version: '0.9.29',
     date: '2026-12-05',
     items: [

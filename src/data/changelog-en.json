@@ -1,4 +1,9 @@
 {
+  "0.9.30": [
+    "Ranking: the week now shows its dates (e.g. Nov 30 – Dec 6, Mon–Sun). A workout on Monday Nov 30 counts for this week but for November — that is why the week and the month can show different numbers.",
+    "Ranking › Month: use the ‹ › arrows to look at earlier months, from November 2026 (when the ranking started).",
+    "The app sends the number of workouts in finished months, so old months stay in the ranking."
+  ],
   "0.9.29": [
     "Smarter weight suggestion: when you end up clearly below the range, it offers a lighter weight (e.g. \"too heavy — take 52.5 kg and do 8\") instead of \"add 1\" again and again.",
     "The suggestion looks at the sets done today: if set 1 felt hard or fell short of its target, set 2 won't ask for more; if it felt light, it offers 1 more rep.",

@@ -241,14 +241,74 @@ describe('scores and ranking', () => {
     expect((await call('GET', '/ranking?week=x&month=y', undefined, { token: a })).status).toBe(400);
   });
 
-  it('period rows older than 3 months are deleted; the bench record stays', async () => {
+  it('week rows older than 3 months are deleted; month rows stay as history; the bench record stays', async () => {
     const a = (await join('Adam')).json.token;
     await call('POST', '/scores', { week: '2026-W30', month: '2026-07', workoutsWeek: 1, workoutsMonth: 1, benchBest: 200 }, { token: a });
     now += 93 * 24 * 3600_000;
     await call('POST', '/scores', { week: WEEK, month: MONTH, workoutsWeek: 1, workoutsMonth: 1, benchBest: 200 }, { token: a });
     const periods = (await env.DB.prepare('SELECT period FROM scores ORDER BY period').all<{ period: string }>()).results.map((r) => r.period);
-    expect(periods).toEqual([MONTH, WEEK]);
+    expect(periods).toEqual(['2026-07', MONTH, WEEK]);
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM records').first<{ n: number }>())!.n).toBe(1);
+  });
+});
+
+describe('month history (0.9.30)', () => {
+  const DEC = '2026-12';
+  const W49 = '2026-W49';
+  const rows = async () =>
+    (await env.DB.prepare("SELECT period, value FROM scores WHERE period NOT LIKE '%-W%' ORDER BY period").all<{ period: string; value: number }>()).results;
+
+  it('past months are stored from the first ranking month on; earlier, current, future and junk are ignored', async () => {
+    const a = (await join('Adam')).json.token;
+    const history = { '2026-10': 5, '2026-11': 7, '2026-12': 99, '2027-01': 3, x: 1, '2026-13': 1 };
+    expect((await call('POST', '/scores', { week: W49, month: DEC, workoutsWeek: 2, workoutsMonth: 1, history }, { token: a })).status).toBe(204);
+    expect(await rows()).toEqual([
+      { period: '2026-11', value: 7 },
+      { period: DEC, value: 1 },
+    ]);
+  });
+
+  it('GET /ranking lists firstMonth and a past month with only members who have a row', async () => {
+    const a = (await join('Adam')).json.token;
+    const b = (await join('Basia')).json.token;
+    await join('Cezary'); // shares, never sent anything: not in a past month (no false 0)
+    const d = (await join('Dorota')).json.token;
+    await call('POST', '/scores', { week: W49, month: DEC, workoutsWeek: 2, workoutsMonth: 1, history: { '2026-11': 7 } }, { token: a });
+    await call('POST', '/scores', { week: W49, month: DEC, workoutsWeek: 1, workoutsMonth: 1, history: { '2026-11': 9 } }, { token: b });
+    await call('POST', '/scores', { week: W49, month: DEC, workoutsWeek: 1, workoutsMonth: 1, history: { '2026-11': 12 } }, { token: d });
+    await call('POST', '/account/sharing', { shareWorkouts: false, shareBench: true }, { token: d }); // Dorota stops sharing: all her months go
+    const r = await call('GET', `/ranking?week=${W49}&month=${DEC}&view=2026-11`, undefined, { token: a });
+    expect(r.json.firstMonth).toBe('2026-11');
+    expect(r.json.view).toEqual({
+      month: '2026-11',
+      workouts: [
+        { nick: 'Basia', value: 9 },
+        { nick: 'Adam', value: 7 },
+      ],
+    });
+    expect(r.json.month.workouts.map((x: { nick: string }) => x.nick)).toEqual(['Adam', 'Basia', 'Cezary']);
+    // Without `view` (apps before 0.9.30) the answer is the old shape plus firstMonth.
+    const old = await call('GET', `/ranking?week=${W49}&month=${DEC}`, undefined, { token: a });
+    expect(old.json.view).toBeUndefined();
+    expect(old.json.week.bench).toEqual([]);
+  });
+
+  it('firstMonth is null before anyone sent a month; the same history resent writes nothing', async () => {
+    const a = (await join('Adam')).json.token;
+    expect((await call('GET', `/ranking?week=${W49}&month=${DEC}`, undefined, { token: a })).json.firstMonth).toBeNull();
+    await call('POST', '/scores', { week: W49, month: DEC, workoutsWeek: 1, workoutsMonth: 1, history: { '2026-11': 4 } }, { token: a });
+    const t1 = (await env.DB.prepare("SELECT updated_at AS t FROM scores WHERE period = '2026-11'").first<{ t: number }>())!.t;
+    now += 60_000;
+    await call('POST', '/scores', { week: W49, month: DEC, workoutsWeek: 1, workoutsMonth: 1, history: { '2026-11': 4 } }, { token: a });
+    expect((await env.DB.prepare("SELECT updated_at AS t FROM scores WHERE period = '2026-11'").first<{ t: number }>())!.t).toBe(t1);
+    await call('POST', '/scores', { week: W49, month: DEC, workoutsWeek: 1, workoutsMonth: 1, history: { '2026-11': 5 } }, { token: a });
+    expect((await rows())[0]).toEqual({ period: '2026-11', value: 5 });
+  });
+
+  it('a member who does not share workouts cannot store history', async () => {
+    const a = (await join('Adam', { shareWorkouts: false })).json.token;
+    await call('POST', '/scores', { week: W49, month: DEC, history: { '2026-11': 4 } }, { token: a });
+    expect(await rows()).toEqual([]);
   });
 });
 

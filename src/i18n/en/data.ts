@@ -2,6 +2,8 @@
 import type pl from '../pl/data';
 import { pluralEn as p } from '../plural';
 
+const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 const en: typeof pl = {
   backup: {
     filePrefix: 'gym-backup',
@@ -190,6 +192,10 @@ const en: typeof pl = {
     signedInPre: 'Logged in as ',
     signedInPost: '. Account: Settings › Account.',
     nobody: 'Nobody has a result in this period yet.',
+    weekRange: (a: Date, b: Date) => `${SHORT[a.getMonth()]} ${a.getDate()} – ${SHORT[b.getMonth()]} ${b.getDate()} (Mon–Sun)`,
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    pastNote: 'Finished month: shows the people whose app sent a result.',
   },
   account: {
     title: 'Account',

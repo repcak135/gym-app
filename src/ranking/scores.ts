@@ -1,6 +1,7 @@
 import { dots, type Sex } from '../data/dots';
 import { isFinished } from '../data/workouts';
 import type { BodyEntry, Workout, WorkoutSet } from '../data/types';
+import { monthsBetween, RANK_FIRST_MONTH, shiftMonth } from './periods';
 
 /** The classic flat barbell bench only (fair table): not dumbbell, incline, decline, Smith, boards or bands. */
 export const BENCH_IDS = new Set([
@@ -19,6 +20,8 @@ export type ScorePayload = {
   workoutsMonth?: number;
   /** All-time best bench DOTS points (owner, 2026-11-28: the bench table is all-time). */
   benchBest?: number;
+  /** 0.9.30: finished workouts in each past month since the ranking started (0 included), oldest first. */
+  history?: Record<string, number>;
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -83,7 +86,8 @@ export function bestBenchPoints(sets: WorkoutSet[], workouts: Map<string, Workou
 
 /**
  * The scores this phone should have on the server now. `workouts` must hold every finished workout of
- * the current week and month plus every workout that has a bench set; `sets` the bench sets ever.
+ * the current week and month and since RANK_FIRST_MONTH, plus every workout that has a bench set;
+ * `sets` the bench sets ever.
  */
 export function computeScores(
   input: { workouts: Workout[]; sets: WorkoutSet[]; body: BodyEntry[] },
@@ -98,6 +102,15 @@ export function computeScores(
     const done = input.workouts.filter(isFinished);
     out.workoutsWeek = done.filter((w) => isoWeekKey(w.startedAt) === week).length;
     out.workoutsMonth = done.filter((w) => monthKey(w.startedAt) === month).length;
+    const past = monthsBetween(RANK_FIRST_MONTH, shiftMonth(month, -1));
+    if (past.length) {
+      const history: Record<string, number> = Object.fromEntries(past.map((m) => [m, 0]));
+      for (const w of done) {
+        const k = monthKey(w.startedAt);
+        if (k in history) history[k]++;
+      }
+      out.history = history;
+    }
   }
   if (share.bench && sex) {
     const best = bestBenchPoints(input.sets, new Map(input.workouts.map((w) => [w.id, w])), input.body, sex);

@@ -4,13 +4,18 @@ import { db } from '../data/db';
 import { api, ApiError } from './api';
 import { lastSent, markSent, signOutLocally } from './account';
 import { BENCH_IDS, computeScores, monthKey } from './scores';
+import { RANK_FIRST_MONTH } from './periods';
 
-/** Earliest start of the current ISO week or month: only those workouts are counted. */
+/**
+ * Earliest workout that counts: the current ISO week or month, and every month since the ranking
+ * started (0.9.30 sends past months too, so earlier months can be browsed).
+ */
 function periodStart(now: number): number {
   const d = new Date(now);
   const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime();
   const first = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-  return Math.min(monday, first);
+  const [y, m] = RANK_FIRST_MONTH.split('-').map(Number);
+  return Math.min(monday, first, new Date(y, m - 1, 1).getTime());
 }
 
 /** The scores this phone should have on the server right now, or null when not in the ranking. */

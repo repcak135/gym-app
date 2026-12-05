@@ -18,7 +18,16 @@ export class ApiError extends Error {
 export type Me = { nick: string; shareWorkouts: boolean; shareBench: boolean; mustChange: boolean };
 export type Row = { nick: string; value: number };
 /** Workouts per period; the bench table is all-time (`bench`). */
-export type Ranking = { me: string; week: { workouts: Row[] }; month: { workouts: Row[] }; bench: Row[] };
+export type Ranking = {
+  me: string;
+  week: { workouts: Row[] };
+  month: { workouts: Row[] };
+  bench: Row[];
+  /** 0.9.30: earliest month with ranking data (null before anyone sent one). */
+  firstMonth?: string | null;
+  /** 0.9.30: the past month asked for with `view`. */
+  view?: { month: string; workouts: Row[] };
+};
 
 async function call<T>(method: string, path: string, body?: object, token?: string): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'text/plain' };
@@ -52,5 +61,6 @@ export const api = {
   logout: (token: string) => call<void>('DELETE', '/account/session', undefined, token),
   leave: (token: string) => call<void>('DELETE', '/account', undefined, token),
   scores: (token: string, b: ScorePayload) => call<void>('POST', '/scores', b, token),
-  ranking: (token: string, week: string, month: string) => call<Ranking>('GET', `/ranking?week=${week}&month=${month}`, undefined, token),
+  ranking: (token: string, week: string, month: string, view?: string) =>
+    call<Ranking>('GET', `/ranking?week=${week}&month=${month}${view && view !== month ? `&view=${view}` : ''}`, undefined, token),
 };

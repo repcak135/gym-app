@@ -50,6 +50,23 @@ describe('live ranking', () => {
   });
 });
 
+describe('month history (0.9.30)', () => {
+  it('sends the finished months since the ranking started, read from the whole local history', async () => {
+    await joined();
+    const dec5 = new Date(2026, 11, 5, 18).getTime();
+    await db.workouts.bulkAdd([
+      { id: 'oct', name: 'A', startedAt: new Date(2026, 9, 20, 10).getTime(), endedAt: new Date(2026, 9, 20, 11).getTime(), source: 'app' },
+      { id: 'nov', name: 'A', startedAt: new Date(2026, 10, 3, 10).getTime(), endedAt: new Date(2026, 10, 3, 11).getTime(), source: 'app' },
+      { id: 'mon', name: 'A', startedAt: new Date(2026, 10, 30, 10).getTime(), endedAt: new Date(2026, 10, 30, 11).getTime(), source: 'app' },
+      { id: 'dec', name: 'A', startedAt: new Date(2026, 11, 2, 10).getTime(), endedAt: new Date(2026, 11, 2, 11).getTime(), source: 'app' },
+    ]);
+    expect(await syncScores(dec5)).toBe('sent');
+    const body = JSON.parse(fetchMock.mock.calls.find(([u]) => String(u).endsWith('/scores'))![1].body as string);
+    // The owner's case: Monday 30.11 counts for this week (2) but for November, not December (1).
+    expect(body).toMatchObject({ week: '2026-W49', month: '2026-12', workoutsWeek: 2, workoutsMonth: 1, history: { '2026-11': 2 } });
+  });
+});
+
 describe('syncScores', () => {
   it('not in the ranking: nothing is sent', async () => {
     expect(await syncScores(NOW)).toBe('off');

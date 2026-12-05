@@ -66,11 +66,15 @@ async function mockServer(page: Page, seed: Member[] = []) {
       case 'GET /ranking': {
         const rows = (k: 'workoutsWeek' | 'workoutsMonth') =>
           [...members.values()].filter((x) => x.shareWorkouts).map((x) => ({ nick: x.nick, value: scores.get(x.nick.toLowerCase())?.[k] ?? 0 })).sort((a, b) => b.value - a.value);
+        const month = url.searchParams.get('month')!;
+        const view = url.searchParams.get('view');
         return json(200, {
           me: m.nick,
           week: { workouts: [{ nick: 'Rywal', value: 9 }, ...rows('workoutsWeek')] },
           month: { workouts: rows('workoutsMonth') },
           bench: [{ nick: 'Rywal', value: 312.4 }],
+          firstMonth: shift(month, -1), // data since last month
+          ...(view ? { view: { month: view, workouts: [{ nick: 'Rywal', value: 14 }] } } : {}),
         });
       }
     }
@@ -78,6 +82,14 @@ async function mockServer(page: Page, seed: Member[] = []) {
   });
   return { calls, members };
 }
+
+const MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
+function shift(month: string, by: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + by, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+const label = (d: Date) => `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 
 async function joinAs(page: Page, nick: string) {
   await page.goto('/#/statystyki/ranking');
@@ -171,4 +183,24 @@ test('login after an admin reset asks for a new password first', async ({ page }
   await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
   await expect(page.getByRole('region', { name: 'Treningi' })).toBeVisible();
   expect(members.get('ewa')!.mustChange).toBe(false);
+});
+
+test('ranking: week shows its dates, Miesiąc steps back to last month and no further (0.9.30)', async ({ page }) => {
+  const { calls } = await mockServer(page);
+  await joinAs(page, 'Ola');
+  const table = page.getByRole('region', { name: 'Treningi' });
+  await expect(table).toContainText('(pon.–niedz.)');
+  await table.getByRole('tab', { name: 'Miesiąc' }).click();
+  const now = new Date();
+  await expect(table).toContainText(label(now));
+  await expect(table.getByRole('button', { name: 'Następny miesiąc' })).toBeDisabled();
+  await table.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
+  await expect(table).toContainText(label(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
+  await expect(table).toContainText('Rywal');
+  await expect(table).toContainText('14');
+  await expect(table).toContainText('Zakończony miesiąc');
+  await expect(table.getByRole('button', { name: 'Poprzedni miesiąc' })).toBeDisabled(); // nothing before the first month with data
+  expect(calls.some((c) => c.path === '/ranking' && c.method === 'GET')).toBe(true);
+  await table.getByRole('button', { name: 'Następny miesiąc' }).click();
+  await expect(table).not.toContainText('Zakończony miesiąc');
 });

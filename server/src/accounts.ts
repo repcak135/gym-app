@@ -21,7 +21,12 @@ const FAIL_WINDOW_MS = 15 * 60_000;
 const FAILS_PER_NICK = 5;
 const FAILS_PER_IP = 20;
 const JOINS_PER_IP_HOUR = 5;
+/** Week rows are dropped after ~3 months; month rows are kept as history (≤ 12 rows a year per member). */
 const SCORE_MAX_AGE_MS = 92 * 24 * 3600_000;
+/** The ranking launched in November 2026 (0.9.20): no month before it is stored or listed. */
+export const RANK_FIRST_MONTH = '2026-11';
+/** Past months a phone may send in one request (3 years). */
+const MAX_HISTORY_MONTHS = 36;
 const SESSION_MAX_AGE_MS = 365 * 24 * 3600_000;
 
 type Member = {
@@ -299,6 +304,23 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
       if (m.share_workouts) {
         put('workouts', b.week, b.workoutsWeek, 100);
         put('workouts', b.month, b.workoutsMonth, 400);
+        // 0.9.30+: past months from RANK_FIRST_MONTH on, so earlier months can be browsed. Only rows whose
+        // value changed are written (a resend of the same history costs reads, not writes).
+        const h = b.history;
+        if (h && typeof h === 'object' && !Array.isArray(h)) {
+          const entries = Object.entries(h as Record<string, unknown>).filter(
+            ([k, v]) => isMonth(k) && k >= RANK_FIRST_MONTH && k < b.month && count(v, 400),
+          );
+          for (const [period, v] of entries.slice(-MAX_HISTORY_MONTHS)) {
+            stmts.push(
+              db
+                .prepare(
+                  "INSERT INTO scores (member_id, metric, period, value, updated_at) VALUES (?, 'workouts', ?, ?, ?) ON CONFLICT (member_id, metric, period) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE scores.value != excluded.value",
+                )
+                .bind(m.id, period, Math.round((v as number) * 100) / 100, now),
+            );
+          }
+        }
       }
       if (m.share_bench) {
         // All-time best bench DOTS: one row per member; a missing value removes it (an edit can lower it).
@@ -314,7 +336,8 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
           );
         }
       }
-      stmts.push(db.prepare('DELETE FROM scores WHERE updated_at < ?').bind(now - SCORE_MAX_AGE_MS));
+      // Only week rows expire; month rows are the history the Miesiąc view browses.
+      stmts.push(db.prepare("DELETE FROM scores WHERE period LIKE '%-W%' AND updated_at < ?").bind(now - SCORE_MAX_AGE_MS));
       await db.batch(stmts);
       return ok();
     }
@@ -339,8 +362,32 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
           )
           .all<{ nick: string; value: number }>()
       ).results;
+      // 0.9.30+: `view` = a past month to browse (only members who share workouts AND have a row for it,
+      // so an app that never sent that month does not show a false 0), and `firstMonth` = the earliest
+      // month with data, so the month picker lists nothing before the ranking existed.
+      const view = r.query.get('view');
+      const first = await db
+        .prepare(
+          "SELECT MIN(s.period) AS p FROM scores s JOIN members m ON m.id = s.member_id WHERE s.metric = 'workouts' AND s.period NOT LIKE '%-W%' AND s.period >= ? AND m.share_workouts = 1",
+        )
+        .bind(RANK_FIRST_MONTH)
+        .first<{ p: string | null }>();
+      const extra: Record<string, unknown> = { firstMonth: first?.p ?? null };
+      if (isMonth(view) && view !== month) {
+        extra.view = {
+          month: view,
+          workouts: (
+            await db
+              .prepare(
+                "SELECT m.nick AS nick, s.value AS value FROM scores s JOIN members m ON m.id = s.member_id WHERE s.metric = 'workouts' AND s.period = ? AND m.share_workouts = 1 ORDER BY s.value DESC, m.nick_lower LIMIT 200",
+              )
+              .bind(view)
+              .all<{ nick: string; value: number }>()
+          ).results,
+        };
+      }
       // week.bench / month.bench stay as empty lists so 0.9.20 apps keep working until they update.
-      return ok({ me: m.nick, week: { workouts: await workouts(week), bench: [] }, month: { workouts: await workouts(month), bench: [] }, bench });
+      return ok({ me: m.nick, week: { workouts: await workouts(week), bench: [] }, month: { workouts: await workouts(month), bench: [] }, bench, ...extra });
     }
   }
   return null;
