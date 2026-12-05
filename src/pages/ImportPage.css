@@ -114,3 +114,26 @@
 .imp-row__suggest { font-size: 0.85rem; overflow-wrap: anywhere; }
 
 .imp-howto-title { margin: var(--space-3) 0 var(--space-1); font-weight: 700; }
+
+/* 0.9.32: supported apps list and the unknown-format sample. */
+.imp-apps { margin: var(--space-3) 0; }
+.imp-apps__list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.imp-apps__list li { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); line-height: 1.4; }
+.imp-apps__list li + li { border-top: 1px solid var(--border); }
+.imp-apps__list .muted { font-size: 0.9rem; }
+.imp-apps__excel { font-size: 0.9rem; margin: var(--space-2) 0 0; }
+.imp-sample__label { margin: var(--space-3) 0 var(--space-2); font-weight: 600; }
+.imp-sample {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre;
+}
+.imp-sample__privacy { font-size: 0.85rem; margin: var(--space-2) 0 var(--space-3); }
+.imp-apps .imp-howto-title { font-size: 1rem; }

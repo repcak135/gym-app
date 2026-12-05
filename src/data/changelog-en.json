@@ -1,4 +1,9 @@
 {
+  "0.9.32": [
+    "History import: a clear list of supported apps (Gym Day, Strong, Hevy, Lyfta) and where to find the export in each.",
+    "Import also accepts Excel files (.xlsx) from these apps.",
+    "A file from an unknown app: instead of an error you can send us a sample (the header and at most 20 rows, no nickname, no account) — you see exactly what will be sent first. We will add support in a later version."
+  ],
   "0.9.31": [
     "The Start screen has a small body weight button next to the settings (e.g. \"82.5 kg\"). Tap it, enter today's weight and save — it goes to Stats › Body."
   ],

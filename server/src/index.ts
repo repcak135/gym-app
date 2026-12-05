@@ -3,6 +3,7 @@ import { isId, MAX_BODY, newId, ORIGINS, parseSchedule, parseSubscription } from
 import { ErrorLogCore, parseReport, type ListStorage } from './errors';
 import { rankRoute, type RankEnv } from './accounts';
 import { cloudAdminRoute, cloudRoute } from './cloud';
+import { addSample, listSamples, MAX_SAMPLE_BODY } from './importSamples';
 
 export interface Env extends DeviceEnv, RankEnv {
   DEVICE: DurableObjectNamespace;
@@ -102,6 +103,12 @@ async function rank(req: Request, env: Env, now: number, headers: Record<string,
 export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
   const pathname = new URL(req.url).pathname;
   if (req.method === 'GET' && pathname === '/errors') return readErrors(req, env);
+  if (req.method === 'GET' && pathname === '/import-samples') {
+    // CLI only (server/read-import-samples.mjs), same token as the crash reports.
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+    if (!env.ERRORS_TOKEN || !sameSecret(token, env.ERRORS_TOKEN)) return new Response('unauthorized', { status: 401 });
+    return Response.json(await listSamples(env.DB, Number(new URL(req.url).searchParams.get('limit') ?? 20)));
+  }
   // Admin scripts run from the computer (no Origin); the admin token protects them.
   if (pathname.startsWith('/admin/')) {
     const cloud = await cloudAdminRoute(req, env, now);
@@ -119,6 +126,20 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
   if (RANK_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return (await rank(req, env, now, h)) ?? reply(404);
 
   const route = `${req.method} ${pathname}`;
+  if (route === 'POST /import-samples') {
+    // Bigger body than the other routes (a 20 KB sample), so it is read here.
+    if (Number(req.headers.get('Content-Length') ?? 0) > MAX_SAMPLE_BODY) return reply(413);
+    const text = await req.text();
+    if (text.length > MAX_SAMPLE_BODY) return reply(413);
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return reply(400);
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400);
+    return reply(await addSample(env.DB, body as Record<string, unknown>, req.headers.get('CF-Connecting-IP') ?? 'unknown', now));
+  }
   if (!ROUTES.includes(route)) return reply(404);
 
   const data = await readJson(req);

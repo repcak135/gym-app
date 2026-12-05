@@ -10,6 +10,7 @@ import { AUTO_MIN, ImportFormatError, PRESELECT_MIN } from '../data/csvImport';
 import { commitImport, prepareImport, type ImportChoice, type ImportPreview } from '../data/importHistory';
 import { setsLabel, workoutsLabel } from '../data/plural';
 import ExercisePicker from '../components/ExercisePicker';
+import { makeSample, SampleError, sendImportSample, xlsxToCsv } from '../data/importSample';
 import './PlansPage.css';
 import './SettingsPage.css';
 import './ImportPage.css';
@@ -18,6 +19,7 @@ import './PlanFromHistoryPage.css';
 type Step =
   | { kind: 'pick'; error?: string }
   | { kind: 'loading' }
+  | { kind: 'unknown'; sample: string; fileKind: 'csv' | 'xlsx'; sending?: boolean; sent?: boolean; error?: string }
   | { kind: 'match'; preview: ImportPreview }
   | { kind: 'saving'; preview: ImportPreview }
   | { kind: 'done'; workouts: number; sets: number; created: number };
@@ -38,24 +40,41 @@ export default function ImportPage() {
   const [choices, setChoices] = useState<Record<string, ImportChoice>>({});
   const [picking, setPicking] = useState<string | null>(null);
   const [showAuto, setShowAuto] = useState(false);
+  const [sampleApp, setSampleApp] = useState('');
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
   const nameOf = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e.name])), [exercises]);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setStep({ kind: 'loading' });
+    let text = '';
+    let fileKind: 'csv' | 'xlsx' = 'csv';
     try {
       // On a fresh install the exercise database may still be loading; matching needs all of it.
       await seedExercises();
-      const preview = await prepareImport(await file.text());
+      // Excel: the first sheet becomes CSV text, then the same detection runs (0.9.32).
+      const isXlsx = /\.xlsx$/i.test(file.name) || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      text = isXlsx ? await xlsxToCsv(await file.arrayBuffer()) : await file.text();
+      fileKind = isXlsx ? 'xlsx' : 'csv';
+      const preview = await prepareImport(text);
       setChoices(initialChoices(preview));
       setShowAuto(false);
       setStep({ kind: 'match', preview });
     } catch (e) {
-      setStep({
-        kind: 'pick',
-        error: e instanceof ImportFormatError ? e.message : S.exercises.imp.readFailed,
-      });
+      const sample = e instanceof ImportFormatError && text ? makeSample(text) : '';
+      if (sample) setStep({ kind: 'unknown', sample, fileKind });
+      else setStep({ kind: 'pick', error: e instanceof ImportFormatError ? e.message : S.exercises.imp.readFailed });
+    }
+  };
+
+  const sendSample = async () => {
+    if (step.kind !== 'unknown') return;
+    setStep({ ...step, sending: true, error: undefined });
+    try {
+      await sendImportSample({ sample: step.sample, kind: step.fileKind, app: sampleApp });
+      setStep({ ...step, sending: false, sent: true });
+    } catch (e) {
+      setStep({ ...step, sending: false, error: e instanceof SampleError && e.status === 429 ? S.exercises.imp.sendTooMany : S.exercises.imp.sendFailed });
     }
   };
 
@@ -91,10 +110,18 @@ export default function ImportPage() {
           {' '}
           {S.exercises.imp.intro2}
         </p>
-        <p className="imp-howto-title">{S.exercises.imp.howToTitle}</p>
-        <ul className="imp-notes imp-howto">
-          {S.exercises.imp.howTo.map((t) => <li key={t}>{t}</li>)}
-        </ul>
+        <section className="imp-apps" aria-labelledby="imp-apps-title">
+          <h2 id="imp-apps-title" className="imp-howto-title">{S.exercises.imp.howToTitle}</h2>
+          <ul className="imp-apps__list">
+            {S.exercises.imp.howTo.map((t) => (
+              <li key={t.app}>
+                <strong>{t.app}</strong>
+                <span className="muted">{t.where}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted imp-apps__excel">{S.exercises.imp.excelNote}</p>
+        </section>
         <ul className="imp-notes">
           <li>{S.exercises.imp.note1}</li>
           <li>{S.exercises.imp.note2}</li>
@@ -105,7 +132,7 @@ export default function ImportPage() {
           {step.kind === 'loading' ? S.exercises.imp.reading : S.exercises.imp.chooseFile}
           <input
             type="file"
-            accept=".csv,text/csv,text/comma-separated-values,text/plain"
+            accept=".csv,.xlsx,text/csv,text/comma-separated-values,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             aria-label={S.exercises.imp.fileLabel}
             disabled={step.kind === 'loading'}
             onChange={(e) => {
@@ -116,6 +143,36 @@ export default function ImportPage() {
           />
         </label>
         {step.kind === 'pick' && step.error && <p className="imp-error" role="alert">{step.error}</p>}
+      </article>
+    );
+  }
+
+  if (step.kind === 'unknown') {
+    return (
+      <article className="imp">
+        {back}
+        <h1>{step.sent ? S.exercises.imp.sentTitle : S.exercises.imp.unknownTitle}</h1>
+        {step.sent ? (
+          <p className="imp-done" role="status">{S.exercises.imp.sent}</p>
+        ) : (
+          <>
+            <p className="muted">{S.exercises.imp.unknownText}</p>
+            <p className="imp-sample__label">{S.exercises.imp.sampleLabel}</p>
+            <pre className="imp-sample" tabIndex={0} aria-label={S.exercises.imp.sampleLabel}>{step.sample}</pre>
+            <p className="muted imp-sample__privacy">{S.exercises.imp.samplePrivacy}</p>
+            <label className="name-sheet__label">
+              {S.exercises.imp.sampleApp}
+              <input className="name-sheet__input" value={sampleApp} maxLength={60} onChange={(e) => setSampleApp(e.target.value)} />
+            </label>
+            {step.error && <p className="imp-error" role="alert">{step.error}</p>}
+            <button type="button" className="plan-btn plan-btn--primary plan-btn--block" disabled={step.sending} onClick={() => void sendSample()}>
+              {step.sending ? S.exercises.imp.sending : S.exercises.imp.sendSample}
+            </button>
+          </>
+        )}
+        <button type="button" className="plan-btn plan-btn--block imp-again" onClick={() => setStep({ kind: 'pick' })}>
+          {S.exercises.imp.pickOther}
+        </button>
       </article>
     );
   }

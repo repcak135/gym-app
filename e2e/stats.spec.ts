@@ -10,7 +10,7 @@ test('statystyki: pusty stan, potem dane z importu (kafelki, mięśnie, sylwetka
 
   // import the made-up sample (Wiosło Krzywe stays a custom exercise without muscles)
   await page.goto('/#/ustawienia/import');
-  await page.getByLabel('Plik CSV').setInputFiles(FIXTURE);
+  await page.getByLabel('Plik z historią').setInputFiles(FIXTURE);
   await page.getByRole('button', { name: 'Importuj 3 treningi' }).click({ timeout: 15_000 });
   await expect(page.getByRole('status')).toContainText('Zaimportowano 3 treningi (12 serii)');
 

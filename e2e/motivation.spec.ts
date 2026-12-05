@@ -24,7 +24,7 @@ async function emptyWorkout(page: Page, weight: string, reps: string) {
 
 test('motywacja: cel tygodnia, tydzień mięśni, odznaki, rekordy, kalendarz roczny (import)', async ({ page }) => {
   await page.goto('/#/ustawienia/import');
-  await page.getByLabel('Plik CSV').setInputFiles(FIXTURE);
+  await page.getByLabel('Plik z historią').setInputFiles(FIXTURE);
   await page.getByRole('button', { name: 'Importuj 3 treningi' }).click({ timeout: 15_000 });
   await expect(page.getByRole('status')).toContainText('Zaimportowano 3 treningi');
 

@@ -19,6 +19,15 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.32',
+    date: '2026-12-05',
+    items: [
+      'Import historii: czytelna lista obsługiwanych aplikacji (Gym Day, Strong, Hevy, Lyfta) i gdzie w każdej znaleźć eksport.',
+      'Import przyjmuje też pliki Excel (.xlsx) z tych aplikacji.',
+      'Plik z nieznanej aplikacji: zamiast błędu można wysłać nam próbkę (nagłówek i najwyżej 20 wierszy, bez nicku i konta) — przed wysłaniem widać dokładnie, co pójdzie. Dodamy obsługę w kolejnej wersji.',
+    ],
+  },
+  {
     version: '0.9.31',
     date: '2026-12-05',
     items: [

@@ -5,7 +5,7 @@ const FIXTURE = fileURLToPath(new URL('../tests/fixtures/sample-export.csv', imp
 
 test('odtwórz plan z historii: import CSV, wybór dni, nowy plan', async ({ page }) => {
   await page.goto('/#/ustawienia/import');
-  await page.getByLabel('Plik CSV').setInputFiles(FIXTURE);
+  await page.getByLabel('Plik z historią').setInputFiles(FIXTURE);
   await expect(page.getByRole('heading', { name: 'Dopasuj ćwiczenia' })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Importuj 3 treningi' }).click();
   await expect(page.getByRole('status')).toContainText('Zaimportowano 3 treningi');
