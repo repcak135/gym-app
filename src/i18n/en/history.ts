@@ -187,6 +187,12 @@ const en: typeof pl = {
     no: 'No',
   },
   start: {
+    weightAria: 'Body weight',
+    weightEnter: 'Enter weight',
+    weightTitle: 'Body weight (today)',
+    weightLabel: 'Weight (kg)',
+    weightHint: 'Saved in Stats › Body.',
+    weightInvalid: 'Enter your weight in kg, e.g. 82.5.',
     title: 'Home',
     settings: 'Settings',
     liveLabel: 'Workout in progress',

@@ -3,7 +3,7 @@ import Dexie from 'dexie';
 import { db } from './db';
 import {
   saveBodyEntry, deleteBodyEntry, listBodyEntries, entryValues, metricSeries,
-  metricSummary, overview, formatChange, BODY_METRICS,
+  metricSummary, overview, formatChange, BODY_METRICS, saveWeightForDay, latestWeight,
 } from './body';
 
 beforeEach(async () => {
@@ -119,5 +119,28 @@ describe('body data', () => {
     expect((await db.workouts.get('w1'))?.name).toBe('Old');
     const id = await saveBodyEntry({ date: '2026-01-01', values: { weight: 80 } });
     expect((await db.body.get(id))?.weightKg).toBe(80);
+  });
+});
+
+describe('quick weight from Start (0.9.31)', () => {
+  it('a new day gets an entry with only the weight', async () => {
+    const id = await saveWeightForDay('2026-12-05', 82.5);
+    expect(await db.body.get(id)).toMatchObject({ date: '2026-12-05', weightKg: 82.5, measurements: {} });
+  });
+
+  it("today's entry keeps its measurements and gets the new weight; no second entry", async () => {
+    const id = await saveBodyEntry({ date: '2026-12-05', values: { weight: 80, waist: 85, bodyFat: 18 } });
+    expect(await saveWeightForDay('2026-12-05', 81)).toBe(id);
+    expect(await db.body.count()).toBe(1);
+    expect(await db.body.get(id)).toMatchObject({ weightKg: 81, bodyFatPct: 18, measurements: { waist: 85 } });
+    await expect(saveWeightForDay('2026-12-05', 0)).rejects.toThrow();
+  });
+
+  it('latestWeight is the newest dated weight, skipping entries without one', async () => {
+    await saveBodyEntry({ date: '2026-11-01', values: { weight: 84 } });
+    await saveBodyEntry({ date: '2026-12-01', values: { weight: 83 } });
+    await saveBodyEntry({ date: '2026-12-04', values: { waist: 80 } });
+    expect(latestWeight(await db.body.toArray())).toBe(83);
+    expect(latestWeight([])).toBeUndefined();
   });
 });

@@ -41,6 +41,28 @@ export async function saveBodyEntry(input: { id?: string; date: string; values: 
   return entry.id;
 }
 
+/** The newest body weight (by date), or undefined when none was ever entered. */
+export function latestWeight(entries: BodyEntry[]): number | undefined {
+  let best: BodyEntry | undefined;
+  for (const e of entries) if (valid(e.weightKg) && (!best || e.date >= best.date)) best = e;
+  return best?.weightKg;
+}
+
+/**
+ * Quick weight from Start (0.9.31): today's entry gets the new weight and keeps its other
+ * measurements; without an entry for the day a new one holds only the weight.
+ */
+export async function saveWeightForDay(date: string, kg: number): Promise<string> {
+  if (!valid(kg)) throw new Error(S.history.body.needOneValue);
+  const same = (await db.body.where('date').equals(date).toArray()).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const entry = same[same.length - 1];
+  if (entry) {
+    await db.body.update(entry.id, { weightKg: kg });
+    return entry.id;
+  }
+  return saveBodyEntry({ date, values: { weight: kg } });
+}
+
 export async function deleteBodyEntry(id: string): Promise<void> {
   await db.body.delete(id);
 }

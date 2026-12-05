@@ -1,4 +1,7 @@
 {
+  "0.9.31": [
+    "The Start screen has a small body weight button next to the settings (e.g. \"82.5 kg\"). Tap it, enter today's weight and save — it goes to Stats › Body."
+  ],
   "0.9.30": [
     "Ranking: the week now shows its dates (e.g. Nov 30 – Dec 6, Mon–Sun). A workout on Monday Nov 30 counts for this week but for November — that is why the week and the month can show different numbers.",
     "Ranking › Month: use the ‹ › arrows to look at earlier months, from November 2026 (when the ranking started).",

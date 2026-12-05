@@ -16,6 +16,7 @@ import type { Workout } from '../data/types';
 import ScanQrSheet from '../components/ScanQrSheet';
 import BackupReminder from '../components/BackupReminder';
 import WeekGoalCard from '../components/WeekGoalCard';
+import QuickWeight from '../components/QuickWeight';
 import './StartPage.css';
 import './SettingsPage.css';
 
@@ -23,6 +24,7 @@ function StartHeader() {
   return (
     <div className="start-header">
       <h1>{S.history.start.title}</h1>
+      <QuickWeight />
       <Link to="/ustawienia" className="start-settings" aria-label={S.history.start.settings}>
         <Settings size={22} aria-hidden="true" />
       </Link>

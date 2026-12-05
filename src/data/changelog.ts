@@ -19,6 +19,13 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.31',
+    date: '2026-12-05',
+    items: [
+      'Na ekranie Start, obok ustawień, jest mały przycisk z wagą ciała (np. „82,5 kg”). Dotknij, wpisz dzisiejszą wagę i zapisz — trafi do Statystyki › Ciało.',
+    ],
+  },
+  {
     version: '0.9.30',
     date: '2026-12-05',
     items: [

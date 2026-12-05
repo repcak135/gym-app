@@ -186,6 +186,12 @@ const pl = {
     no: 'Nie',
   },
   start: {
+    weightAria: 'Waga ciała',
+    weightEnter: 'Wpisz wagę',
+    weightTitle: 'Waga ciała (dziś)',
+    weightLabel: 'Waga (kg)',
+    weightHint: 'Zapisze się w Statystyki › Ciało.',
+    weightInvalid: 'Wpisz wagę w kg, np. 82,5.',
     title: 'Start',
     settings: 'Ustawienia',
     liveLabel: 'Trwa trening',

@@ -59,3 +59,25 @@ test('ciało: dodaj pomiary, zmiana od startu, wykres, edycja i usunięcie', asy
   await page.getByRole('button', { name: 'Wszystkie wymiary' }).click();
   await expect(page.getByRole('list', { name: 'Wszystkie wpisy' }).getByRole('listitem')).toHaveCount(1);
 });
+
+test('start: small weight chip saves today\'s body weight (0.9.31)', async ({ page }) => {
+  await page.goto('/#/');
+  const chip = page.getByRole('button', { name: 'Waga ciała: Wpisz wagę' });
+  await chip.click();
+  const sheet = page.getByRole('dialog', { name: 'Waga ciała (dziś)' });
+  await sheet.getByLabel('Waga (kg)').fill('abc');
+  await sheet.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('Wpisz wagę w kg');
+  await sheet.getByLabel('Waga (kg)').fill('82,5');
+  await sheet.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Waga ciała: 82,5 kg' })).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: 'docs/screenshots/start-weight.png' });
+  // Prefilled with the last value; it lands in Statystyki › Ciało.
+  await page.getByRole('button', { name: 'Waga ciała: 82,5 kg' }).click();
+  await expect(page.getByLabel('Waga (kg)')).toHaveValue('82,5');
+  await page.getByRole('button', { name: 'Anuluj' }).click();
+  await page.goto('/#/statystyki');
+  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await expect(page.getByText('82,5').first()).toBeVisible();
+});
