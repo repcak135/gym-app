@@ -122,6 +122,7 @@
 .imp-apps__list li + li { border-top: 1px solid var(--border); }
 .imp-apps__list .muted { font-size: 0.9rem; }
 .imp-apps__excel { font-size: 0.9rem; margin: var(--space-2) 0 0; }
+.imp-apps__other { font-size: 0.95rem; margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent); background: var(--surface); border-radius: var(--radius-sm); }
 .imp-sample__label { margin: var(--space-3) 0 var(--space-2); font-weight: 600; }
 .imp-sample {
   max-height: 220px;

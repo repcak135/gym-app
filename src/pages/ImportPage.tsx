@@ -121,6 +121,7 @@ export default function ImportPage() {
             ))}
           </ul>
           <p className="muted imp-apps__excel">{S.exercises.imp.excelNote}</p>
+          <p className="imp-apps__other">{S.exercises.imp.otherApp}</p>
         </section>
         <ul className="imp-notes">
           <li>{S.exercises.imp.note1}</li>

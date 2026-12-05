@@ -1,4 +1,7 @@
 {
+  "0.9.33": [
+    "History import: a clear note that a file from another app is worth choosing too: if we do not recognise it, you can send us a sample and we will add support."
+  ],
   "0.9.32": [
     "History import: a clear list of supported apps (Gym Day, Strong, Hevy, Lyfta) and where to find the export in each.",
     "Import also accepts Excel files (.xlsx) from these apps.",

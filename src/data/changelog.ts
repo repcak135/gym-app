@@ -19,6 +19,13 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.33',
+    date: '2026-12-05',
+    items: [
+      'Import historii: wyraźna informacja, że plik z innej aplikacji też warto wybrać — jeśli go nie rozpoznamy, można wysłać nam próbkę, a obsługę dodamy.',
+    ],
+  },
+  {
     version: '0.9.32',
     date: '2026-12-05',
     items: [

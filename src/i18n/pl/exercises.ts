@@ -254,6 +254,7 @@ const pl = {
       { app: 'Lyfta', where: 'Ustawienia → eksport danych → CSV.' },
     ],
     excelNote: 'Plik z tych aplikacji zapisany w Excelu (.xlsx) też zadziała.',
+    otherApp: 'Używasz innej aplikacji? Wybierz jej plik i tak. Jeśli go nie rozpoznamy, można jednym dotknięciem wysłać nam próbkę, a obsługę dodamy w kolejnej wersji.',
     intro2: 'Na iPhonie zapisz go najpierw w aplikacji Pliki (np. iCloud Drive).',
     note1: 'Rozgrzewki oznaczone w Strong, Hevy i Lyfta wchodzą jako rozgrzewki, reszta jako serie robocze. Z Gym Day wszystko wchodzi jako robocze — rozgrzewki możesz potem oznaczyć w Historii.',
     note2: 'Zaimportowane treningi nie mają czasu trwania.',

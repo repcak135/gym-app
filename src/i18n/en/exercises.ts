@@ -243,6 +243,7 @@ const en: typeof pl = {
       { app: 'Lyfta', where: 'Settings → data export → CSV.' },
     ],
     excelNote: 'A file from these apps saved in Excel (.xlsx) works too.',
+    otherApp: 'Using a different app? Choose its file anyway. If we do not recognise it, you can send us a sample with one tap and we will add support in a later version.',
     intro2: 'On an iPhone, save it in the Files app first (e.g. iCloud Drive).',
     note1: 'Warm-ups marked in Strong, Hevy and Lyfta come in as warm-ups, the rest as working sets. From Gym Day everything comes in as working sets — you can mark warm-ups later in History.',
     note2: 'Imported workouts have no duration.',
