@@ -106,7 +106,7 @@ const en: typeof pl = {
     notNow: 'Not now',
     alreadyInstalled: 'Already installed',
     sheetTitle: 'How to install on your phone',
-    alreadyInstalledNote: 'This app is already installed on this device.',
+    alreadyInstalledNote: 'This app is already installed on your device.',
   },
 
   deleteData: {

@@ -74,7 +74,7 @@ const en: typeof pl = {
   },
   cloud: {
     statusNever: 'Last cloud backup: not sent yet',
-    status: (when, time) => `Last cloud backup: ${when} ${time}`,
+    status: (when, time) => `Last cloud backup: ${when} at ${time}`,
     backAria: 'Back to settings',
     backLabel: 'Settings',
     title: 'Cloud backup',
