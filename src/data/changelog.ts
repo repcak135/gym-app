@@ -24,6 +24,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'Lista ćwiczeń w treningu: zmiana kolejności uchwytem ⠿ działa teraz płynnie. Przeciągana karta unosi się nad resztą, pozostałe rozsuwają się, a przerywana ramka pokazuje, gdzie wyląduje.',
       'Przy dłuższej liście wystarczy przytrzymać kartę przy górnej lub dolnej krawędzi ekranu, a lista sama się przewinie.',
+      'Android: ikonka powiadomienia na pasku u góry to teraz banan, a nie biały kwadrat.',
     ],
   },
   {

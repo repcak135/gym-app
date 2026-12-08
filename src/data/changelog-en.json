@@ -1,7 +1,8 @@
 {
   "0.9.38": [
     "Exercise list during a workout: reordering with the ⠿ handle is now smooth. The card you drag lifts above the others, the rest slide out of the way, and a dashed frame shows where it will land.",
-    "In a longer list, hold the card near the top or bottom edge of the screen and the list scrolls by itself."
+    "In a longer list, hold the card near the top or bottom edge of the screen and the list scrolls by itself.",
+    "Android: the small notification icon in the status bar is now a banana instead of a white square."
   ],
   "0.9.37": [
     "The end-of-rest notification tells the server when it really reached the phone (only the time and the browser model, nothing is stored) to help find the cause of delays on Android."

@@ -35,7 +35,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(Promise.all([ack, self.registration.showNotification(title, {
       body: data.body || 'Czas na kolejną serię',
       icon: 'pwa-192x192.png',
-      badge: 'pwa-64x64.png',
+      // Android draws the badge from its alpha channel only: white banana on transparent (0.9.38).
+      badge: 'badge-96.png',
       // 'month' = the 1st-of-month summary (0.9.34); it must not replace a rest notification.
       tag: data.tag || 'rest',
       renotify: true,
