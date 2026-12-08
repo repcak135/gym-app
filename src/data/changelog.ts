@@ -19,6 +19,13 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.44',
+    date: '2026-12-08',
+    items: [
+      'Zmiany z treningu zapisane do planu: ćwiczenie dodane na początku albo w środku treningu trafia w to samo miejsce planu, a nie na koniec.',
+    ],
+  },
+  {
     version: '0.9.43',
     date: '2026-12-08',
     items: [

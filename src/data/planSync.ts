@@ -5,7 +5,8 @@ import type { PlanDay, PlanItem, Workout, WorkoutExercise } from './types';
 
 export type PlanChange =
   | { kind: 'swap'; index: number; fromExerciseId: string; toExerciseId: string }
-  | { kind: 'add'; exerciseId: string; item: PlanItem }
+  /** after: the exercise it followed in the workout (null = first), so it lands in the same place. */
+  | { kind: 'add'; exerciseId: string; item: PlanItem; after?: string | null }
   | { kind: 'remove'; exerciseId: string }
   | { kind: 'sets'; exerciseId: string; from: number; to: number } // working sets
   | { kind: 'warmups'; exerciseId: string; from: number; to: number }
@@ -78,10 +79,19 @@ export async function diffWorkoutVsPlan(workoutId: string): Promise<PlanChange[]
     changes.push({ kind: 'remove', exerciseId: it.exerciseId });
   }
 
+  // Added exercises keep their place: each remembers the workout exercise before it that the plan
+  // will hold (it used to be appended at the end; found by a Codex review, 0.9.44).
+  let prev: string | null = null;
   for (const ex of w.exercises) {
-    if (planIds.has(ex.exerciseId) || swappedTo.has(ex.exerciseId)) continue;
+    if (planIds.has(ex.exerciseId) || swappedTo.has(ex.exerciseId)) {
+      prev = ex.exerciseId;
+      continue;
+    }
     const item = itemFromDone(ex, done.get(ex.exerciseId));
-    if (item) changes.push({ kind: 'add', exerciseId: ex.exerciseId, item });
+    if (item) {
+      changes.push({ kind: 'add', exerciseId: ex.exerciseId, item, after: prev });
+      prev = ex.exerciseId;
+    }
   }
 
   // Set counts: compare the structure the user kept (sets added or removed on purpose,
@@ -136,7 +146,10 @@ export async function applyPlanChanges(planId: string, dayId: string, changes: P
       if (c.kind === 'remove') day.items = day.items.filter((x) => x.exerciseId !== c.exerciseId);
     }
     for (const c of changes) {
-      if (c.kind === 'add') day.items.push({ ...c.item });
+      if (c.kind !== 'add') continue;
+      const at = c.after === undefined ? -2 : c.after === null ? -1 : day.items.findIndex((x) => x.exerciseId === c.after);
+      if (at === -2 || (c.after && at < 0)) day.items.push({ ...c.item }); // no position known
+      else day.items.splice(at + 1, 0, { ...c.item });
     }
     const orderChange = changes.find((c): c is Extract<PlanChange, { kind: 'order' }> => c.kind === 'order');
     if (orderChange) {

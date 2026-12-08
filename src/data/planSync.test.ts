@@ -172,6 +172,21 @@ describe('applyPlanChanges', () => {
     expect(await diffWorkoutVsPlan(w.id)).toEqual([]);
   });
 
+  it('an exercise added at the start or in the middle keeps that place in the plan', async () => {
+    const { plan, day } = await setup(['a', 'b']);
+    const w = await startWorkout({ planId: plan.id, dayId: day.id });
+    await addExercises(w.id, ['m', 'z']);
+    // workout order: z, a, m, b
+    await moveExercise(w.id, 3, 0);
+    await moveExercise(w.id, 3, 2);
+    expect((await db.workouts.get(w.id))!.exercises!.map((e) => e.exerciseId)).toEqual(['z', 'a', 'm', 'b']);
+    await completeAll(w.id);
+    await ended(w.id);
+    await applyPlanChanges(plan.id, day.id, await diffWorkoutVsPlan(w.id));
+    expect((await db.plans.get(plan.id))!.days[0].items.map((i) => i.exerciseId)).toEqual(['z', 'a', 'm', 'b']);
+    expect(await diffWorkoutVsPlan(w.id)).toEqual([]);
+  });
+
   it('round trip: diff then apply leaves no further diff', async () => {
     const { plan, day } = await setup();
     const w = await startWorkout({ planId: plan.id, dayId: day.id });

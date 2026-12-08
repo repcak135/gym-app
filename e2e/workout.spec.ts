@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
+
+// Seeding can read the settings row before the app stored lastSeenVersion; workouts plus no version
+// then look like an update and "Co nowego" covered the screen (flaky timeouts since 0.9.40).
+const VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 const BENCH = 'Wyciskanie sztangi na ławce płaskiej';
 const SQUAT = 'Przysiad ze sztangą';
@@ -318,7 +323,7 @@ test('trudność: ustawienie „pytaj po zaliczeniu” otwiera arkusz, X zamyka,
 async function seedDb(page: Page, data: { plans?: unknown[]; workouts?: unknown[]; sets?: unknown[] }) {
   await page.goto('/#/');
   await expect(page.getByRole('navigation')).toBeVisible();
-  await page.evaluate(async (d) => {
+  await page.evaluate(async ([d, version]) => {
     await new Promise<void>((resolve, reject) => {
       const req = indexedDB.open('gym-app');
       req.onerror = () => reject(req.error);
@@ -330,12 +335,12 @@ async function seedDb(page: Page, data: { plans?: unknown[]; workouts?: unknown[
         // keep the existing settings row (exercise db version etc.), only add the active plan
         const st = tx.objectStore('settings');
         const get = st.get('app');
-        get.onsuccess = () => st.put({ ...(get.result ?? { key: 'app' }), activePlanId: 'p1' });
+        get.onsuccess = () => st.put({ lastSeenVersion: version, ...(get.result ?? { key: 'app' }), activePlanId: 'p1' });
         tx.oncomplete = () => { db.close(); resolve(); };
         tx.onerror = () => reject(tx.error);
       };
     });
-  }, data);
+  }, [data, VERSION] as const);
 }
 
 /** Plan with one day (exercise x-prog, 2 × 8–12) and `sessions` finished workouts of [30×12, 30×10], oldest first. */
