@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { waitForAppReady } from './appReady';
 
 // Monthly recap (0.9.34): Start card on days 1–7, detail with share image, archive in Statystyki.
 // The clock is set to 5 December 2026, so the card is about November.
@@ -6,6 +7,7 @@ import { test, expect, type Page } from '@playwright/test';
 const NOW = new Date(2026, 11, 5, 19, 0).getTime();
 
 async function seed(page: Page) {
+  await waitForAppReady(page);
   await page.evaluate(() => {
     const day = (m: number, d: number, h = 18) => new Date(2026, m - 1, d, h).getTime();
     const workouts: object[] = [];

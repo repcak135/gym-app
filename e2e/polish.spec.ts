@@ -1,9 +1,11 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { waitForAppReady } from './appReady';
 
 /** Puts rows straight into the app's IndexedDB, then reloads so the app reads them. */
 async function seed(page: Page, data: { plans?: unknown[]; workouts?: unknown[]; sets?: unknown[] }) {
   await page.goto('/#/');
   await expect(page.getByRole('navigation')).toBeVisible();
+  await waitForAppReady(page);
   await page.evaluate(async (d) => {
     await new Promise<void>((resolve, reject) => {
       const req = indexedDB.open('gym-app');
@@ -18,6 +20,10 @@ async function seed(page: Page, data: { plans?: unknown[]; workouts?: unknown[];
       };
     });
   }, data);
+  // Raw IndexedDB writes bypass Dexie, whose live-query cache could still hold the Start screen's
+  // empty result (History then said "Brak treningów"): a reload starts with a fresh Dexie.
+  await page.reload();
+  await expect(page.getByRole('navigation')).toBeVisible();
 }
 
 const plan = (id: string, name: string, days: { id: string; name: string; items?: unknown[] }[] = []) => ({
