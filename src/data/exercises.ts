@@ -470,11 +470,17 @@ export async function deleteCustomExercise(
 
 /** Saves the user's other names for an exercise (trimmed, no duplicates); none → the field is removed. */
 export async function setUserNames(id: string, names: string[]): Promise<void> {
-  const seen = new Set<string>();
-  const clean = names
-    .map((n) => n.trim().replace(/\s+/g, ' '))
-    .filter((n) => n !== '' && !seen.has(n.toLowerCase()) && !!seen.add(n.toLowerCase()));
+  await changeUserNames(id, () => names);
+}
+
+/** Changes the list as it is in the database at that moment, so two quick taps (add, then remove)
+ *  never work from the same stale list and undo each other. */
+export async function changeUserNames(id: string, fn: (current: string[]) => string[]): Promise<void> {
   await db.exercises.where('id').equals(id).modify((e) => {
+    const seen = new Set<string>();
+    const clean = fn(e.userNames ?? [])
+      .map((n) => n.trim().replace(/\s+/g, ' '))
+      .filter((n) => n !== '' && !seen.has(n.toLowerCase()) && !!seen.add(n.toLowerCase()));
     if (clean.length > 0) e.userNames = clean;
     else delete e.userNames;
   });

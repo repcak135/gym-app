@@ -13,6 +13,7 @@ import {
   setCurrentIndex,
   extendRest,
   skipRest,
+  endRest,
   swapExercise,
   removeExercise,
   moveExercise,
@@ -73,6 +74,14 @@ describe('startWorkout', () => {
     const b = await startWorkout({});
     expect(b.id).toBe(a.id);
     expect(a.name).toBe('Trening');
+  });
+
+  it('a rest timer or swipe that lands after the workout was deleted does nothing', async () => {
+    await expect(endRest('gone')).resolves.toBeUndefined();
+    await expect(skipRest('gone')).resolves.toBeUndefined();
+    await expect(extendRest('gone', 15)).resolves.toBeUndefined();
+    await expect(setCurrentIndex('gone', 1)).resolves.toBeUndefined();
+    expect(await db.workouts.count()).toBe(0);
   });
 
   it('a double tap (two starts at once) opens only one workout', async () => {

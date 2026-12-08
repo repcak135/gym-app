@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
 import { S, getLang } from '../i18n';
-import { setUserNames } from '../data/exercises';
+import { changeUserNames } from '../data/exercises';
 import { SLANG } from '../data/slang';
 import type { Exercise } from '../data/types';
 
@@ -19,7 +19,7 @@ export default function OtherNames({ exercise }: { exercise: Exercise }) {
   const add = () => {
     const name = text.trim();
     if (!name) return;
-    void setUserNames(exercise.id, [...own, name]);
+    void changeUserNames(exercise.id, (cur) => [...cur, name]);
     setText('');
   };
 
@@ -35,7 +35,7 @@ export default function OtherNames({ exercise }: { exercise: Exercise }) {
                 type="button"
                 className="other-names__remove"
                 aria-label={S.exercises.otherNames.remove(n)}
-                onClick={() => void setUserNames(exercise.id, own.filter((x) => x !== n))}
+                onClick={() => void changeUserNames(exercise.id, (cur) => cur.filter((x) => x !== n))}
               >
                 <X size={14} aria-hidden="true" />
               </button>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 import { db } from '../data/db';
 import { S } from '../i18n';
@@ -42,6 +42,7 @@ export default function ExerciseForm({
   const [measure, setMeasure] = useState<Measure>('reps');
   const [deltHeads, setDeltHeads] = useState<DeltHead[]>([]);
   const [noteText, setNoteText] = useState('');
+  const createdId = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Fill the form once when editing.
@@ -82,8 +83,14 @@ export default function ExerciseForm({
         await updateCustomExercise(exerciseId, input);
         await saveNote(exerciseId, noteText);
         onSaved(exerciseId);
+      } else if (createdId.current) {
+        // The exercise was created on an earlier try whose note failed: update it, never a second copy.
+        await updateCustomExercise(createdId.current, input);
+        await saveNote(createdId.current, noteText);
+        onSaved(createdId.current);
       } else {
         const created = await createCustomExercise(input);
+        createdId.current = created.id;
         await saveNote(created.id, noteText);
         onSaved(created.id);
       }

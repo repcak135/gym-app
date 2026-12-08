@@ -156,6 +156,18 @@ async function mutateWorkout(workoutId: string, fn: (w: Workout) => void): Promi
   });
 }
 
+/** Rest timer and pager state: a timer or swipe that lands just after the workout was finished or
+ *  deleted has nothing left to change, so it is skipped instead of reported as a crash (0.9.41; an
+ *  iPhone sent "Nie znaleziono treningu" from Start). */
+async function mutateIfExists(workoutId: string, fn: (w: Workout) => void): Promise<void> {
+  await db.transaction('rw', db.workouts, async () => {
+    const w = await db.workouts.get(workoutId);
+    if (!w) return;
+    fn(w);
+    await db.workouts.put(w);
+  });
+}
+
 export async function addExercises(workoutId: string, exerciseIds: string[]): Promise<void> {
   const s = await getSettings();
   const w = await db.workouts.get(workoutId);
@@ -470,13 +482,13 @@ export async function uncompleteSet(setId: string): Promise<void> {
 export async function setCurrentIndex(workoutId: string, index: number): Promise<void> {
   // NaN came from a 0-wide pager (app hidden mid-scroll) and crashed the workout screen (0.9.14).
   if (!Number.isFinite(index)) return;
-  await mutateWorkout(workoutId, (w) => {
+  await mutateIfExists(workoutId, (w) => {
     w.currentIndex = Math.max(0, Math.min(index, (w.exercises?.length ?? 1) - 1));
   });
 }
 
 export async function skipRest(workoutId: string): Promise<void> {
-  await mutateWorkout(workoutId, (w) => {
+  await mutateIfExists(workoutId, (w) => {
     w.restEndsAt = undefined;
     w.restTotalSec = undefined;
     w.restEndedAt = undefined;
@@ -485,7 +497,7 @@ export async function skipRest(workoutId: string): Promise<void> {
 
 /** The rest ran out on its own: clear it but remember when, for the "Koniec przerwy" bar. */
 export async function endRest(workoutId: string): Promise<void> {
-  await mutateWorkout(workoutId, (w) => {
+  await mutateIfExists(workoutId, (w) => {
     if (w.restEndsAt !== undefined) w.restEndedAt = w.restEndsAt;
     w.restEndsAt = undefined;
     w.restTotalSec = undefined;
@@ -493,7 +505,7 @@ export async function endRest(workoutId: string): Promise<void> {
 }
 
 export async function extendRest(workoutId: string, sec: number, now = Date.now()): Promise<void> {
-  await mutateWorkout(workoutId, (w) => {
+  await mutateIfExists(workoutId, (w) => {
     const base = Math.max(w.restEndsAt ?? now, now);
     w.restEndsAt = base + sec * 1000;
     w.restTotalSec = (w.restTotalSec ?? 0) + sec;

@@ -40,6 +40,14 @@ export function migrateSound<T extends { restSound?: boolean; restSoundPreset?: 
   return merged;
 }
 
+/** Changes the plate list as stored at that moment (two quick taps must not overwrite each other). */
+export async function changePlates(fn: (current: number[]) => number[]): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const current = await getSettings();
+    await db.settings.put({ ...current, plates: fn(current.plates ?? []).sort((a, b) => b - a), key: 'app' });
+  });
+}
+
 export async function updateSettings(patch: Partial<Omit<AppSettings, 'key'>>): Promise<AppSettings> {
   // One transaction, so quick successive changes cannot overwrite each other.
   return db.transaction('rw', db.settings, async () => {

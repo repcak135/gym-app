@@ -14,7 +14,7 @@ import { REST_SOUND_PRESETS, presetHasSound, previewSound, setBreakSilent, setSo
 import { isAndroid, isIOS } from '../audio/backgroundRest';
 import { parseWeight } from '../data/progression';
 
-import { getSettings, updateSettings, WEIGHT_STEP_OPTIONS, BAR_WEIGHT_OPTIONS } from '../data/settings';
+import { changePlates, getSettings, updateSettings, WEIGHT_STEP_OPTIONS, BAR_WEIGHT_OPTIONS } from '../data/settings';
 import { REST_OPTIONS, formatRest } from '../data/plans';
 import { clampGoal } from '../data/motivation';
 import { EFFORT_OPTIONS } from '../data/setTargets';
@@ -495,7 +495,7 @@ function PlatesRow({ plates }: { plates: number[] }) {
     if (n === null || n <= 0 || n > 100) return setError(S.settings.weight.plateError);
     setError(null);
     setText('');
-    if (!plates.includes(n)) void updateSettings({ plates: [...plates, n].sort((a, b) => b - a) });
+    void changePlates((cur) => (cur.includes(n) ? cur : [...cur, n]));
   };
   return (
     <div className="settings-plates">
@@ -507,7 +507,7 @@ function PlatesRow({ plates }: { plates: number[] }) {
             <button
               type="button"
               aria-label={S.settings.weight.removePlateAria(kg(p))}
-              onClick={() => void updateSettings({ plates: plates.filter((x) => x !== p) })}
+              onClick={() => void changePlates((cur) => cur.filter((x) => x !== p))}
             >
               <X size={14} aria-hidden="true" />
             </button>
