@@ -38,6 +38,8 @@ import PlanFromHistoryPage from './pages/PlanFromHistoryPage';
 import BackupPage from './pages/BackupPage';
 import CloudPage from './pages/CloudPage';
 import RecommendPage from './pages/RecommendPage';
+import FeedbackPage from './pages/FeedbackPage';
+import { noteScreen } from './feedback/feedback';
 import CloudSync from './cloud/CloudSync';
 import WorkoutPage from './pages/WorkoutPage';
 import WorkoutSummaryPage from './pages/WorkoutSummaryPage';
@@ -50,6 +52,7 @@ function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    noteScreen(pathname); // the feedback form shows (and sends) the last screen before Ustawienia
   }, [pathname]);
   return null;
 }
@@ -162,6 +165,7 @@ export default function App() {
           <Route path="/ustawienia/plan-z-historii" element={<PlanFromHistoryPage />} />
           <Route path="/ustawienia/kopia" element={<BackupPage />} />
           <Route path="/ustawienia/polec" element={<RecommendPage />} />
+          <Route path="/ustawienia/zglos" element={<FeedbackPage />} />
           <Route path="/ustawienia/chmura" element={<CloudPage />} />
           <Route path="/trening" element={<WorkoutPage />} />
           <Route path="/trening/podsumowanie/:id" element={<WorkoutSummaryPage />} />

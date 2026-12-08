@@ -1,4 +1,7 @@
 {
+  "0.9.39": [
+    "New: Settings › “Report a bug or idea”. Describe what does not work or what is missing, and add up to 3 screenshots and 1 screen recording. Before sending you see exactly what reaches us."
+  ],
   "0.9.38": [
     "Exercise list during a workout: reordering with the ⠿ handle is now smooth. The card you drag lifts above the others, the rest slide out of the way, and a dashed frame shows where it will land.",
     "In a longer list, hold the card near the top or bottom edge of the screen and the list scrolls by itself.",

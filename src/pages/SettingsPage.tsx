@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
-import { ArrowLeft, Calculator, ChevronRight, Smartphone, Sparkles, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Calculator, ChevronRight, Smartphone, Sparkles, UserPlus, MessageSquareText, X } from 'lucide-react';
 import PlateCalculatorSheet from '../components/PlateCalculatorSheet';
 import WhatsNewSheet from '../components/WhatsNewSheet';
 import InstallGuideSheet from '../components/InstallGuide';
@@ -109,6 +109,12 @@ export default function SettingsPage() {
       <Link to="/ustawienia/polec" className="settings-row settings-link settings-recommend">
         <span className="settings-row__label">
           <UserPlus size={18} aria-hidden="true" /> {S.settings.recommend.row}
+        </span>
+        <ChevronRight size={20} aria-hidden="true" />
+      </Link>
+      <Link to="/ustawienia/zglos" className="settings-row settings-link settings-recommend">
+        <span className="settings-row__label">
+          <MessageSquareText size={18} aria-hidden="true" /> {S.settings.feedback.row}
         </span>
         <ChevronRight size={20} aria-hidden="true" />
       </Link>

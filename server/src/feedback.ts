@@ -1,0 +1,163 @@
+// In-app feedback (0.9.39): "Zgłoś błąd lub pomysł" in Ustawienia.
+// The phone first sends the text and the metadata the person saw (POST /feedback → {id}), then each
+// picture or screen recording in its own request (POST /feedback/<id>/file), so no single body is big.
+// Free tier: ≤ 100 items a day, 5 per IP per hour, newest 300 / 180 days, ≤ 2 GB of media in R2.
+import { sha256Hex } from './accounts';
+import { isId, newId } from './validate';
+
+export const MAX_FEEDBACK_BODY = 16 * 1024;
+export const MAX_TEXT = 2000;
+export const PER_IP_HOUR = 5;
+export const PER_DAY = 100;
+export const KEEP_ITEMS = 300;
+export const MAX_AGE_MS = 180 * 24 * 3600_000;
+export const MAX_IMAGES = 3;
+export const MAX_VIDEOS = 1;
+/** The phone shrinks pictures to ≤ 400 KB; a little room for PNG/odd encoders. */
+export const MAX_IMAGE_BYTES = 600 * 1024;
+export const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
+/** Files may follow their item only for this long (the id is the upload key). */
+export const UPLOAD_WINDOW_MS = 3600_000;
+export const MAX_MEDIA_BYTES = 2 * 1024 ** 3;
+
+const TYPES: Record<string, { kind: 'image' | 'video'; ext: string }> = {
+  'image/jpeg': { kind: 'image', ext: 'jpg' },
+  'image/png': { kind: 'image', ext: 'png' },
+  'image/webp': { kind: 'image', ext: 'webp' },
+  'video/mp4': { kind: 'video', ext: 'mp4' },
+  'video/webm': { kind: 'video', ext: 'webm' },
+  'video/quicktime': { kind: 'video', ext: 'mov' },
+};
+
+const clean = (v: unknown, max: number, oneLine = true) => {
+  if (typeof v !== 'string') return '';
+  const s = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, '');
+  return (oneLine ? s.replace(/[\r\n\t]+/g, ' ') : s).trim().slice(0, max);
+};
+
+export type FeedbackItem = { kind: 'bug' | 'idea' | 'other'; text: string; contact: string; version: string; device: string; lang: string; screen: string };
+
+export function parseFeedback(b: Record<string, unknown>): FeedbackItem | null {
+  if (typeof b.text !== 'string' || b.text.length > MAX_TEXT + 200) return null;
+  const text = clean(b.text, MAX_TEXT, false);
+  if (!text) return null;
+  return {
+    kind: b.kind === 'bug' || b.kind === 'idea' ? b.kind : 'other',
+    text,
+    contact: clean(b.contact, 80),
+    version: clean(b.version, 20),
+    device: clean(b.device, 60),
+    lang: b.lang === 'en' ? 'en' : 'pl',
+    screen: clean(b.screen, 100),
+  };
+}
+
+type Db = D1Database;
+type Bucket = Pick<R2Bucket, 'put' | 'delete' | 'get'>;
+
+/** Old items, items past the newest 300, then media past 2 GB (oldest first): rows and R2 objects. */
+async function prune(db: Db, r2: Bucket, now: number): Promise<void> {
+  const gone = (
+    await db
+      .prepare('SELECT id FROM feedback WHERE received_at < ? OR id NOT IN (SELECT id FROM feedback ORDER BY received_at DESC, rowid DESC LIMIT ?)')
+      .bind(now - MAX_AGE_MS, KEEP_ITEMS)
+      .all<{ id: string }>()
+  ).results.map((r) => r.id);
+  for (const id of gone) await removeItem(db, r2, id);
+  const total = (await db.prepare('SELECT COALESCE(SUM(size), 0) AS s FROM feedback_files').first<{ s: number }>())?.s ?? 0;
+  if (total <= MAX_MEDIA_BYTES) return;
+  // Over the media cap: drop the files (not the text) of the oldest items until it fits.
+  let over = total - MAX_MEDIA_BYTES;
+  const files = (
+    await db.prepare('SELECT feedback_id, n, object_key, size FROM feedback_files ORDER BY received_at ASC').all<{ feedback_id: string; n: number; object_key: string; size: number }>()
+  ).results;
+  const drop: typeof files = [];
+  for (const f of files) {
+    if (over <= 0) break;
+    drop.push(f);
+    over -= f.size;
+  }
+  if (!drop.length) return;
+  await r2.delete(drop.map((f) => f.object_key));
+  await db.batch(drop.map((f) => db.prepare('DELETE FROM feedback_files WHERE feedback_id = ? AND n = ?').bind(f.feedback_id, f.n)));
+}
+
+export async function removeItem(db: Db, r2: Bucket, id: string): Promise<boolean> {
+  const keys = (await db.prepare('SELECT object_key FROM feedback_files WHERE feedback_id = ?').bind(id).all<{ object_key: string }>()).results.map((r) => r.object_key);
+  if (keys.length) await r2.delete(keys);
+  const res = await db.batch([
+    db.prepare('DELETE FROM feedback_files WHERE feedback_id = ?').bind(id),
+    db.prepare('DELETE FROM feedback WHERE id = ?').bind(id),
+  ]);
+  return (res[1]?.meta?.changes ?? 0) > 0;
+}
+
+/** 200 {id}, 400 bad body, 429 too many. */
+export async function addFeedback(db: Db, r2: Bucket, b: Record<string, unknown>, ip: string, now: number): Promise<{ status: number; id?: string }> {
+  const f = parseFeedback(b);
+  if (!f) return { status: 400 };
+  const key = `feedback:${await sha256Hex(`ip:${ip}`)}`;
+  const mine = await db.prepare('SELECT COUNT(*) AS n FROM attempts WHERE key = ? AND at > ?').bind(key, now - 3600_000).first<{ n: number }>();
+  if ((mine?.n ?? 0) >= PER_IP_HOUR) return { status: 429 };
+  const today = await db.prepare('SELECT COUNT(*) AS n FROM feedback WHERE received_at > ?').bind(now - 24 * 3600_000).first<{ n: number }>();
+  if ((today?.n ?? 0) >= PER_DAY) return { status: 429 };
+  const id = newId();
+  await db.batch([
+    db
+      .prepare('INSERT INTO feedback (id, received_at, kind, text, contact, version, device, lang, screen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, now, f.kind, f.text, f.contact, f.version, f.device, f.lang, f.screen),
+    db.prepare('INSERT INTO attempts (key, at) VALUES (?, ?)').bind(key, now),
+    db.prepare('DELETE FROM attempts WHERE at < ?').bind(now - 3600_000),
+  ]);
+  await prune(db, r2, now);
+  return { status: 200, id };
+}
+
+/** 204 stored; 400 bad type/empty; 404 unknown id or upload window over; 409 too many files; 413 too big. */
+export async function addFile(db: Db, r2: Bucket, id: string, contentType: string, data: ArrayBuffer, now: number): Promise<number> {
+  if (!isId(id)) return 404;
+  const t = TYPES[contentType.split(';')[0].trim().toLowerCase()];
+  if (!t || data.byteLength === 0) return 400;
+  if (data.byteLength > (t.kind === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES)) return 413;
+  const item = await db.prepare('SELECT received_at FROM feedback WHERE id = ?').bind(id).first<{ received_at: number }>();
+  if (!item || now - item.received_at > UPLOAD_WINDOW_MS) return 404;
+  const files = (await db.prepare('SELECT n, kind FROM feedback_files WHERE feedback_id = ?').bind(id).all<{ n: number; kind: string }>()).results;
+  const same = files.filter((x) => x.kind === t.kind).length;
+  if (same >= (t.kind === 'image' ? MAX_IMAGES : MAX_VIDEOS)) return 409;
+  const n = files.reduce((m, x) => Math.max(m, x.n), 0) + 1;
+  const objectKey = `feedback/${id}/${n}.${t.ext}`;
+  await r2.put(objectKey, data, { httpMetadata: { contentType } });
+  await db
+    .prepare('INSERT INTO feedback_files (feedback_id, n, object_key, kind, content_type, size, received_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, n, objectKey, t.kind, contentType, data.byteLength, now)
+    .run();
+  await prune(db, r2, now);
+  return 204;
+}
+
+/** Newest first, for server/read-feedback.mjs. */
+export async function listFeedback(db: Db, limit: number) {
+  const n = Math.min(Math.max(Number.isFinite(limit) ? limit : 20, 1), KEEP_ITEMS);
+  const items = (
+    await db
+      .prepare('SELECT id, received_at AS receivedAt, kind, text, contact, version, device, lang, screen FROM feedback ORDER BY received_at DESC, rowid DESC LIMIT ?')
+      .bind(n)
+      .all<Record<string, unknown> & { id: string }>()
+  ).results;
+  if (!items.length) return [];
+  const files = (
+    await db
+      .prepare(`SELECT feedback_id, n, kind, content_type AS contentType, size, object_key FROM feedback_files WHERE feedback_id IN (${items.map(() => '?').join(',')}) ORDER BY n`)
+      .bind(...items.map((i) => i.id))
+      .all<{ feedback_id: string; n: number; kind: string; contentType: string; size: number; object_key: string }>()
+  ).results;
+  return items.map((i) => ({
+    ...i,
+    files: files.filter((f) => f.feedback_id === i.id).map((f) => ({ n: f.n, kind: f.kind, contentType: f.contentType, size: f.size, ext: f.object_key.split('.').pop() })),
+  }));
+}
+
+export async function fileKey(db: Db, id: string, n: number): Promise<string | null> {
+  if (!isId(id) || !Number.isInteger(n)) return null;
+  return (await db.prepare('SELECT object_key FROM feedback_files WHERE feedback_id = ? AND n = ?').bind(id, n).first<{ object_key: string }>())?.object_key ?? null;
+}

@@ -19,6 +19,13 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.39',
+    date: '2026-12-08',
+    items: [
+      'Nowe: Ustawienia › „Zgłoś błąd lub pomysł”. Wystarczy opisać, co nie działa albo czego brakuje, i dodać do 3 zrzutów ekranu oraz 1 nagranie ekranu. Przed wysłaniem widać dokładnie, co trafi do nas.',
+    ],
+  },
+  {
     version: '0.9.38',
     date: '2026-12-08',
     items: [

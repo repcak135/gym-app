@@ -4,6 +4,7 @@ import { ErrorLogCore, parseReport, type ListStorage } from './errors';
 import { rankRoute, type RankEnv } from './accounts';
 import { cloudAdminRoute, cloudRoute } from './cloud';
 import { addSample, listSamples, MAX_SAMPLE_BODY } from './importSamples';
+import { addFeedback, addFile, fileKey, listFeedback, MAX_FEEDBACK_BODY, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, removeItem } from './feedback';
 import { asLang, forgetMonthPush, refreshMonthPush, runMonthPush, saveMonthPush } from './monthPush';
 import type { PushSub, Vapid } from './webpush';
 
@@ -44,6 +45,26 @@ async function readErrors(req: Request, env: Env): Promise<Response> {
   const limit = new URL(req.url).searchParams.get('limit') ?? '100';
   const log = env.ERRORS.get(env.ERRORS.idFromName('log'));
   return log.fetch(`https://log/list?limit=${encodeURIComponent(limit)}`);
+}
+
+/** GET /feedback?limit, GET /feedback/<id>/file/<n>, DELETE /feedback/<id>: Bearer ERRORS_TOKEN, no Origin. */
+async function feedbackAdmin(req: Request, env: Env, pathname: string): Promise<Response | null> {
+  if (req.method !== 'GET' && req.method !== 'DELETE') return null;
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+  if (!env.ERRORS_TOKEN || !sameSecret(token, env.ERRORS_TOKEN)) return new Response('unauthorized', { status: 401 });
+  if (req.method === 'GET' && pathname === '/feedback') {
+    return Response.json(await listFeedback(env.DB, Number(new URL(req.url).searchParams.get('limit') ?? 20)));
+  }
+  const file = /^\/feedback\/([0-9a-f]{32})\/file\/(\d+)$/.exec(pathname);
+  if (req.method === 'GET' && file) {
+    const key = await fileKey(env.DB, file[1], Number(file[2]));
+    const obj = key ? await env.BACKUPS.get(key) : null;
+    if (!obj) return new Response(null, { status: 404 });
+    return new Response(obj.body as BodyInit, { headers: { 'Content-Type': 'application/octet-stream' } });
+  }
+  const item = /^\/feedback\/([0-9a-f]{32})$/.exec(pathname);
+  if (req.method === 'DELETE' && item) return new Response(null, { status: (await removeItem(env.DB, env.BACKUPS, item[1])) ? 204 : 404 });
+  return new Response(null, { status: 404 });
 }
 
 /** Durable Object bound in wrangler.toml: one per device id. */
@@ -113,6 +134,11 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
     if (!env.ERRORS_TOKEN || !sameSecret(token, env.ERRORS_TOKEN)) return new Response('unauthorized', { status: 401 });
     return Response.json(await listSamples(env.DB, Number(new URL(req.url).searchParams.get('limit') ?? 20)));
   }
+  if (pathname === '/feedback' || pathname.startsWith('/feedback/')) {
+    // CLI only (server/read-feedback.mjs): list, download a file, delete an item. Same token as crash reports.
+    const admin = await feedbackAdmin(req, env, pathname);
+    if (admin) return admin;
+  }
   // Admin scripts run from the computer (no Origin); the admin token protects them.
   if (pathname.startsWith('/admin/')) {
     if (req.method === 'POST' && pathname === '/admin/month-push') {
@@ -152,6 +178,30 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400);
     return reply(await addSample(env.DB, body as Record<string, unknown>, req.headers.get('CF-Connecting-IP') ?? 'unknown', now));
+  }
+  if (route === 'POST /feedback') {
+    if (Number(req.headers.get('Content-Length') ?? 0) > MAX_FEEDBACK_BODY) return reply(413);
+    const text = await req.text();
+    if (text.length > MAX_FEEDBACK_BODY) return reply(413);
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return reply(400);
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400);
+    const r = await addFeedback(env.DB, env.BACKUPS, body as Record<string, unknown>, req.headers.get('CF-Connecting-IP') ?? 'unknown', now);
+    return r.id ? reply(200, { id: r.id }) : reply(r.status);
+  }
+  const fileRoute = /^\/feedback\/([0-9a-f]{32})\/file$/.exec(pathname);
+  if (req.method === 'POST' && fileRoute) {
+    // One picture (≤ 600 KB) or one screen recording (≤ 15 MB) per request, raw bytes.
+    const cap = Math.max(MAX_IMAGE_BYTES, MAX_VIDEO_BYTES);
+    const len = Number(req.headers.get('Content-Length') ?? 0);
+    if (len > cap) return reply(413);
+    const data = await req.arrayBuffer();
+    if (data.byteLength > cap) return reply(413);
+    return reply(await addFile(env.DB, env.BACKUPS, fileRoute[1], req.headers.get('Content-Type') ?? '', data, now));
   }
   if (!ROUTES.includes(route)) return reply(404);
 
