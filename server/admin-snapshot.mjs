@@ -3,7 +3,7 @@
 //   node server/admin-snapshot.mjs
 // Output: C:\Claude\gym-app-private\server-snapshot\ (replaced each run). Files are split into
 // parts below 14 MB, because the Drive backup script skips single files over 15 MB.
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { adminGet } from './admin-lib.mjs';
 
@@ -51,7 +51,17 @@ if (missing) {
   console.error(`Brakuje ${missing} kopii: zostawiam poprzednią pełną kopię serwera (niepełna w ${dir}).`);
   process.exit(1);
 }
-rmSync(finalDir, { recursive: true, force: true });
-renameSync(dir, finalDir);
+// The old copy is only moved aside, and removed once the new one is in place: a failed rename
+// puts it back, so there is always one complete snapshot.
+const oldDir = finalDir.replace(/[\\/]+$/, '') + '.old';
+rmSync(oldDir, { recursive: true, force: true });
+if (existsSync(finalDir)) renameSync(finalDir, oldDir);
+try {
+  renameSync(dir, finalDir);
+} catch (e) {
+  if (existsSync(oldDir)) renameSync(oldDir, finalDir);
+  throw e;
+}
+rmSync(oldDir, { recursive: true, force: true });
 dir = finalDir;
 console.log(`Zapisano ${dir}: ${Object.values(snap.tables).reduce((n, t) => n + t.length, 0)} wierszy D1, ${snap.tables.backups.length} kopii (${(bytes / 1024 / 1024).toFixed(1)} MB).`);
