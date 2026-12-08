@@ -19,6 +19,13 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.37',
+    date: '2026-12-08',
+    items: [
+      'Powiadomienie o końcu przerwy zgłasza serwerowi, kiedy naprawdę dotarło do telefonu (tylko czas i model przeglądarki, nic się nie zapisuje) — to pomaga znaleźć przyczynę opóźnień na Androidzie.',
+    ],
+  },
+  {
     version: '0.9.36',
     date: '2026-12-08',
     items: [

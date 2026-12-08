@@ -15,8 +15,24 @@ self.addEventListener('push', (event) => {
   // Android: vibrate and stay until tapped, so the end of rest is noticed on a locked phone (0.9.36).
   // iPhone ignores both. The monthly summary stays a plain, dismissable notification.
   const isRest = !data.tag || data.tag === 'rest';
-  event.waitUntil(
-    self.registration.showNotification(title, {
+  // Diagnostics (0.9.37): tell the server when the push really reached the phone.
+  const ack = data.sentAt
+    ? caches
+        .open(PUSH_ID_CACHE)
+        .then((c) => c.match('meta'))
+        .then((r) => (r ? r.json() : null))
+        .then((meta) =>
+          meta && meta.url
+            ? fetch(meta.url + '/push-ack', {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify({ sentAt: data.sentAt, receivedAt: Date.now(), ua: (self.navigator && self.navigator.userAgent) || '' }),
+              })
+            : null,
+        )
+        .catch(() => null)
+    : Promise.resolve();
+  event.waitUntil(Promise.all([ack, self.registration.showNotification(title, {
       body: data.body || 'Czas na kolejną serię',
       icon: 'pwa-192x192.png',
       badge: 'pwa-64x64.png',
@@ -27,7 +43,7 @@ self.addEventListener('push', (event) => {
       vibrate: isRest ? [300, 150, 300, 150, 300] : undefined,
       requireInteraction: isRest,
       data: { url: data.url || '#/trening' },
-    }),
+    })]),
   );
 });
 

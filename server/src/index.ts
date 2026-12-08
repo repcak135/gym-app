@@ -70,7 +70,7 @@ function cors(origin: string): Record<string, string> {
   };
 }
 
-const ROUTES = ['POST /subscribe', 'DELETE /subscribe', 'POST /schedule', 'POST /cancel', 'POST /errors', 'POST /month-push'];
+const ROUTES = ['POST /subscribe', 'DELETE /subscribe', 'POST /schedule', 'POST /cancel', 'POST /errors', 'POST /month-push', 'POST /push-ack'];
 
 const vapidOf = (env: Env): Vapid => ({ publicKey: env.VAPID_PUBLIC_KEY, privateJwk: JSON.parse(env.VAPID_PRIVATE_KEY), subject: env.VAPID_SUBJECT });
 
@@ -162,6 +162,16 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
     const stub = env.DEVICE.get(env.DEVICE.idFromName(id));
     return (await stub.fetch(`https://device${op}`, { method: 'POST', body: JSON.stringify(payload) })).status;
   };
+
+  if (route === 'POST /push-ack') {
+    // Diagnostics only (Android lock-screen delay, 2026-12-08): logged for `wrangler tail`, nothing stored.
+    const sentAt = Number(data.sentAt);
+    const receivedAt = Number(data.receivedAt);
+    if (!Number.isFinite(sentAt) || !Number.isFinite(receivedAt)) return reply(400);
+    const ua = String(data.ua ?? '').slice(0, 120);
+    console.log(JSON.stringify({ pushAck: true, phoneGotItAfterMs: receivedAt - sentAt, serverGotAckAfterMs: now - sentAt, ua }));
+    return reply(204);
+  }
 
   if (route === 'POST /errors') {
     const report = parseReport(data, now);

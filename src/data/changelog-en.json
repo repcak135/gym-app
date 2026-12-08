@@ -1,4 +1,7 @@
 {
+  "0.9.37": [
+    "The end-of-rest notification tells the server when it really reached the phone (only the time and the browser model, nothing is stored) to help find the cause of delays on Android."
+  ],
   "0.9.36": [
     "Android: the end-of-rest notification vibrates and stays on screen until tapped, so it is easier to notice on a locked phone. If it still arrives silently: App info › Notifications › \"Alerting\" and \"Show on lock screen\", and Battery › \"Unrestricted\" (for Chrome too)."
   ],

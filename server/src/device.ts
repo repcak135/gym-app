@@ -78,7 +78,7 @@ export class DeviceCore {
     if (this.now() - pending.endsAt > LATE_MS) return;
     const vapid: Vapid = { publicKey: this.env.VAPID_PUBLIC_KEY, privateJwk: JSON.parse(this.env.VAPID_PRIVATE_KEY), subject: this.env.VAPID_SUBJECT };
     try {
-      const res = await sendPush(sub, { title: pending.title, body: pending.body, url: '#/trening' }, vapid);
+      const res = await sendPush(sub, { title: pending.title, body: pending.body, url: '#/trening', sentAt: this.now() }, vapid);
       if (res.status === 404 || res.status === 410) await this.storage.deleteAll();
       else if (!res.ok) console.log(JSON.stringify({ push: 'failed', status: res.status }));
     } catch (e) {
