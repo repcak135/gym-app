@@ -239,7 +239,12 @@ export async function restoreBackup(f: BackupFile): Promise<void> {
     await db.notes.bulkAdd(d.notes);
     await db.aliases.bulkAdd(d.aliases);
     await db.body.bulkAdd(d.body);
-    await db.exercises.bulkPut(d.customExercises.map((e) => ({ ...e, custom: true })));
+    // A custom exercise never replaces a built-in one with the same id (only a broken or edited
+    // file can have that; the catalogue entry stays as it is). Found by a Codex review, 0.9.43.
+    const builtIn = new Set(
+      (await db.exercises.bulkGet(d.customExercises.map((e) => e.id))).filter((e) => e && !e.custom).map((e) => e!.id),
+    );
+    await db.exercises.bulkPut(d.customExercises.filter((e) => !builtIn.has(e.id)).map((e) => ({ ...e, custom: true })));
     for (const o of d.exerciseOverrides) {
       const patch: Partial<Exercise> = {};
       if (o.weightStep !== undefined) patch.weightStep = o.weightStep;

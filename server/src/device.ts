@@ -42,12 +42,23 @@ export class DeviceCore {
         const sub = await this.storage.get<PushSub>('sub');
         return sub ? Response.json(sub) : status(404);
       }
-      case '/schedule':
+      case '/schedule': {
+        // Sent before a cancel that already arrived (requests can overtake each other on a bad
+        // network): the rest is no longer running on the phone, so nothing is scheduled.
+        const cancelAt = await this.storage.get<number>('cancelAt');
+        if (typeof data.t === 'number' && cancelAt !== undefined && data.t <= cancelAt) {
+          return (await this.storage.get('sub')) ? status(204) : status(404);
+        }
         return this.schedule(data.pending as Pending);
+      }
       case '/cancel':
         if (!(await this.storage.get('sub'))) return status(404);
         await this.storage.delete('pending');
         await this.storage.deleteAlarm();
+        if (typeof data.t === 'number') {
+          const prev = (await this.storage.get<number>('cancelAt')) ?? 0;
+          if (data.t > prev) await this.storage.put('cancelAt', data.t);
+        }
         return status(204);
       case '/forget':
         await this.storage.deleteAlarm();

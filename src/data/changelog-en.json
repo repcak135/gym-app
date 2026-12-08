@@ -1,4 +1,8 @@
 {
+  "0.9.43": [
+    "The rest-end notification no longer arrives after you are back in the app, even on a weak signal.",
+    "Restoring a backup never overwrites a built-in exercise, even from a damaged file."
+  ],
   "0.9.42": [
     "Cloud backup now also uploads after you correct an old set, a plan or a note, not only after a new workout.",
     "An exercise note no longer jumps to another exercise after a quick switch.",

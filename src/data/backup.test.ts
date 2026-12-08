@@ -268,6 +268,19 @@ describe('backup', () => {
   });
 });
 
+describe('restore safety', () => {
+  it('a custom exercise in the file never replaces a built-in one with the same id', async () => {
+    await seedEverything();
+    const file = await createBackup(1);
+    file.data.customExercises.push({ ...builtIn('Squat'), name: 'Zepsute', custom: true });
+    await restoreBackup(file);
+    const squat = await db.exercises.get('Squat');
+    expect(squat?.name).toBe('Squat');
+    expect(squat?.custom).toBe(false);
+    expect((await db.exercises.get('custom-1'))?.custom).toBe(true);
+  });
+});
+
 describe('backup reminder', () => {
   const now = Date.UTC(2026, 10, 23);
   const days = (n: number) => n * 24 * 60 * 60 * 1000;

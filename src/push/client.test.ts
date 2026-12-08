@@ -33,7 +33,7 @@ describe('push client', () => {
     expect(init.method).toBe('POST');
     expect(init.keepalive).toBe(true);
     expect((init.headers as Record<string, string>)['Content-Type']).toBe('text/plain');
-    expect(JSON.parse(init.body as string)).toEqual({ id: ID, endsAt: 1000, title: 'Koniec przerwy', body: 'Seria 2 · Przysiad' });
+    expect(JSON.parse(init.body as string)).toEqual({ id: ID, endsAt: 1000, title: 'Koniec przerwy', body: 'Seria 2 · Przysiad', t: expect.any(Number) });
   });
 
   it('a failing network never throws out of schedule', () => {

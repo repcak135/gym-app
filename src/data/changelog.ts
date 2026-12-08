@@ -19,6 +19,14 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.43',
+    date: '2026-12-08',
+    items: [
+      'Powiadomienie o końcu przerwy nie przyjdzie już po powrocie do aplikacji, nawet przy słabym zasięgu.',
+      'Przywracanie kopii zapasowej nie nadpisze wbudowanego ćwiczenia, nawet z uszkodzonego pliku.',
+    ],
+  },
+  {
     version: '0.9.42',
     date: '2026-12-08',
     items: [

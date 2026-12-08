@@ -76,6 +76,15 @@ describe('Device', () => {
     expect(storage.alarm).toBeNull();
   });
 
+  it('a schedule sent before a cancel that arrived first is ignored', async () => {
+    await device.handle('/cancel', { t: 2000 });
+    expect((await device.handle('/schedule', { pending: pending(), t: 1000 })).status).toBe(204);
+    expect(storage.map.has('pending')).toBe(false);
+    expect(storage.alarm).toBeNull();
+    expect((await device.handle('/schedule', { pending: pending(), t: 3000 })).status).toBe(204);
+    expect(storage.map.has('pending')).toBe(true);
+  });
+
   it('the alarm sends once and deletes the pending entry', async () => {
     await device.handle('/schedule', { pending: pending() });
     now = NOW + 90_100;

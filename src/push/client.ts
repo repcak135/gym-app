@@ -93,12 +93,13 @@ export function setMonthPush(id: string, on: boolean, lang: string): Promise<Res
 
 /** Fired at the moment the app is hidden or the phone locks, so keepalive and no await. */
 export function scheduleRestPush(id: string, endsAt: number, title: string, body: string): void {
-  post('/schedule', { id, endsAt, title, body }, 'POST', true).catch(() => {});
+  // t: the phone's own clock, so the server can tell a late "schedule" from one sent after "cancel".
+  post('/schedule', { id, endsAt, title, body, t: Date.now() }, 'POST', true).catch(() => {});
 }
 
 /** Back on screen: the in-app timer takes over. A 404 means the server forgot this device. */
 export function cancelRestPush(id: string): void {
-  post('/cancel', { id }, 'POST', true)
+  post('/cancel', { id, t: Date.now() }, 'POST', true)
     .then((res) => {
       if (res.status === 404) void updateSettings({ restPush: false, pushId: undefined });
     })

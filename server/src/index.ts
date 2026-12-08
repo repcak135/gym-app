@@ -286,10 +286,12 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
     await saveMonthPush(env.DB, data.id, (await res.json()) as PushSub, asLang(data.lang), now);
     return reply(204);
   }
-  if (route === 'POST /cancel') return reply(await call(data.id, '/cancel'));
+  // t = the phone's send time (0.9.43): a schedule that arrives after a newer cancel is ignored.
+  const t = typeof data.t === 'number' && Number.isFinite(data.t) ? data.t : undefined;
+  if (route === 'POST /cancel') return reply(await call(data.id, '/cancel', { t }));
   const pending = parseSchedule(data, now);
   if (!pending) return reply(400);
-  return reply(await call(data.id, '/schedule', { pending }));
+  return reply(await call(data.id, '/schedule', { pending, t }));
 }
 
 export default {
