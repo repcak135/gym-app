@@ -55,9 +55,14 @@ test('lista ćwiczeń: zamiana otwiera wybór, a po zaliczonej serii pokazuje od
   await expect(picker).toHaveCount(0);
 
   // complete a set on the bench, then its swap is refused
+  // (wait for each list toggle to land: under load a second tap could hit before the first rendered)
+  await expect(list).toBeVisible();
   await page.getByRole('button', { name: 'Lista ćwiczeń' }).click();
+  await expect(list).toHaveCount(0);
   await panel(page, BENCH).getByRole('button', { name: 'Zalicz serię' }).first().click();
+  await expect(panel(page, BENCH).getByRole('button', { name: /^Seria 1:/ })).toHaveClass(/done/);
   await page.getByRole('button', { name: 'Lista ćwiczeń' }).click();
+  await expect(list).toBeVisible();
   await list.getByRole('button', { name: `Zamień: ${BENCH}` }).click();
   await expect(page.getByText('Nie można zamienić')).toBeVisible();
   await expect(page.getByRole('dialog', { name: `Zamień: ${BENCH}` })).toHaveCount(0);

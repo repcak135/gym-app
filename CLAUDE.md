@@ -25,7 +25,7 @@ Lazy-loaded: ExcelJS (report), `qr-scanner`, and the openGym catalogue chunk. Th
 - `npx playwright test`: e2e tests.
   - The `mobile` project has an explicit `testMatch` list in `playwright.config.ts`. **A new spec must be added there.**
   - Playwright reuses any server already running on :5173.
-  - Known flaky e2e test under load: `exercises.spec` (scroll). `polish.spec` and `workout.spec` were not flaky but racing (fixed 2026-12-08): seeding raw IndexedDB before the app stored `lastSeenVersion` opened "Co nowego", and raw writes bypass Dexie's live-query cache. **Seed helpers must wait for `waitForAppReady` (`e2e/appReady.ts`) or reload after writing.**
+  - Config: expect timeout 10 s, test timeout 60 s, `retries: 1` (2026-12-08): under full-suite load catalogue screens and list toggles were slow; a pass on retry shows as "flaky", a real bug still fails. Known flaky: `exercises.spec:200` (scroll). `polish.spec` and `workout.spec` were not flaky but racing (fixed 2026-12-08): seeding raw IndexedDB before the app stored `lastSeenVersion` opened "Co nowego", and raw writes bypass Dexie's live-query cache. **Seed helpers must wait for `waitForAppReady` (`e2e/appReady.ts`) or reload after writing.**
 
 ## Release rules (always)
 

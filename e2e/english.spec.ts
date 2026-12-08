@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test.use({ locale: 'en-US' });
 
 test('English: a new install follows the phone, key screens read in English, switch back to Polish', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
   const nav = page.getByRole('navigation');

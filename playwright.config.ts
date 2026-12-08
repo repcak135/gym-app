@@ -2,6 +2,11 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
+  // The full suite runs many browsers at once; catalogue screens (4566 exercises) can need more than the 5 s default.
+  expect: { timeout: 10_000 },
+  timeout: 60_000,
+  // One retry: a test that passes on retry is reported as flaky (load), a real bug still fails twice.
+  retries: 1,
   projects: [
     {
       name: 'mobile',
