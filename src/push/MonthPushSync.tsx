@@ -37,13 +37,17 @@ export async function syncMonthPush(s: Pick<AppSettings, 'restPush' | 'pushId' |
   }
 }
 
+let monthQueue: Promise<unknown> = Promise.resolve();
+
 /** Mounted once in App. */
 export default function MonthPushSync() {
   const s = useLiveQuery(() => db.settings.get('app'), []);
   const key = s ? `${s.restPush}|${s.pushId}|${s.monthPush}` : null;
   useEffect(() => {
     if (key === null || !pushConfigured()) return;
-    void syncMonthPush(s, getLang());
+    // In order: a quick off → on must not reach the server as on → off.
+    const settings = s;
+    monthQueue = monthQueue.then(() => syncMonthPush(settings, getLang())).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return null;

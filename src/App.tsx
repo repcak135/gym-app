@@ -62,6 +62,8 @@ function ResumeWorkout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const checked = useRef(false);
+  const here = useRef(pathname);
+  here.current = pathname;
   useEffect(() => {
     if (checked.current) return;
     checked.current = true;
@@ -75,8 +77,9 @@ function ResumeWorkout() {
     } catch {
       // private mode
     }
+    // A slow read must not pull the person into the workout after they already left Start.
     void getActiveWorkout().then((w) => {
-      if (w) navigate('/trening');
+      if (w && here.current === '/') navigate('/trening');
     });
   }, [navigate, pathname]);
   return null;

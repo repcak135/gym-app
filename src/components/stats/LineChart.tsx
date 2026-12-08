@@ -54,7 +54,8 @@ export default function LineChart({
   const y = (v: number) => TOP + plotH - ((v - lo) / (hi - lo)) * plotH;
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.at).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
   const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
-  const selected = sel !== null ? points[sel] : null;
+  // The index can outlive a shorter list (another date range): no point then, instead of a crash.
+  const selected = sel !== null ? (points[sel] ?? null) : null;
   const last = points[points.length - 1];
   return (
     <div className="linechart">

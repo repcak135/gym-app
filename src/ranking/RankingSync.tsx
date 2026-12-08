@@ -37,8 +37,17 @@ export async function currentScores(now = Date.now()) {
 /** Fired after new scores reached the server; RankingPage listens and reloads its table. */
 export const RANK_SENT_EVENT = 'gym:rank-sent';
 
+// One send at a time: an older request finishing after a newer one used to overwrite the newer scores.
+let queue: Promise<unknown> = Promise.resolve();
+
 /** Sends the scores when they differ from the last successful send. Failures retry on the next change or app start. */
-export async function syncScores(now = Date.now()): Promise<'sent' | 'same' | 'off' | 'failed'> {
+export function syncScores(now = Date.now()): Promise<'sent' | 'same' | 'off' | 'failed'> {
+  const run = queue.then(() => syncScoresNow(now));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+async function syncScoresNow(now: number): Promise<'sent' | 'same' | 'off' | 'failed'> {
   const cur = await currentScores(now);
   if (!cur) return 'off';
   const json = JSON.stringify({ nick: cur.nick, ...cur.payload });

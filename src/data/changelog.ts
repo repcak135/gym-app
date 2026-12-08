@@ -19,6 +19,17 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.40',
+    date: '2026-12-08',
+    items: [
+      'Poprawki po dokładnym przeglądzie kodu. Szybkie podwójne dotknięcie „Rozpocznij trening” otwiera już tylko jeden trening, a podwójne dotknięcie „zaliczone” liczy serię raz.',
+      'Wykres w Statystykach nie wyłącza się już po zmianie zakresu dat, gdy był zaznaczony punkt.',
+      'Kod QR przy udostępnianiu nie pokazuje przez chwilę poprzedniego linku.',
+      'Import z innej aplikacji pomija niemożliwe daty (np. 31 lutego), zamiast przenosić je na marzec.',
+      'Ranking i powiadomienie o podsumowaniu miesiąca wysyłają zmiany po kolei, więc starsze dane nie nadpiszą nowszych.',
+    ],
+  },
+  {
     version: '0.9.39',
     date: '2026-12-08',
     items: [

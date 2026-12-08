@@ -1,4 +1,11 @@
 {
+  "0.9.40": [
+    "Fixes after a thorough code review. A quick double tap on “Start workout” now opens only one workout, and a double tap on “done” counts the set once.",
+    "The chart in Stats no longer breaks after you change the date range while a point is selected.",
+    "The QR code for sharing no longer briefly shows the previous link.",
+    "Import from another app skips impossible dates (e.g. 31 February) instead of moving them to March.",
+    "The ranking and the monthly summary notification send changes in order, so older data never overwrites newer."
+  ],
   "0.9.39": [
     "New: Settings › “Report a bug or idea”. Describe what does not work or what is missing, and add up to 3 screenshots and 1 screen recording. Before sending you see exactly what reaches us."
   ],

@@ -74,7 +74,10 @@ test('push prompt: first workout asks once, "Włącz" turns push on', async ({ p
   await expect(dialog).toContainText('anonimowy adres powiadomień');
   await dialog.getByRole('button', { name: 'Włącz' }).click();
   await expect(dialog).toHaveCount(0);
-  expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['POST /subscribe']);
+  // Subscribe first; the month-summary registration (0.9.34, on by default with push) may follow.
+  const sent = calls.map((c) => `${c.method} ${c.path}`);
+  expect(sent[0]).toBe('POST /subscribe');
+  expect(sent.every((x) => x === 'POST /subscribe' || x === 'POST /month-push')).toBe(true);
   await page.goto('/#/ustawienia');
   await expect(page.getByRole('switch', { name: SWITCH })).toBeChecked();
 });

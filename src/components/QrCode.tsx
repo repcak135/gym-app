@@ -9,6 +9,7 @@ export default function QrCode({ text, label }: { text: string; label: string })
   useEffect(() => {
     let alive = true;
     setFailed(false);
+    setQr(null); // never show the previous link's code while the new one is drawn
     import('qrcode-generator')
       .then(({ default: qrcode }) => {
         const q = qrcode(0, 'L');
