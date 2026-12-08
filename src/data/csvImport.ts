@@ -64,11 +64,20 @@ export function splitCsv(text: string, sep = ','): string[][] {
   return out.filter((r) => r.some((f) => f.trim() !== ''));
 }
 
+/** Local time, or null for impossible dates such as 2025-02-31 (JS would roll them into March).
+ *  Hours are only range-checked: a time inside the spring DST gap still imports. */
+function localTime(y: number, mo: number, d: number, h: number, mi: number, sec: number): number | null {
+  if (mo < 0 || mo > 11 || d < 1 || h > 23 || mi > 59 || sec > 59) return null;
+  const date = new Date(y, mo, d, h, mi, sec);
+  if (date.getFullYear() !== y || date.getMonth() !== mo || date.getDate() !== d) return null;
+  const t = date.getTime();
+  return Number.isFinite(t) ? t : null;
+}
+
 function parseDate(text: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(text.trim());
   if (!m) return null;
-  const t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0)).getTime();
-  return Number.isFinite(t) ? t : null;
+  return localTime(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0));
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -79,8 +88,7 @@ function parseHevyDate(text: string): number | null {
   if (!m) return parseDate(text);
   const month = MONTHS.indexOf(m[2].toLowerCase());
   if (month < 0) return null;
-  const t = new Date(+m[3], month, +m[1], +m[4], +m[5], +(m[6] ?? 0)).getTime();
-  return Number.isFinite(t) ? t : null;
+  return localTime(+m[3], month, +m[1], +m[4], +m[5], +(m[6] ?? 0));
 }
 
 const num = (s: string | undefined) => {

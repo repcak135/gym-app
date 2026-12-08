@@ -122,6 +122,13 @@ export async function cloudRoute(req: Request, env: RankEnv, now: number, h: Rec
         await db.batch(extra.map((o) => db.prepare('DELETE FROM backups WHERE object_key = ?').bind(o.object_key)));
         if (extra.some((o) => o.object_key === key)) return json(413, h, { error: 'member' });
       }
+      // The same for the global cap: parallel uploads from different members all passed the check above.
+      const totalNow = (await db.prepare('SELECT COALESCE(SUM(size), 0) AS s FROM backups').first<{ s: number }>())?.s ?? 0;
+      if (totalNow > MAX_TOTAL_BYTES) {
+        await env.BACKUPS.delete(key);
+        await db.prepare('DELETE FROM backups WHERE object_key = ?').bind(key).run();
+        return json(507, h, { error: 'full' });
+      }
       return json(200, h, { at: now, size: data.length });
     }
 

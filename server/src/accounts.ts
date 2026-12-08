@@ -55,12 +55,12 @@ function hex(buf: ArrayBuffer | Uint8Array): string {
 
 /** Records one attempt for `key` only if fewer than `max` happened in the last hour. One statement, so
  *  parallel requests cannot all read the same count and pass (SQLite runs writes one at a time). */
-export async function takeAttempt(db: D1Database, key: string, now: number, max: number): Promise<boolean> {
+export async function takeAttempt(db: D1Database, key: string, now: number, max: number): Promise<number | null> {
   const row = await db
-    .prepare('INSERT INTO attempts (key, at) SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM attempts WHERE key = ?1 AND at > ?3) < ?4 RETURNING at')
+    .prepare('INSERT INTO attempts (key, at) SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM attempts WHERE key = ?1 AND at > ?3) < ?4 RETURNING rowid AS id')
     .bind(key, now, now - 3600_000, max)
-    .first<{ at: number }>();
-  return !!row;
+    .first<{ id: number }>();
+  return row ? row.id : null; // the attempt's rowid (always ≥ 1), so a caller can give it back
 }
 
 export async function sha256Hex(s: string): Promise<string> {
@@ -124,13 +124,6 @@ async function fails(db: D1Database, key: string, now: number): Promise<number> 
   return r?.n ?? 0;
 }
 
-async function note(db: D1Database, key: string, now: number): Promise<void> {
-  await db.batch([
-    db.prepare('INSERT INTO attempts (key, at) VALUES (?, ?)').bind(key, now),
-    db.prepare('DELETE FROM attempts WHERE at < ?').bind(now - 3600_000),
-  ]);
-}
-
 const memberView = (m: Member) => ({ nick: m.nick, shareWorkouts: !!m.share_workouts, shareBench: !!m.share_bench, mustChange: !!m.must_change });
 
 export async function memberByToken(db: D1Database, auth: string | null, now: number): Promise<Member | null> {
@@ -178,10 +171,12 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
       if (env.JOIN_CODE && !sameSecret(String(b.code ?? ''), env.JOIN_CODE)) return fail(403, 'code');
       const n = normNick(b.nick);
       if (!n || !isSalt(b.salt) || !isIterations(b.iterations) || !isKey(b.key)) return fail(400);
-      const joinsLastHour = await db.prepare('SELECT COUNT(*) AS n FROM attempts WHERE key = ? AND at > ?').bind(`join:${ipKey}`, now - 3600_000).first<{ n: number }>();
-      if ((joinsLastHour?.n ?? 0) >= JOINS_PER_IP_HOUR) return fail(429);
+      // Taken before the insert in one statement, so parallel joins cannot all pass; a taken nick gives it back.
+      const attempt = await takeAttempt(db, `join:${ipKey}`, now, JOINS_PER_IP_HOUR);
+      if (attempt === null) return fail(429);
+      const giveBack = () => db.prepare('DELETE FROM attempts WHERE rowid = ?').bind(attempt).run();
       const exists = await db.prepare('SELECT 1 AS x FROM members WHERE nick_lower = ?').bind(n.lower).first();
-      if (exists) return fail(409, 'nick');
+      if (exists) { await giveBack(); return fail(409, 'nick'); }
       const serverSalt = randomHex(16);
       let res: D1Result;
       try {
@@ -192,9 +187,9 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
           .bind(n.nick, n.lower, b.salt, b.iterations, serverSalt, await passwordHash(serverSalt, b.key), b.shareWorkouts ? 1 : 0, b.shareBench ? 1 : 0, now)
           .run();
       } catch {
+        await giveBack();
         return fail(409, 'nick'); // two joins with the same nick at once: the UNIQUE index wins
       }
-      await note(db, `join:${ipKey}`, now);
       const token = await newSession(db, Number(res.meta.last_row_id), now);
       return ok({ token, nick: n.nick });
     }
@@ -328,7 +323,7 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
         const h = b.history;
         if (monthOk && h && typeof h === 'object' && !Array.isArray(h)) {
           const entries = Object.entries(h as Record<string, unknown>).filter(
-            ([k, v]) => isMonth(k) && k >= RANK_FIRST_MONTH && k < b.month && count(v, 400),
+            ([k, v]) => isMonth(k) && k >= RANK_FIRST_MONTH && k < String(b.month) && count(v, 400),
           );
           for (const [period, v] of entries.slice(-MAX_HISTORY_MONTHS)) {
             stmts.push(

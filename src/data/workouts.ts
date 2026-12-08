@@ -98,7 +98,16 @@ async function prefilledSets(workoutId: string, ex: WorkoutExercise, exerciseOrd
   return values.map((v, i) => mk(i, v));
 }
 
-export async function startWorkout(opts: { planId?: string; dayId?: string } = {}): Promise<Workout> {
+// One start at a time: a quick double tap used to run two starts in parallel; both saw no active
+// workout and opened two (the second came back later as an empty workout). Found by a Codex review.
+let starting: Promise<Workout> | null = null;
+
+export function startWorkout(opts: { planId?: string; dayId?: string } = {}): Promise<Workout> {
+  if (!starting) starting = startWorkoutNow(opts).finally(() => { starting = null; });
+  return starting;
+}
+
+async function startWorkoutNow(opts: { planId?: string; dayId?: string }): Promise<Workout> {
   const active = await getActiveWorkout();
   if (active) return active;
 

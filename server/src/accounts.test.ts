@@ -130,6 +130,17 @@ describe('accounts', () => {
     expect((await join('gracz5', {}, '8.8.8.8')).status).toBe(429);
   });
 
+  it('parallel joins from one IP cannot pass the hourly limit together', async () => {
+    const res = await Promise.all(Array.from({ length: 8 }, (_, i) => join(`rownolegle${i}`, {}, '7.7.7.7')));
+    expect(res.filter((r) => r.status === 200).length).toBe(5);
+  });
+
+  it('a taken nick does not use up the join limit', async () => {
+    expect((await join('Zajety', {}, '1.2.3.4')).status).toBe(200);
+    for (let i = 0; i < 6; i++) expect((await join('Zajety', {}, '5.5.5.5')).status).toBe(409);
+    expect((await join('Wolny', {}, '5.5.5.5')).status).toBe(200);
+  });
+
   it('a join code is required only when JOIN_CODE is set', async () => {
     env.JOIN_CODE = 'banan';
     expect((await join('Zosia')).status).toBe(403);

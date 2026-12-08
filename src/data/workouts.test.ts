@@ -75,6 +75,12 @@ describe('startWorkout', () => {
     expect(a.name).toBe('Trening');
   });
 
+  it('a double tap (two starts at once) opens only one workout', async () => {
+    const [a, b] = await Promise.all([startWorkout({}), startWorkout({})]);
+    expect(b.id).toBe(a.id);
+    expect(await db.workouts.count()).toBe(1);
+  });
+
   it('prefills from the last finished workout of that exercise', async () => {
     const { plan, day } = await planDay();
     await doWorkout(plan.id, day.id, 35, 10, 1_000_000);

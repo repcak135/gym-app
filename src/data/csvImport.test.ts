@@ -12,6 +12,14 @@ const exercises = (rawDb as { id: string; name: string }[]).map((e) => ({ id: e.
 const idOf = (name: string) => exercises.find((e) => e.name === name)!.id;
 
 describe('parseCsv', () => {
+  it('skips impossible dates instead of rolling them into the next month', () => {
+    const head = strong.split('\n')[0];
+    const csv = `${head}\n2025-02-31 18:05:00,"A",1h,"Bench Press (Barbell)",1,60,8,0,0,,,\n2025-02-28 18:05:00,"A",1h,"Bench Press (Barbell)",1,60,8,0,0,,,\n2026-03-29 02:30:00,"A",1h,"Bench Press (Barbell)",1,60,8,0,0,,,\n`;
+    const p = parseCsv(csv);
+    expect(p.rows.map((r) => r.date)).toEqual(['2025-02-28 18:05:00', '2026-03-29 02:30:00']);
+    expect(p.skipped).toBe(1);
+  });
+
   it('reads the export with BOM, CRLF, a blank line, quotes and an empty reps cell', () => {
     const { rows, skipped } = parseCsv(sample);
     expect(rows).toHaveLength(12);
