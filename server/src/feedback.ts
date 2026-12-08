@@ -113,24 +113,52 @@ export async function addFeedback(db: Db, r2: Bucket, b: Record<string, unknown>
   return { status: 200, id };
 }
 
-/** 204 stored; 400 bad type/empty; 404 unknown id or upload window over; 409 too many files; 413 too big. */
-export async function addFile(db: Db, r2: Bucket, id: string, contentType: string, data: ArrayBuffer, now: number): Promise<number> {
-  if (!isId(id)) return 404;
+/** What a file upload may be, checked before its body is read: null = 400 (unknown type). */
+export function fileType(contentType: string): { kind: 'image' | 'video'; ext: string; cap: number } | null {
   const t = TYPES[contentType.split(';')[0].trim().toLowerCase()];
-  if (!t || data.byteLength === 0) return 400;
-  if (data.byteLength > (t.kind === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES)) return 413;
+  return t ? { ...t, cap: t.kind === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES } : null;
+}
+
+/** Before reading the body: 404 unknown id or upload window over (no bytes are read for those). */
+export async function canUpload(db: Db, id: string, now: number): Promise<boolean> {
+  if (!isId(id)) return false;
   const item = await db.prepare('SELECT received_at FROM feedback WHERE id = ?').bind(id).first<{ received_at: number }>();
-  if (!item || now - item.received_at > UPLOAD_WINDOW_MS) return 404;
-  const files = (await db.prepare('SELECT n, kind FROM feedback_files WHERE feedback_id = ?').bind(id).all<{ n: number; kind: string }>()).results;
-  const same = files.filter((x) => x.kind === t.kind).length;
-  if (same >= (t.kind === 'image' ? MAX_IMAGES : MAX_VIDEOS)) return 409;
-  const n = files.reduce((m, x) => Math.max(m, x.n), 0) + 1;
-  const objectKey = `feedback/${id}/${n}.${t.ext}`;
-  await r2.put(objectKey, data, { httpMetadata: { contentType } });
-  await db
-    .prepare('INSERT INTO feedback_files (feedback_id, n, object_key, kind, content_type, size, received_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, n, objectKey, t.kind, contentType, data.byteLength, now)
-    .run();
+  return !!item && now - item.received_at <= UPLOAD_WINDOW_MS;
+}
+
+/**
+ * 204 stored; 400 bad type/empty; 404 unknown id or window over; 409 too many files; 413 too big.
+ * The slot (number n and the per-kind count) is reserved by one INSERT … SELECT before R2 is written,
+ * so parallel uploads cannot pass the 3 + 1 cap or overwrite each other's object.
+ */
+export async function addFile(db: Db, r2: Bucket, id: string, contentType: string, data: ArrayBuffer, now: number): Promise<number> {
+  const t = fileType(contentType);
+  if (!t || data.byteLength === 0) return 400;
+  if (data.byteLength > t.cap) return 413;
+  if (!(await canUpload(db, id, now))) return 404;
+  const limit = t.kind === 'image' ? MAX_IMAGES : MAX_VIDEOS;
+  let slot: { n: number; object_key: string } | null = null;
+  try {
+    slot = await db
+      .prepare(
+        `INSERT INTO feedback_files (feedback_id, n, object_key, kind, content_type, size, received_at)
+         SELECT ?1, COALESCE(MAX(n), 0) + 1, 'feedback/' || ?1 || '/' || (COALESCE(MAX(n), 0) + 1) || '.' || ?2, ?3, ?4, ?5, ?6
+         FROM feedback_files WHERE feedback_id = ?1
+         HAVING COALESCE(SUM(kind = ?3), 0) < ?7
+         RETURNING n, object_key`,
+      )
+      .bind(id, t.ext, t.kind, contentType, data.byteLength, now, limit)
+      .first<{ n: number; object_key: string }>();
+  } catch {
+    return 409; // the same n taken by a parallel upload (primary key)
+  }
+  if (!slot) return 409;
+  try {
+    await r2.put(slot.object_key, data, { httpMetadata: { contentType } });
+  } catch (e) {
+    await db.prepare('DELETE FROM feedback_files WHERE feedback_id = ? AND n = ?').bind(id, slot.n).run();
+    throw e;
+  }
   await prune(db, r2, now);
   return 204;
 }

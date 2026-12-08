@@ -47,9 +47,13 @@ const send = async (body: unknown = ITEM, ip = '1.1.1.1') => {
   expect(r.status).toBe(200);
   return ((await r.json()) as { id: string }).id;
 };
-const upload = (id: string, type: string, size: number) =>
+const upload = (id: string, type: string, size: number, length: string | null = String(size)) =>
   handle(
-    new Request(`https://w.example/feedback/${id}/file`, { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': type }, body: new Uint8Array(size).fill(7) }),
+    new Request(`https://w.example/feedback/${id}/file`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': type, ...(length === null ? {} : { 'Content-Length': length }) },
+      body: new Uint8Array(size).fill(7),
+    }),
     env,
     now,
   );
@@ -104,6 +108,25 @@ describe('feedback (0.9.39)', () => {
     expect((await upload('0'.repeat(32), 'image/jpeg', 100)).status).toBe(404);
     now += UPLOAD_WINDOW_MS + 1;
     expect((await upload(id2, 'image/jpeg', 100)).status).toBe(404);
+  });
+
+  it('parallel uploads cannot pass the cap or overwrite each other (slot reserved in one INSERT)', async () => {
+    const id = await send();
+    const res = await Promise.all(Array.from({ length: 6 }, () => upload(id, 'image/jpeg', 100)));
+    expect(res.map((r) => r.status).sort()).toEqual([204, 204, 204, 409, 409, 409]);
+    const [item] = await list();
+    expect(item.files.map((f) => f.n)).toEqual([1, 2, 3]);
+    expect([...r2.objects.keys()].sort()).toEqual([1, 2, 3].map((n) => `feedback/${id}/${n}.jpg`));
+  });
+
+  it('checks length, id and window before reading; a body bigger than announced is cut off', async () => {
+    const id = await send();
+    expect((await upload(id, 'image/jpeg', 100, null)).status).toBe(411);
+    expect((await upload(id, 'image/jpeg', MAX_IMAGE_BYTES + 10, '100')).status).toBe(413);
+    expect((await upload(id, 'image/gif', 100)).status).toBe(400);
+    expect(r2.objects.size).toBe(0);
+    now += UPLOAD_WINDOW_MS + 1;
+    expect((await upload(id, 'video/mp4', 100)).status).toBe(404);
   });
 
   it('limits per IP per hour and per day for everyone', async () => {

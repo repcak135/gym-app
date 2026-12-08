@@ -4,7 +4,7 @@ import { ErrorLogCore, parseReport, type ListStorage } from './errors';
 import { rankRoute, type RankEnv } from './accounts';
 import { cloudAdminRoute, cloudRoute } from './cloud';
 import { addSample, listSamples, MAX_SAMPLE_BODY } from './importSamples';
-import { addFeedback, addFile, fileKey, listFeedback, MAX_FEEDBACK_BODY, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, removeItem } from './feedback';
+import { addFeedback, addFile, canUpload, fileKey, fileType, listFeedback, MAX_FEEDBACK_BODY, removeItem } from './feedback';
 import { asLang, forgetMonthPush, refreshMonthPush, runMonthPush, saveMonthPush } from './monthPush';
 import type { PushSub, Vapid } from './webpush';
 
@@ -45,6 +45,31 @@ async function readErrors(req: Request, env: Env): Promise<Response> {
   const limit = new URL(req.url).searchParams.get('limit') ?? '100';
   const log = env.ERRORS.get(env.ERRORS.idFromName('log'));
   return log.fetch(`https://log/list?limit=${encodeURIComponent(limit)}`);
+}
+
+/** Reads the body but stops as soon as it is bigger than `cap` (null = too big). */
+async function readCapped(req: Request, cap: number): Promise<ArrayBuffer | null> {
+  if (!req.body) return new ArrayBuffer(0);
+  const reader = req.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > cap) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.byteLength;
+  }
+  return out.buffer;
 }
 
 /** GET /feedback?limit, GET /feedback/<id>/file/<n>, DELETE /feedback/<id>: Bearer ERRORS_TOKEN, no Origin. */
@@ -195,12 +220,16 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
   }
   const fileRoute = /^\/feedback\/([0-9a-f]{32})\/file$/.exec(pathname);
   if (req.method === 'POST' && fileRoute) {
-    // One picture (≤ 600 KB) or one screen recording (≤ 15 MB) per request, raw bytes.
-    const cap = Math.max(MAX_IMAGE_BYTES, MAX_VIDEO_BYTES);
-    const len = Number(req.headers.get('Content-Length') ?? 0);
-    if (len > cap) return reply(413);
-    const data = await req.arrayBuffer();
-    if (data.byteLength > cap) return reply(413);
+    // One picture (≤ 600 KB) or one screen recording (≤ 15 MB) per request, raw bytes. Type, id and
+    // upload window are checked before any byte is read; the body is read with a running cap.
+    const type = fileType(req.headers.get('Content-Type') ?? '');
+    if (!type) return reply(400);
+    const len = Number(req.headers.get('Content-Length') ?? NaN);
+    if (!Number.isFinite(len) || len <= 0) return reply(411);
+    if (len > type.cap) return reply(413);
+    if (!(await canUpload(env.DB, fileRoute[1], now))) return reply(404);
+    const data = await readCapped(req, type.cap);
+    if (!data) return reply(413);
     return reply(await addFile(env.DB, env.BACKUPS, fileRoute[1], req.headers.get('Content-Type') ?? '', data, now));
   }
   if (!ROUTES.includes(route)) return reply(404);
