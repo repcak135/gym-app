@@ -54,6 +54,11 @@ describe('import samples (0.9.32)', () => {
     expect((await post({ sample: SAMPLE }, '8.8.8.8')).status).toBe(429);
   });
 
+  it('parallel requests from one IP cannot pass the hourly limit together', async () => {
+    const res = await Promise.all(Array.from({ length: 12 }, () => post({ sample: SAMPLE })));
+    expect(res.filter((r) => r.status === 204).length).toBe(SAMPLES_PER_IP_HOUR);
+  });
+
   it('keeps the newest 200 and nothing older than 90 days', async () => {
     await post({ sample: 'old' }, '2.2.2.2');
     now += 91 * 24 * 3600_000;

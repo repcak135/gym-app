@@ -2,7 +2,7 @@
 // The phone first sends the text and the metadata the person saw (POST /feedback → {id}), then each
 // picture or screen recording in its own request (POST /feedback/<id>/file), so no single body is big.
 // Free tier: ≤ 100 items a day, 5 per IP per hour, newest 300 / 180 days, ≤ 2 GB of media in R2.
-import { sha256Hex } from './accounts';
+import { sha256Hex, takeAttempt } from './accounts';
 import { isId, newId } from './validate';
 
 export const MAX_FEEDBACK_BODY = 16 * 1024;
@@ -97,18 +97,20 @@ export async function addFeedback(db: Db, r2: Bucket, b: Record<string, unknown>
   const f = parseFeedback(b);
   if (!f) return { status: 400 };
   const key = `feedback:${await sha256Hex(`ip:${ip}`)}`;
-  const mine = await db.prepare('SELECT COUNT(*) AS n FROM attempts WHERE key = ? AND at > ?').bind(key, now - 3600_000).first<{ n: number }>();
-  if ((mine?.n ?? 0) >= PER_IP_HOUR) return { status: 429 };
-  const today = await db.prepare('SELECT COUNT(*) AS n FROM feedback WHERE received_at > ?').bind(now - 24 * 3600_000).first<{ n: number }>();
-  if ((today?.n ?? 0) >= PER_DAY) return { status: 429 };
+  // Check and insert in one statement each, so parallel requests cannot all pass the same count.
+  if (!(await takeAttempt(db, key, now, PER_IP_HOUR))) return { status: 429 };
   const id = newId();
-  await db.batch([
-    db
-      .prepare('INSERT INTO feedback (id, received_at, kind, text, contact, version, device, lang, screen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, now, f.kind, f.text, f.contact, f.version, f.device, f.lang, f.screen),
-    db.prepare('INSERT INTO attempts (key, at) VALUES (?, ?)').bind(key, now),
-    db.prepare('DELETE FROM attempts WHERE at < ?').bind(now - 3600_000),
-  ]);
+  const row = await db
+    .prepare(
+      `INSERT INTO feedback (id, received_at, kind, text, contact, version, device, lang, screen)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+       WHERE (SELECT COUNT(*) FROM feedback WHERE received_at > ?10) < ?11
+       RETURNING id`,
+    )
+    .bind(id, now, f.kind, f.text, f.contact, f.version, f.device, f.lang, f.screen, now - 24 * 3600_000, PER_DAY)
+    .first<{ id: string }>();
+  await db.prepare('DELETE FROM attempts WHERE at < ?').bind(now - 3600_000).run();
+  if (!row) return { status: 429 };
   await prune(db, r2, now);
   return { status: 200, id };
 }

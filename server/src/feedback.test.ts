@@ -138,6 +138,12 @@ describe('feedback (0.9.39)', () => {
     expect((await post(ITEM, '8.8.8.8')).status).toBe(429);
   });
 
+  it('parallel requests from one IP cannot pass the hourly limit together', async () => {
+    const res = await Promise.all(Array.from({ length: 12 }, () => post(ITEM)));
+    expect(res.filter((r) => r.status === 200).length).toBe(PER_IP_HOUR);
+    expect(res.filter((r) => r.status === 429).length).toBe(12 - PER_IP_HOUR);
+  });
+
   it('keeps the newest 300, nothing older than 180 days (R2 files deleted too)', async () => {
     const old = await send({ ...ITEM, text: 'old' });
     await upload(old, 'image/jpeg', 10);

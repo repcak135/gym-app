@@ -1,6 +1,6 @@
 // Samples of export files the app did not recognise (0.9.32), so a parser can be added later.
 // Opt-in on the phone after the person saw the exact text; no nick, no account, no IP stored.
-import { sha256Hex } from './accounts';
+import { sha256Hex, takeAttempt } from './accounts';
 
 export const MAX_SAMPLE_CHARS = 20_480;
 /** Body cap for this route only (the sample plus a few short fields, JSON-escaped). */
@@ -29,18 +29,22 @@ export async function addSample(db: D1Database, b: Record<string, unknown>, ip: 
   const s = parseSample(b);
   if (!s) return 400;
   const key = `sample:${await sha256Hex(`ip:${ip}`)}`;
-  const mine = await db.prepare('SELECT COUNT(*) AS n FROM attempts WHERE key = ? AND at > ?').bind(key, now - 3600_000).first<{ n: number }>();
-  if ((mine?.n ?? 0) >= SAMPLES_PER_IP_HOUR) return 429;
-  const today = await db.prepare('SELECT COUNT(*) AS n FROM import_samples WHERE received_at > ?').bind(now - 24 * 3600_000).first<{ n: number }>();
-  if ((today?.n ?? 0) >= SAMPLES_PER_DAY) return 429;
+  if (!(await takeAttempt(db, key, now, SAMPLES_PER_IP_HOUR))) return 429;
+  const row = await db
+    .prepare(
+      `INSERT INTO import_samples (received_at, version, kind, app, sample)
+       SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT COUNT(*) FROM import_samples WHERE received_at > ?6) < ?7
+       RETURNING id`,
+    )
+    .bind(now, s.version, s.kind, s.app, s.sample, now - 24 * 3600_000, SAMPLES_PER_DAY)
+    .first<{ id: number }>();
   await db.batch([
-    db.prepare('INSERT INTO import_samples (received_at, version, kind, app, sample) VALUES (?, ?, ?, ?, ?)').bind(now, s.version, s.kind, s.app, s.sample),
-    db.prepare('INSERT INTO attempts (key, at) VALUES (?, ?)').bind(key, now),
     db.prepare('DELETE FROM attempts WHERE at < ?').bind(now - 3600_000),
     db
       .prepare('DELETE FROM import_samples WHERE received_at < ? OR id NOT IN (SELECT id FROM import_samples ORDER BY id DESC LIMIT ?)')
       .bind(now - SAMPLE_MAX_AGE_MS, KEEP_SAMPLES),
   ]);
+  if (!row) return 429;
   return 204;
 }
 

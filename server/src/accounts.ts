@@ -53,6 +53,16 @@ function hex(buf: ArrayBuffer | Uint8Array): string {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Records one attempt for `key` only if fewer than `max` happened in the last hour. One statement, so
+ *  parallel requests cannot all read the same count and pass (SQLite runs writes one at a time). */
+export async function takeAttempt(db: D1Database, key: string, now: number, max: number): Promise<boolean> {
+  const row = await db
+    .prepare('INSERT INTO attempts (key, at) SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM attempts WHERE key = ?1 AND at > ?3) < ?4 RETURNING at')
+    .bind(key, now, now - 3600_000, max)
+    .first<{ at: number }>();
+  return !!row;
+}
+
 export async function sha256Hex(s: string): Promise<string> {
   return hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 }
