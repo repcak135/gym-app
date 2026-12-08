@@ -19,6 +19,16 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.41',
+    date: '2026-12-08',
+    items: [
+      'Koniec przerwy tuż po zakończeniu albo usunięciu treningu nie zgłasza już błędu.',
+      'Szybkie dodawanie i usuwanie innych nazw ćwiczenia albo talerzy w Ustawieniach zapisuje każdą zmianę.',
+      'Ponowne „Zapisz” przy nowym ćwiczeniu po błędzie nie tworzy jego kopii.',
+      'Kopia w chmurze: gdy serwer jest pełny, Twoje starsze kopie zostają nienaruszone.',
+    ],
+  },
+  {
     version: '0.9.40',
     date: '2026-12-08',
     items: [

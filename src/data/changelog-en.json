@@ -1,4 +1,10 @@
 {
+  "0.9.41": [
+    "The end of a rest right after a workout was finished or deleted no longer reports an error.",
+    "Quickly adding and removing an exercise's other names, or plates in Settings, now saves every change.",
+    "Tapping “Save” again on a new exercise after an error no longer creates a copy of it.",
+    "Cloud backup: when the server is full, your older copies stay untouched."
+  ],
   "0.9.40": [
     "Fixes after a thorough code review. A quick double tap on “Start workout” now opens only one workout, and a double tap on “done” counts the set once.",
     "The chart in Stats no longer breaks after you change the date range while a point is selected.",

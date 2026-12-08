@@ -189,7 +189,7 @@ export default function ExercisePanel({
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [diffSetId, setDiffSetId] = useState<string | null>(null);
   const pendingDone = useRef(false);
-  const completing = useRef(false); // a quick double tap on "done" must count the set once
+  const completing = useRef(new Set<string>()); // a quick double tap on "done" must count a set once
   const pendingExerciseDone = useRef(false);
   const diffSet = sets.find((s) => s.id === diffSetId);
   // The set just ticked off plays the green fill + check pop once.
@@ -277,12 +277,12 @@ export default function ExercisePanel({
 
   const complete = async (set: WorkoutSet) => {
     unlockAudio(); // must stay synchronous inside the tap (iOS audio unlock)
-    if (completing.current) return;
-    completing.current = true;
+    if (completing.current.has(set.id)) return; // only the same set is blocked, never the next one
+    completing.current.add(set.id);
     try {
       await completeSet(set.id);
     } finally {
-      completing.current = false;
+      completing.current.delete(set.id);
     }
     haptic('tick');
     setJustDone(set.id);

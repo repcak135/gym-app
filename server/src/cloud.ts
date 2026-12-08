@@ -104,13 +104,24 @@ export async function cloudRoute(req: Request, env: RankEnv, now: number, h: Rec
       if (kept.reduce((n, o) => n + o.size, 0) + data.length > MAX_MEMBER_BYTES) return json(413, h, { error: 'member' });
       const key = `backups/${m.id}/${now}-${randomHex(4)}.bin`;
       await env.BACKUPS.put(key, data, { httpMetadata: { contentType: 'application/octet-stream' } });
-      const drop = mine.slice(KEEP_PER_MEMBER - 1).map((o) => o.object_key);
-      if (drop.length) await env.BACKUPS.delete(drop);
       await db.batch([
         db.prepare('INSERT INTO backups (object_key, member_id, created_at, size) VALUES (?, ?, ?, ?)').bind(key, m.id, now, data.length),
-        ...drop.map((k) => db.prepare('DELETE FROM backups WHERE object_key = ?').bind(k)),
         db.prepare('DELETE FROM counters WHERE at < ?').bind(now - COUNTER_MAX_AGE_MS),
       ]);
+      // Global cap, checked again with this upload counted: parallel uploads from different members all
+      // passed the check above. Done before any old copy is dropped, so a refused upload loses nothing.
+      const dropped = mine.slice(KEEP_PER_MEMBER - 1);
+      const totalNow = (await db.prepare('SELECT COALESCE(SUM(size), 0) AS s FROM backups').first<{ s: number }>())?.s ?? 0;
+      if (totalNow - dropped.reduce((n, o) => n + o.size, 0) > MAX_TOTAL_BYTES) {
+        await env.BACKUPS.delete(key);
+        await db.prepare('DELETE FROM backups WHERE object_key = ?').bind(key).run();
+        return json(507, h, { error: 'full' });
+      }
+      const drop = dropped.map((o) => o.object_key);
+      if (drop.length) {
+        await env.BACKUPS.delete(drop);
+        await db.batch(drop.map((k) => db.prepare('DELETE FROM backups WHERE object_key = ?').bind(k)));
+      }
       // Parallel uploads all saw the old list: trim again after the write, so at most 3 objects and
       // 30 MB stay, whatever arrived at the same time.
       const after = await memberObjects(db, m.id);
@@ -121,13 +132,6 @@ export async function cloudRoute(req: Request, env: RankEnv, now: number, h: Rec
         await env.BACKUPS.delete(extra.map((o) => o.object_key));
         await db.batch(extra.map((o) => db.prepare('DELETE FROM backups WHERE object_key = ?').bind(o.object_key)));
         if (extra.some((o) => o.object_key === key)) return json(413, h, { error: 'member' });
-      }
-      // The same for the global cap: parallel uploads from different members all passed the check above.
-      const totalNow = (await db.prepare('SELECT COALESCE(SUM(size), 0) AS s FROM backups').first<{ s: number }>())?.s ?? 0;
-      if (totalNow > MAX_TOTAL_BYTES) {
-        await env.BACKUPS.delete(key);
-        await db.prepare('DELETE FROM backups WHERE object_key = ?').bind(key).run();
-        return json(507, h, { error: 'full' });
       }
       return json(200, h, { at: now, size: data.length });
     }
