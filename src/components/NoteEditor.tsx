@@ -45,6 +45,9 @@ export default function NoteEditor({ exerciseId, className }: { exerciseId: stri
     if (savedTimer.current) clearTimeout(savedTimer.current);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     if (dirty.current) void saveNote(exerciseId, latest.current);
+    // Another exercise in the same editor starts clean: its own note must load, and the old text must
+    // never be saved under the new exercise (found by a Codex review, 0.9.42).
+    dirty.current = false;
   }, [exerciseId]);
 
   if (text === null) return null;

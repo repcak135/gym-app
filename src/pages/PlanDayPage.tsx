@@ -149,9 +149,18 @@ interface ItemCardProps {
   exercise: Exercise | undefined;
 }
 
+// Items are addressed by position: a double tap used to remove the item that slid into that place too.
+let removing = false;
+
 async function removeItemWithUndo(planId: string, dayId: string, index: number, name: string) {
-  const restore = await removeItemUndoable(planId, dayId, index);
-  showUndo(S.plans.day.removedExercise(name), restore);
+  if (removing) return;
+  removing = true;
+  try {
+    const restore = await removeItemUndoable(planId, dayId, index);
+    showUndo(S.plans.day.removedExercise(name), restore);
+  } finally {
+    removing = false;
+  }
 }
 
 function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCardProps) {

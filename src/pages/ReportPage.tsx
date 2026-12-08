@@ -1,3 +1,4 @@
+import { useToday } from '../hooks/useNow';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -48,7 +49,7 @@ type Status =
 
 export default function ReportPage() {
   const input = useLiveQuery(() => loadReportInput(), []);
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const [period, setPeriod] = useState<ReportPeriod>('month');
   const [from, setFrom] = useState(() => {
     const d = new Date(now);

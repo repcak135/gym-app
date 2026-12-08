@@ -1,3 +1,4 @@
+import { useToday } from '../hooks/useNow';
 import { useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { S } from '../i18n';
@@ -17,7 +18,7 @@ export default function ExerciseHistoryList({
   pageSize?: number;
 }) {
   const [shown, setShown] = useState(pageSize);
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const sessions = useMemo(() => historySessions(history), [history]);
   if (sessions.length === 0) return <p className="info-empty">{S.exercises.history.empty}</p>;
   const left = sessions.length - shown;

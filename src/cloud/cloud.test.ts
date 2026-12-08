@@ -4,7 +4,7 @@ import { getSettings, updateSettings } from '../data/settings';
 import { backupReminderDue, createBackup } from '../data/backup';
 import { changePassword, deriveKey, loginRanking } from '../ranking/account';
 import { b64u, decryptBackup, newAdminKeyPair, newBackupKey, unwrapForAdmin, unwrapWithPassword, wrapWithPassword } from './crypto';
-import { cloudErrorText, downloadLatest, enableCloud, uploadNow } from './cloud';
+import { cloudErrorText, dataFingerprint, downloadLatest, enableCloud, uploadNow } from './cloud';
 import { nextUploadDelay } from './CloudSync';
 import { readBaseline, statsDelta } from './stats';
 import { ApiError } from '../ranking/api';
@@ -188,5 +188,15 @@ describe('upload rules', () => {
     expect(backupReminderDue({ cloudOn: true, cloudLastAt: now - 86_400_000 }, true, now)).toBe(false);
     expect(backupReminderDue({ cloudOn: true, cloudLastAt: now - 20 * 86_400_000 }, true, now)).toBe(true);
     expect(backupReminderDue({}, true, now)).toBe(true);
+  });
+});
+
+describe('dataFingerprint', () => {
+  it('changes when an old set is edited, not only when rows are added', async () => {
+    await db.sets.add({ id: 's1', workoutId: 'w1', exerciseId: 'e1', exerciseOrder: 0, setOrder: 0, weight: 80, reps: 5, completedAt: 1 } as never);
+    const before = await dataFingerprint();
+    expect(await dataFingerprint()).toBe(before);
+    await db.sets.update('s1', { weight: 100 });
+    expect(await dataFingerprint()).not.toBe(before);
   });
 });

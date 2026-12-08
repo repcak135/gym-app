@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { decodeParam } from '../data/routeParam';
 import { Link, useParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
@@ -13,7 +14,7 @@ import './PlanSharePage.css';
 /** Share one custom exercise (/cwiczenia/:id/wyslij) or all of them (/cwiczenia/wyslij). */
 export default function ExerciseSharePage() {
   const { id } = useParams<{ id: string }>();
-  const exerciseId = id ? decodeURIComponent(id) : null;
+  const exerciseId = id ? decodeParam(id) : null;
   const list = useLiveQuery(async () => {
     if (exerciseId) {
       const ex = await db.exercises.get(exerciseId);

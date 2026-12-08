@@ -1,3 +1,4 @@
+import { useToday } from '../hooks/useNow';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { S } from '../i18n';
@@ -19,7 +20,7 @@ let lastWeek: 'this' | 'last' = 'this';
 /** Statystyki › Tydzień: working sets per muscle group against the 10–20 sets/week band. */
 export default function MuscleWeek() {
   const input = useLiveQuery(() => loadStatsInput(), []);
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const [which, setWhich] = useState(lastWeek);
   const offset = which === 'this' ? 0 : -1;
   const label = periodRange('week', offset, now).label;

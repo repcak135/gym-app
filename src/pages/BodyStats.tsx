@@ -1,3 +1,4 @@
+import { useToday } from '../hooks/useNow';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
@@ -63,7 +64,7 @@ function TrendIcon({ trend }: { trend: 'up' | 'down' | 'flat' | null }) {
 
 export default function BodyStats() {
   const entries = useLiveQuery(() => listBodyEntries(), []);
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const [view, setView] = useState(lastView);
   const [sheet, setSheet] = useState<{ entry?: BodyEntry } | null>(null);
   useEffect(() => {

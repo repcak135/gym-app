@@ -1,4 +1,5 @@
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router';
+import { decodeParam } from '../data/routeParam';
 import { ArrowLeft } from 'lucide-react';
 
 import { S } from '../i18n';
@@ -10,7 +11,7 @@ export default function ExerciseFormPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const isEdit = !!id;
-  const exerciseId = id ? decodeURIComponent(id) : null;
+  const exerciseId = id ? decodeParam(id) : null;
 
   const title = isEdit ? S.exercises.formPage.edit : S.exercises.formPage.create;
   const backTo = isEdit && exerciseId

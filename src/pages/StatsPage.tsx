@@ -1,3 +1,4 @@
+import { useToday } from '../hooks/useNow';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Trophy, Users } from 'lucide-react';
@@ -114,7 +115,7 @@ export default function StatsPage() {
 
 function TrainingStats() {
   const input = useLiveQuery(() => loadStatsInput(), []);
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const [view, setView] = useState(lastView);
   const [shouldersOpen, setShouldersOpen] = useState(false);
   const [muscleMode, setMuscleMode] = useState<'total' | 'primary' | 'secondary'>('total');

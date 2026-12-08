@@ -1,3 +1,4 @@
+import { useToday } from '../hooks/useNow';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -20,7 +21,7 @@ let lastTab: 'badges' | 'records' = 'badges';
 
 /** Statystyki › Rekordy i odznaki: badges earned from history and per-exercise bests. */
 export default function RecordsPage() {
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const [tab, setTab] = useState(lastTab);
   const data = useLiveQuery(async () => {
     const [input, settings] = await Promise.all([loadStatsInput(), getSettings()]);

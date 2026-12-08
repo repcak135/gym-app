@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useToday } from '../hooks/useNow';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router';
 import { ChevronRight, X } from 'lucide-react';
@@ -11,7 +11,7 @@ import './Month.css';
 
 /** Start, days 1–7: "Listopad w skrócie" for the previous month (if it had a workout), until ✕. */
 export default function MonthCard() {
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const view = useLiveQuery(async () => {
     const [workouts, settings] = await Promise.all([db.workouts.toArray(), getSettings()]);
     const month = shouldShowMonthCard(workouts, now, settings.monthCardDismissed);

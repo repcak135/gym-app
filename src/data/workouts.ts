@@ -168,7 +168,16 @@ async function mutateIfExists(workoutId: string, fn: (w: Workout) => void): Prom
   });
 }
 
-export async function addExercises(workoutId: string, exerciseIds: string[]): Promise<void> {
+// One add at a time: a double tap in the picker used to add the same exercise's sets twice (Codex review, 0.9.42).
+let adding: Promise<unknown> = Promise.resolve();
+
+export function addExercises(workoutId: string, exerciseIds: string[]): Promise<void> {
+  const run = adding.then(() => addExercisesNow(workoutId, exerciseIds));
+  adding = run.catch(() => undefined);
+  return run;
+}
+
+async function addExercisesNow(workoutId: string, exerciseIds: string[]): Promise<void> {
   const s = await getSettings();
   const w = await db.workouts.get(workoutId);
   if (!w) throw new Error(S.workout.errors.workoutNotFound);

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { decodeParam } from '../data/routeParam';
 import { useParams, useNavigate, Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Pencil, Send, Trash2 } from 'lucide-react';
@@ -30,7 +31,7 @@ async function saveMeasure(exercise: Exercise, value: Measure): Promise<void> {
 export default function ExerciseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const exerciseId = decodeURIComponent(id ?? '');
+  const exerciseId = decodeParam(id ?? '');
 
   const exercise = useLiveQuery(
     () => (exerciseId ? db.exercises.get(exerciseId) : undefined),

@@ -54,13 +54,16 @@ export function latestWeight(entries: BodyEntry[]): number | undefined {
  */
 export async function saveWeightForDay(date: string, kg: number): Promise<string> {
   if (!valid(kg)) throw new Error(S.history.body.needOneValue);
-  const same = (await db.body.where('date').equals(date).toArray()).sort((a, b) => (a.id < b.id ? -1 : 1));
-  const entry = same[same.length - 1];
-  if (entry) {
-    await db.body.update(entry.id, { weightKg: kg });
-    return entry.id;
-  }
-  return saveBodyEntry({ date, values: { weight: kg } });
+  // One transaction: two quick saves cannot both see "no entry today" and add two (Codex review, 0.9.42).
+  return db.transaction('rw', db.body, async () => {
+    const same = (await db.body.where('date').equals(date).toArray()).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const entry = same[same.length - 1];
+    if (entry) {
+      await db.body.update(entry.id, { weightKg: kg });
+      return entry.id;
+    }
+    return saveBodyEntry({ date, values: { weight: kg } });
+  });
 }
 
 export async function deleteBodyEntry(id: string): Promise<void> {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useToday } from '../hooks/useNow';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router';
 import { Flame } from 'lucide-react';
@@ -18,7 +18,7 @@ function streakText(streak: number): string {
 
 /** Start screen: workouts this week against the weekly goal, and the week streak. */
 export default function WeekGoalCard() {
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const p = useLiveQuery(async () => {
     const [workouts, settings] = await Promise.all([db.workouts.toArray(), getSettings()]);
     return weekProgress(workouts, clampGoal(settings.weeklyGoal), now);

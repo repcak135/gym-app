@@ -59,9 +59,11 @@ export async function deleteAllUserData(): Promise<void> {
       db.plans.clear(), db.workouts.clear(), db.sets.clear(), db.notes.clear(), db.aliases.clear(), db.body.clear(),
     ]);
     await db.exercises.filter((e) => e.custom).delete();
+    // Every user choice on a built-in exercise goes too (other names and measure were left behind
+    // before 0.9.42; found by a Codex review).
     await db.exercises
-      .filter((e) => e.weightStep !== undefined || e.barWeight !== undefined)
-      .modify((e) => { delete e.weightStep; delete e.barWeight; });
+      .filter((e) => e.weightStep !== undefined || e.barWeight !== undefined || e.userNames !== undefined || e.measureOverride !== undefined)
+      .modify((e) => { delete e.weightStep; delete e.barWeight; delete e.userNames; delete e.measureOverride; });
     const settings: AppSettings = { ...DEFAULT_SETTINGS, key: 'app' };
     if (device?.exerciseDbVersion !== undefined) settings.exerciseDbVersion = device.exerciseDbVersion;
     if (device?.lastSeenVersion !== undefined) settings.lastSeenVersion = device.lastSeenVersion;

@@ -43,6 +43,7 @@ export default function ExerciseForm({
   const [deltHeads, setDeltHeads] = useState<DeltHead[]>([]);
   const [noteText, setNoteText] = useState('');
   const createdId = useRef<string | null>(null);
+  const saving = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   // Fill the form once when editing.
@@ -76,6 +77,8 @@ export default function ExerciseForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving.current) return; // a double tap on "Zapisz" must not create two exercises
+    saving.current = true;
     setError(null);
     try {
       const input = { name, primaryMuscles, secondaryMuscles, equipment, measure, deltHeads };
@@ -96,6 +99,8 @@ export default function ExerciseForm({
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : S.exercises.form.unknownError);
+    } finally {
+      saving.current = false;
     }
   };
 

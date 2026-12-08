@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useToday } from '../hooks/useNow';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -11,7 +11,7 @@ import './Month.css';
 
 /** Statystyki › Podsumowania miesięcy: past months that have a workout, newest first. */
 export default function MonthArchivePage() {
-  const [now] = useState(() => Date.now());
+  const now = useToday();
   const months = useLiveQuery(async () => archiveMonths(await db.workouts.toArray(), now), [now]);
   const T = S.history.month;
   return (

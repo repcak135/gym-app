@@ -19,6 +19,17 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.42',
+    date: '2026-12-08',
+    items: [
+      'Kopia w chmurze wysyła się też po poprawieniu starej serii, planu albo notatki, nie tylko po nowym treningu.',
+      'Notatka przy ćwiczeniu nie przeskoczy już do innego ćwiczenia po szybkim przełączeniu.',
+      'Aplikacja zostawiona otwarta na noc liczy cel tygodnia, kartę miesiąca i Statystyki od nowego dnia.',
+      '„Usuń wszystkie dane” usuwa też własne nazwy ćwiczeń i zmienione sposoby pomiaru.',
+      'Kolejne zabezpieczenia przed podwójnym dotknięciem: dodawanie ćwiczeń, zapis wagi, nowe ćwiczenie, usuwanie z planu.',
+    ],
+  },
+  {
     version: '0.9.41',
     date: '2026-12-08',
     items: [

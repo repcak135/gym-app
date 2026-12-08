@@ -37,14 +37,17 @@ export function cloudErrorText(e: unknown): string {
   return S.data.cloudErr.generic;
 }
 
-/** Cheap fingerprint of the data a backup holds: a finished or deleted workout, a new set or measurement changes it. */
+/** Fingerprint of everything a backup holds (a hash of the backup itself, time left out), so any
+ *  change uploads: also an edited old set, a renamed plan or a note. Counts alone missed edits
+ *  (found by a Codex review, 0.9.42). Runs only with cloud backup on and no workout in progress. */
 export async function dataFingerprint(): Promise<string> {
-  const [workouts, sets, body, plans] = await Promise.all([db.workouts.count(), db.sets.count(), db.body.count(), db.plans.count()]);
-  let lastEnd = 0;
-  await db.workouts.each((w) => {
-    if ((w.endedAt ?? 0) > lastEnd) lastEnd = w.endedAt ?? 0;
-  });
-  return `${workouts}:${sets}:${body}:${plans}:${lastEnd}`;
+  const text = JSON.stringify(await createBackup(0));
+  let h = 0x811c9dc5; // FNV-1a, 32-bit
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return `v2:${text.length}:${(h >>> 0).toString(16)}`;
 }
 
 /**
