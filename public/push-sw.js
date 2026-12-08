@@ -12,6 +12,9 @@ self.addEventListener('push', (event) => {
     // iPhone rule: every push must show a notification, so fall through to the default text
   }
   const title = data.title || 'Koniec przerwy';
+  // Android: vibrate and stay until tapped, so the end of rest is noticed on a locked phone (0.9.36).
+  // iPhone ignores both. The monthly summary stays a plain, dismissable notification.
+  const isRest = !data.tag || data.tag === 'rest';
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || 'Czas na kolejną serię',
@@ -20,6 +23,9 @@ self.addEventListener('push', (event) => {
       // 'month' = the 1st-of-month summary (0.9.34); it must not replace a rest notification.
       tag: data.tag || 'rest',
       renotify: true,
+      silent: false,
+      vibrate: isRest ? [300, 150, 300, 150, 300] : undefined,
+      requireInteraction: isRest,
       data: { url: data.url || '#/trening' },
     }),
   );

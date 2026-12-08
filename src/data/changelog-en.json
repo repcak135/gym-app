@@ -1,4 +1,7 @@
 {
+  "0.9.36": [
+    "Android: the end-of-rest notification vibrates and stays on screen until tapped, so it is easier to notice on a locked phone. If it still arrives silently: App info › Notifications › \"Alerting\" and \"Show on lock screen\", and Battery › \"Unrestricted\" (for Chrome too)."
+  ],
   "0.9.35": [
     "Monthly recap: \"Share image\" now shows a preview of the picture first. From there choose \"Send\" (e.g. to Messenger) or \"Save image\". On iPhone you can also press and hold the image to save it to Photos.",
     "When sending, the iPhone should now show a thumbnail of the image instead of just a PNG file icon."

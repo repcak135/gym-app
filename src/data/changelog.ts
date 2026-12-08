@@ -19,6 +19,13 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.36',
+    date: '2026-12-08',
+    items: [
+      'Android: powiadomienie o końcu przerwy wibruje i zostaje na ekranie, dopóki go nie dotkniesz — łatwiej je zauważyć przy zablokowanym telefonie. Jeśli dalej przychodzi po cichu: Informacje o aplikacji › Powiadomienia › „Alarmujące” i „Pokaż na ekranie blokady”, a w Bateria › „Bez ograniczeń” (też dla Chrome).',
+    ],
+  },
+  {
     version: '0.9.35',
     date: '2026-12-05',
     items: [
