@@ -4,6 +4,7 @@
 //   node server/read-feedback.mjs --delete <id>     (removes one item and its files from the server)
 // Same token as read-errors.mjs: $ERRORS_TOKEN or C:\Claude\gym-app-private\errors-token.txt (never in git).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const URL_BASE = 'https://banana-gym-push.banana-gym-push.workers.dev';
@@ -43,7 +44,7 @@ for (const it of items) {
     const ext = /^(jpg|png|webp|mp4|webm|mov)$/.test(String(f.ext)) ? f.ext : 'bin';
     const n = Number(f.n);
     const dir = `${OUT}${id}`;
-    const path = `${dir}\${n}.${ext}`;
+    const path = join(dir, `${n}.${ext}`);
     if (!existsSync(path)) {
       const r = await fetch(`${URL_BASE}/feedback/${id}/file/${n}`, { headers: auth });
       if (!r.ok) {
