@@ -626,7 +626,28 @@
   touch-action: manipulation;
 }
 .wl-item { position: relative; }
-.wl-item--drag { z-index: 2; opacity: 0.92; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4)); }
+.wl { position: relative; }
+/* Drag to reorder (useDragReorder): the lifted row is opaque and above the others. */
+.wl-item.drag-lifted,
+.wl-item.drag-dropping { z-index: 3; border-radius: var(--radius-sm); }
+.wl-item.drag-lifted { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); }
+.wl-item.drag-lifted .wl-row { background: var(--surface-2); }
+.wl-item.drag-lifted .wl-row--done { background: color-mix(in srgb, var(--success) 18%, var(--surface-2)); }
+.wl-item.drag-lifted .wl-handle { cursor: grabbing; color: var(--accent); }
+.wl.drag-active { user-select: none; -webkit-user-select: none; }
+.wl.drag-active .wl-item { will-change: transform; }
+.wl-placeholder {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  pointer-events: none;
+  list-style: none;
+}
 .wl-item .wl-row { padding-right: 52px; }
 .wl-handle {
   position: absolute;

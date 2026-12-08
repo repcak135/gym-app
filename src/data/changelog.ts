@@ -19,6 +19,14 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.38',
+    date: '2026-12-08',
+    items: [
+      'Lista ćwiczeń w treningu: zmiana kolejności uchwytem ⠿ działa teraz płynnie. Przeciągana karta unosi się nad resztą, pozostałe rozsuwają się, a przerywana ramka pokazuje, gdzie wyląduje.',
+      'Przy dłuższej liście wystarczy przytrzymać kartę przy górnej lub dolnej krawędzi ekranu, a lista sama się przewinie.',
+    ],
+  },
+  {
     version: '0.9.37',
     date: '2026-12-08',
     items: [

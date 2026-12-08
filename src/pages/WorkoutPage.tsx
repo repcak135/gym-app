@@ -39,6 +39,7 @@ import ExercisePicker from '../components/ExercisePicker';
 import RestEditSheet from '../components/workout/RestEditSheet';
 import ActionSheet from '../components/ActionSheet';
 import { S, getLang } from '../i18n';
+import { useDragReorder } from '../components/useDragReorder';
 import './PlansPage.css';
 import './WorkoutPage.css';
 
@@ -280,9 +281,8 @@ export default function WorkoutPage() {
   }, [view]);
 
   // ---- reorder (drag handle in the list, "Przesuń" in the menu) ----
-  const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
-  const [drag, setDrag] = useState<{ from: number; dy: number } | null>(null);
-  const dragInfo = useRef<{ startY: number; mids: number[]; from: number; to: number } | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const placeholderRef = useRef<HTMLLIElement>(null);
 
   const reorder = async (from: number, to: number) => {
     if (!workout || from === to) return;
@@ -299,31 +299,13 @@ export default function WorkoutPage() {
     });
   };
 
-  const onHandleDown = (e: React.PointerEvent<HTMLButtonElement>, i: number) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const mids = rowRefs.current.slice(0, items.length).map((li) => {
-      const r = li?.getBoundingClientRect();
-      return r ? r.top + r.height / 2 : 0;
-    });
-    dragInfo.current = { startY: e.clientY, mids, from: i, to: i };
-    setDrag({ from: i, dy: 0 });
-  };
-  const onHandleMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    const d = dragInfo.current;
-    if (!d) return;
-    const dy = e.clientY - d.startY;
-    const center = d.mids[d.from] + dy;
-    d.to = d.mids.filter((m, k) => k !== d.from && m < center).length;
-    setDrag({ from: d.from, dy });
-  };
-  const onHandleUp = (e: React.PointerEvent<HTMLButtonElement>, commit: boolean) => {
-    const d = dragInfo.current;
-    if (!d) return;
-    dragInfo.current = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    setDrag(null);
-    if (commit) void reorder(d.from, d.to);
-  };
+  const { itemRef, handleProps } = useDragReorder({
+    listRef,
+    placeholderRef,
+    orderKey: items.map((it) => it.exerciseId).join('|'),
+    onDrop: reorder,
+    extraOf: (li) => (li.previousElementSibling?.classList.contains('wl-group-head') ? (li.previousElementSibling as HTMLElement) : null),
+  });
 
   const openFromList = (i: number) => {
     if (workout) void setCurrentIndex(workout.id, i);
@@ -428,7 +410,8 @@ export default function WorkoutPage() {
 
       {view === 'list' && (
         <div className="workout-list">
-          <ul className="wl" aria-label={S.workout.page.exerciseList}>
+          <ul className="wl" ref={listRef} aria-label={S.workout.page.exerciseList}>
+            <li className="wl-placeholder" ref={placeholderRef} aria-hidden="true" />
             {items.map((it, i) => {
               const ex = exercises[i];
               const p = progress[i] ?? { completed: 0, total: 0 };
@@ -443,9 +426,8 @@ export default function WorkoutPage() {
                   </li>
                 )}
                 <li
-                  ref={(el) => { rowRefs.current[i] = el; }}
-                  className={`wl-item${g ? ' wl-item--grouped' : ''}${g && g.start === i ? ' wl-item--gfirst' : ''}${g && g.end === i ? ' wl-item--glast' : ''}${drag?.from === i ? ' wl-item--drag' : ''}`}
-                  style={drag?.from === i ? { transform: `translateY(${drag.dy}px)` } : undefined}
+                  ref={itemRef(i)}
+                  className={`wl-item${g ? ' wl-item--grouped' : ''}${g && g.start === i ? ' wl-item--gfirst' : ''}${g && g.end === i ? ' wl-item--glast' : ''}`}
                 >
                   <button
                     type="button"
@@ -480,10 +462,7 @@ export default function WorkoutPage() {
                     type="button"
                     className="wl-handle"
                     aria-label={S.workout.page.dragHandle}
-                    onPointerDown={(e) => onHandleDown(e, i)}
-                    onPointerMove={onHandleMove}
-                    onPointerUp={(e) => onHandleUp(e, true)}
-                    onPointerCancel={(e) => onHandleUp(e, false)}
+                    {...handleProps(i)}
                   >
                     <GripVertical size={22} aria-hidden="true" />
                   </button>
