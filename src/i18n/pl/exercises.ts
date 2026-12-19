@@ -55,6 +55,16 @@ const pl = {
     emptyUsed: 'Tu pojawią się ćwiczenia z Twoich planów i treningów.',
   },
 
+  // Classics first, the rest behind a button.
+  advanced: {
+    classic: 'Klasyczne',
+    advanced: 'Zaawansowane',
+    heading: 'Zaawansowane i wariacje',
+    show: (n: number) => `+ Zaawansowane (${n})`,
+    hide: 'Ukryj zaawansowane',
+    showMore: (n: number) => `Pokaż zaawansowane i wariacje (${n})`,
+  },
+
   // Search + filters toolbar.
   finder: {
     scopeLabel: 'Które ćwiczenia',

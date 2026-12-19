@@ -8,6 +8,7 @@ import akaData from './exercise-aka.json';
 import measureData from './exercise-measure.json';
 import type { Measure } from './types';
 import { SLANG } from './slang';
+import { classicRank } from './classics';
 import { classifyDelts, deltHeadsOf, type DeltHead, type Delts } from './deltHeads';
 import mergedData from './exercise-merged.json';
 import { readBaseline, writeBaseline } from '../cloud/stats';
@@ -234,6 +235,8 @@ export type ExerciseFilter = {
   query?: string;
   muscle?: string | null;
   equipment?: string | null;
+  /** Classics first (most popular on top) instead of plain A–Z. */
+  classicsFirst?: boolean;
 };
 
 /** Lowercase, no Polish diacritics, hyphens/underscores as spaces, single spaces. */
@@ -257,8 +260,31 @@ const queryTokens = (query: string | undefined) =>
   query !== undefined && query.trim() !== '' ? normalizeName(query).split(' ').filter(Boolean) : [];
 
 // Polish endings vary ("maszyna" / "maszynie"): long words match without their last two letters.
-const matches = (haystack: string, tokens: string[]) =>
-  tokens.every((t) => haystack.includes(t.length > 5 ? t.slice(0, -2) : t));
+// Six letters lose only one ("wyciąg" must not match "wyciskanie"), except -ek / -el ("drążek" / "drążka").
+const stem = (t: string) =>
+  t.length > 6 || (t.length === 6 && /e[kl]$/.test(t)) ? t.slice(0, -2) : t.length === 6 ? t.slice(0, -1) : t;
+const matches = (haystack: string, tokens: string[]) => tokens.every((t) => haystack.includes(stem(t)));
+
+/** A muscle typed into the search ("barki", "chest") lists that muscle's exercises. Keys are normalized. */
+const MUSCLE_GROUPS: [string[], string[]][] = [
+  [['klatka', 'klatka piersiowa', 'klata', 'piersi', 'chest'], ['chest']],
+  [['plecy', 'back'], ['lats', 'middle back', 'lower back']],
+  [['najszersze', 'lats'], ['lats']],
+  [['barki', 'bark', 'shoulders', 'delts'], ['shoulders']],
+  [['biceps', 'bicepsy'], ['biceps']],
+  [['triceps', 'tricepsy'], ['triceps']],
+  [['nogi', 'uda', 'legs'], ['quadriceps', 'hamstrings', 'glutes']],
+  [['czworoglowe', 'czworka', 'czworki', 'quads'], ['quadriceps']],
+  [['dwuglowe', 'dwojka', 'dwojki', 'hamstrings'], ['hamstrings']],
+  [['posladki', 'posladek', 'tylek', 'dupa', 'glutes'], ['glutes']],
+  [['lydki', 'lydka', 'calves'], ['calves']],
+  [['brzuch', 'abs'], ['abdominals']],
+  [['przedramiona', 'przedramie', 'forearms'], ['forearms']],
+  [['kaptury', 'kaptur', 'traps'], ['traps']],
+];
+const MUSCLE_WORDS: Record<string, string[] | undefined> = Object.fromEntries(
+  MUSCLE_GROUPS.flatMap(([words, muscles]) => words.map((w) => [w, muscles])),
+);
 
 /**
  * The slang / user name that matched the query, when the exercise's own names did not
@@ -271,6 +297,18 @@ export function matchedAlias(ex: Exercise, query: string | undefined): string | 
   return searchNames(ex).find((n) => matches(normalizeName(n), tokens)) ?? null;
 }
 
+/** The query is exactly one of the exercise's names (own, English, slang or the user's). */
+export function isExactName(ex: Exercise, query: string | undefined): boolean {
+  const whole = queryTokens(query).join(' ');
+  if (!whole) return false;
+  return [ex.name, ex.nameEn ?? '', ...(ex.aka ?? []), ...searchNames(ex)].some((n) => normalizeName(n) === whole);
+}
+
+/** Not a classic (and not the user's own): shown only after "Zaawansowane". */
+export function isAdvanced(ex: Exercise, usedIds?: Set<string>): boolean {
+  return !ex.custom && classicRank(ex.id) === undefined && !usedIds?.has(ex.id);
+}
+
 export function filterExercises(
   list: Exercise[],
   f: ExerciseFilter,
@@ -278,9 +316,12 @@ export function filterExercises(
   const { query, muscle, equipment } = f;
   const tokens = queryTokens(query);
   const whole = tokens.join(' ');
+  const muscles = f.classicsFirst ? MUSCLE_WORDS[whole] : undefined;
   // Exercises found by a slang / user name come first ("allahy" → Cable Crunch on top),
   // an exact slang name ("francuz") before a longer one ("francuz stojąc").
   const aliasRank = new Map<string, number>();
+  // Found only by a hidden other name (a merged duplicate's): after the ones whose visible name matches.
+  const hiddenHit = new Set<string>();
 
   return list
     .filter((ex) => {
@@ -288,7 +329,9 @@ export function filterExercises(
         // Polish name, English name, other names (e.g. "Pec Deck"), slang and the user's names all count.
         const own = matches(normalizeName([ex.name, ex.nameEn ?? '', ...(ex.aka ?? [])].join(' | ')), tokens);
         const alt = searchNames(ex).map(normalizeName).filter((n) => matches(n, tokens));
-        if (!own && alt.length === 0) return false;
+        const byMuscle = muscles !== undefined && ex.primaryMuscles.some((m) => muscles.includes(m));
+        if (!own && alt.length === 0 && !byMuscle) return false;
+        if (alt.length === 0 && !byMuscle && !matches(normalizeName(`${ex.name} | ${ex.nameEn ?? ''}`), tokens)) hiddenHit.add(ex.id);
         if (alt.length > 0) aliasRank.set(ex.id, alt.includes(whole) ? 2 : 1);
         // Own names (Polish or English) that equal / start with the query go first:
         // "leg press" → "Wypychanie nóg na suwnicy" (Leg Press) before "Sled Side Leg Press".
@@ -310,7 +353,22 @@ export function filterExercises(
       }
       return true;
     })
-    .sort((a, b) => (aliasRank.get(b.id) ?? 0) - (aliasRank.get(a.id) ?? 0) || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        // Popularity beats the kind of name match ("wyciskanie" → bench press on top).
+        (f.classicsFirst
+          ? Number(hiddenHit.has(a.id)) - Number(hiddenHit.has(b.id)) || popularity(a, muscle) - popularity(b, muscle)
+          : 0) ||
+        (aliasRank.get(b.id) ?? 0) - (aliasRank.get(a.id) ?? 0) ||
+        a.name.localeCompare(b.name),
+    );
+}
+
+/** Sort key: exercises whose main muscle is the filtered one, then classics by popularity, then the rest. */
+function popularity(ex: Exercise, muscle: string | null | undefined): number {
+  const base = muscle?.split(':')[0];
+  const secondary = base && !ex.primaryMuscles.includes(base) ? 10_000 : 0;
+  return secondary + (classicRank(ex.id) ?? 5_000);
 }
 
 export async function getRecentExerciseIds(limit = 8): Promise<string[]> {

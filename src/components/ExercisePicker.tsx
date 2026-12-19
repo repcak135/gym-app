@@ -5,6 +5,7 @@ import { Check, Plus, X } from 'lucide-react';
 import { db } from '../data/db';
 import { S } from '../i18n';
 import type { Exercise } from '../data/types';
+import AdvancedToggle from './AdvancedToggle';
 import ExerciseFinder, { FinderEmpty } from './ExerciseFinder';
 import { EMPTY_FINDER, useExerciseFinder, type FinderState } from '../hooks/useExerciseFinder';
 import ExerciseRowContent from './ExerciseRow';
@@ -50,12 +51,18 @@ export default function ExercisePicker({
   const [creating, setCreating] = useState(false);
   const existing = useMemo(() => new Set(existingIds), [existingIds]);
 
-  const { filtered, recent, isFiltered } = useExerciseFinder(all, finder);
+  const { filtered, recent, isFiltered, classicCount, split } = useExerciseFinder(all, finder);
   const usedIds = useUsedIds();
   const replaced = useMemo(() => (replacing ? all?.find((e) => e.id === replacing) : undefined), [all, replacing]);
   const swap = useMemo(
-    () => (replaced ? rankForSwap(filtered, replaced, usedIds) : null),
-    [replaced, filtered, usedIds],
+    () => {
+      if (!replaced) return null;
+      // Classics stay ahead of the advanced ones inside "Podobne" and "Pozostałe".
+      const a = rankForSwap(filtered.slice(0, classicCount), replaced, usedIds);
+      const b = rankForSwap(filtered.slice(classicCount), replaced, usedIds);
+      return { similar: [...a.similar, ...b.similar], rest: [...a.rest, ...b.rest] };
+    },
+    [replaced, filtered, classicCount, usedIds],
   );
   // Swap mode: "Podobne (barki)" first, then "Pozostałe"; otherwise the plain list.
   const ordered = swap ? [...swap.similar, ...swap.rest] : filtered;
@@ -143,6 +150,7 @@ export default function ExercisePicker({
           </span>
         </button>
         {all === undefined && <p className="picker__empty">{S.exercises.picker.loading}</p>}
+        {all !== undefined && split.mode !== 'plain' && <AdvancedToggle split={split} onToggle={(advanced) => changeFinder({ advanced })} />}
         {all !== undefined && filtered.length === 0 && (
           <FinderEmpty state={finder} withAddHint={false} onReset={() => changeFinder({ query: '', muscle: null, equipment: null })} />
         )}
@@ -150,19 +158,27 @@ export default function ExercisePicker({
           <section aria-label={S.exercises.picker.recent} className="picker__section">
             <p className="exercises-section-title">{S.exercises.picker.recent}</p>
             {recent.map(renderRow)}
-            <p className="exercises-section-title">{S.exercises.picker.allExercises}</p>
+            <p className="exercises-section-title">{split.mode === 'classic' ? S.exercises.advanced.classic : S.exercises.picker.allExercises}</p>
           </section>
         )}
         {ordered.slice(0, limit).map((ex, i) => (
           <Fragment key={ex.id}>
             {swap && i === 0 && similarCount > 0 && <p className="exercises-section-title">{similarTitle}</p>}
             {swap && i === similarCount && similarCount > 0 && <p className="exercises-section-title">{S.exercises.picker.others}</p>}
+            {!swap && split.mode === 'all' && i === classicCount && (
+              <p className="exercises-section-title">{S.exercises.advanced.heading}</p>
+            )}
             {renderRow(ex)}
           </Fragment>
         ))}
         {filtered.length > limit && (
           <button type="button" className="exercises-more-btn" onClick={() => setLimit((l) => l + PAGE_SIZE)}>
             {S.exercises.picker.showMore(filtered.length - limit)}
+          </button>
+        )}
+        {split.mode === 'classic' && filtered.length <= limit && split.advancedCount > 0 && (
+          <button type="button" className="exercises-more-btn" onClick={() => changeFinder({ advanced: true })}>
+            {S.exercises.advanced.showMore(split.advancedCount)}
           </button>
         )}
       </div>

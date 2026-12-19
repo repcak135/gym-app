@@ -278,7 +278,7 @@ test('RIR: domyślnie ukryte; po włączeniu zapisuje się przy serii i widać j
   await expect(page.getByRole('button', { name: 'Pusty trening' })).toBeVisible();
   await page.goto('/#/cwiczenia');
   await page.getByPlaceholder('Szukaj ćwiczenia').fill('barbell bench press');
-  await page.getByRole('link', { name: BENCH, exact: true }).click();
+  await page.getByRole('link', { name: BENCH, exact: true }).first().click();
   const card = page.getByRole('region', { name: 'Historia' });
   await expect(card.getByRole('list', { name: /^Serie: / }).getByRole('listitem').first()).toContainText('RPE 8');
   await expect(card).toContainText('Rozgrzewka');

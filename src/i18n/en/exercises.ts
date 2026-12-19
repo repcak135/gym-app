@@ -54,6 +54,15 @@ const en: typeof pl = {
     emptyUsed: 'Exercises from your plans and workouts will show up here.',
   },
 
+  advanced: {
+    classic: 'Classic',
+    advanced: 'Advanced',
+    heading: 'Advanced and variations',
+    show: (n) => `+ Advanced (${n})`,
+    hide: 'Hide advanced',
+    showMore: (n) => `Show advanced and variations (${n})`,
+  },
+
   finder: {
     scopeLabel: 'Which exercises',
     searchPlaceholder: 'Search exercises',

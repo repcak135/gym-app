@@ -1,4 +1,9 @@
 {
+  "0.9.45": [
+    "No more piles of odd variations in search: classic exercises (over 200 of the most popular) come first, best known on top.",
+    "The rest waits behind the “Advanced” button. Exercises you already use and your own ones are always in the main list.",
+    "The Muscles filter now shows first the exercises where the chosen muscle works hardest."
+  ],
   "0.9.44": [
     "Saving workout changes to the plan: an exercise added at the start or in the middle of a workout now lands in the same place in the plan, not at the end."
   ],

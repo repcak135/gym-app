@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { Fragment, useState, useCallback, useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, ScanLine, Send } from 'lucide-react';
@@ -7,10 +7,10 @@ import { db } from '../data/db';
 import { S } from '../i18n';
 import type { Scope } from '../hooks/useExerciseScope';
 import ScanQrSheet from '../components/ScanQrSheet';
+import AdvancedToggle from '../components/AdvancedToggle';
 import ExerciseFinder, { FinderEmpty } from '../components/ExerciseFinder';
 import { useExerciseFinder, type FinderState } from '../hooks/useExerciseFinder';
 import ExerciseRowContent from '../components/ExerciseRow';
-import { exercisesLabel } from './planFormat';
 import { removeCustomExerciseUndoable } from '../data/undoable';
 import { showUndo } from '../undo';
 import SwipeRow from '../components/SwipeRow';
@@ -19,7 +19,7 @@ import './ExercisesPage.css';
 import '../components/ExercisePicker.css';
 
 const PAGE_SIZE = 60;
-const PARAM: Record<keyof FinderState, string> = { query: 'q', muscle: 'm', equipment: 's', scope: 't' };
+const PARAM: Record<keyof FinderState, string> = { query: 'q', muscle: 'm', equipment: 's', scope: 't', advanced: 'z' };
 
 export default function ExercisesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -29,7 +29,7 @@ export default function ExercisesPage() {
   const scopeParam   = searchParams.get('t');
   const scope: Scope = scopeParam === 'moje' || scopeParam === 'uzywane' ? scopeParam : 'all';
 
-  const finder: FinderState = { query, muscle: muscleFilter || null, equipment: equipFilter || null, scope };
+  const finder: FinderState = { query, muscle: muscleFilter || null, equipment: equipFilter || null, scope, advanced: searchParams.get('z') === '1' };
 
   // Coming back from an exercise card: same search/filters, same loaded rows, same scroll position.
   const location = useLocation();
@@ -46,8 +46,8 @@ export default function ExercisesPage() {
     (patch: Partial<FinderState>) => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        for (const [k, v] of Object.entries(patch) as [keyof FinderState, string | null][]) {
-          const val = k === 'scope' && v === 'all' ? '' : (v ?? '');
+        for (const [k, v] of Object.entries(patch) as [keyof FinderState, string | boolean | null][]) {
+          const val = k === 'scope' && v === 'all' ? '' : v === true ? '1' : (v || '');
           if (val) next.set(PARAM[k], val);
           else next.delete(PARAM[k]);
         }
@@ -59,7 +59,7 @@ export default function ExercisesPage() {
   );
 
   const allExercises = useLiveQuery(() => db.exercises.toArray(), []);
-  const { filtered, recent: recentExercises, isFiltered } = useExerciseFinder(allExercises, finder);
+  const { filtered, recent: recentExercises, isFiltered, classicCount, split } = useExerciseFinder(allExercises, finder);
   const customCount = allExercises ? allExercises.filter((e) => e.custom).length : 0;
   const [scanning, setScanning] = useState(false);
   const isLoaded   = allExercises !== undefined && allExercises.length > 0;
@@ -144,7 +144,7 @@ export default function ExercisesPage() {
 
       {/* Result list */}
       <section aria-label={S.exercises.list.listLabel}>
-        <p className="exercises-count">{exercisesLabel(filtered.length)}</p>
+        <AdvancedToggle split={split} onToggle={(advanced) => changeFinder({ advanced })} />
         {query.trim() && (
           <Link to={`/cwiczenia/nowe?nazwa=${encodeURIComponent(query.trim())}`} className="picker__create">
             <Plus size={20} aria-hidden="true" />
@@ -161,7 +161,7 @@ export default function ExercisesPage() {
           />
         )}
         <div className="exercise-list">
-          {visible.map((ex) => {
+          {visible.map((ex, i) => {
             const row = (
               <Link
                 key={ex.id}
@@ -172,6 +172,14 @@ export default function ExercisesPage() {
                 <ExerciseRowContent exercise={ex} query={query} />
               </Link>
             );
+            if (split.mode === 'all' && i === classicCount) {
+              return (
+                <Fragment key={ex.id}>
+                  <p className="exercises-section-title">{S.exercises.advanced.heading}</p>
+                  {row}
+                </Fragment>
+              );
+            }
             if (scope !== 'moje' || !ex.custom) return row;
             // Own exercises can be swiped away (unless a plan or the history still uses them).
             return (
@@ -203,6 +211,12 @@ export default function ExercisesPage() {
           </button>
         )}
       </section>
+
+      {split.mode === 'classic' && filtered.length <= limit && split.advancedCount > 0 && (
+        <button type="button" className="exercises-more-btn" onClick={() => changeFinder({ advanced: true })}>
+          {S.exercises.advanced.showMore(split.advancedCount)}
+        </button>
+      )}
 
       {scanning && <ScanQrSheet onClose={() => setScanning(false)} />}
     </article>

@@ -19,6 +19,15 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.45',
+    date: '2026-12-19',
+    items: [
+      'Koniec z tonami dziwnych wariacji w wyszukiwarce: najpierw widać klasyczne ćwiczenia (ponad 200 najpopularniejszych), od najbardziej znanych.',
+      'Reszta czeka pod przyciskiem „Zaawansowane”. Ćwiczenia, których już używasz, i własne są zawsze na głównej liście.',
+      'Filtr Mięśnie pokazuje najpierw ćwiczenia, w których wybrana partia pracuje najmocniej.',
+    ],
+  },
+  {
     version: '0.9.44',
     date: '2026-12-08',
     items: [

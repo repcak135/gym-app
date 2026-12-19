@@ -168,8 +168,8 @@ test('zamiana Unoszenie hantli bokiem: wersje na bok przed Unoszenie hantli przo
   }
   await expect(swap.getByRole('button', { name: 'Unoszenie hantli przodem', exact: true })).toBeVisible();
   const names = await swap.locator('.picker__row').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-  expect(names.indexOf('Unoszenie bokiem na wyciągu w siadzie')).toBeGreaterThanOrEqual(0);
-  expect(names.indexOf('Unoszenie bokiem na wyciągu w siadzie')).toBeLessThan(names.indexOf('Unoszenie hantli przodem'));
+  expect(names.indexOf('Unoszenie bokiem na wyciągu')).toBeGreaterThanOrEqual(0);
+  expect(names.indexOf('Unoszenie bokiem na wyciągu')).toBeLessThan(names.indexOf('Unoszenie hantli przodem'));
 });
 
 test('statystyki: Barki rozwija się na przód / bok / tył', async ({ page }) => {
