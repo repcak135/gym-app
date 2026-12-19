@@ -1,6 +1,7 @@
 import { db } from './db';
 import { S } from '../i18n';
 import { getSettings } from './settings';
+import { exercisesReady } from './exercises';
 import type { Plan, PlanItem } from './types';
 
 export interface TemplateItem {
@@ -191,6 +192,7 @@ function todayLocal(): string {
 export async function createPlanFromTemplate(templateId: string): Promise<Plan> {
   const tpl = PLAN_TEMPLATES.find((t) => t.id === templateId);
   if (!tpl) throw new Error(S.plans.templateNotFound);
+  await exercisesReady();
   const settings = await getSettings();
 
   const wanted = new Set(tpl.days.flatMap((d) => d.items.flatMap((i) => [i.exerciseId, ...(i.fallback ?? [])])));

@@ -19,6 +19,14 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.46',
+    date: '2026-12-19',
+    items: [
+      'Plan z szablonu albo od znajomego, dodany zaraz po pierwszym uruchomieniu aplikacji, nie zapisuje się już pusty.',
+      'Po dodaniu kilku ćwiczeń naraz w treningu widać pierwsze z nich, a nie ostatnie.',
+    ],
+  },
+  {
     version: '0.9.45',
     date: '2026-12-19',
     items: [

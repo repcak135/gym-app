@@ -1,4 +1,8 @@
 {
+  "0.9.46": [
+    "A plan from a template or a friend, added right after the first launch, is no longer saved empty.",
+    "After adding several exercises at once to a workout you see the first of them, not the last."
+  ],
   "0.9.45": [
     "No more piles of odd variations in search: classic exercises (over 200 of the most popular) come first, best known on top.",
     "The rest waits behind the “Advanced” button. Exercises you already use and your own ones are always in the main list.",

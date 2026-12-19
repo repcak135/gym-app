@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { db } from './db';
 import { updateSettings } from './settings';
+import { startSeeding } from './exercises';
 import { PLAN_TEMPLATES, TEMPLATE_CREDIT, createPlanFromTemplate } from './templates';
 import exerciseDb from './exercise-db.json';
 import extra from './exercises-extra.json';
@@ -99,5 +100,17 @@ describe('createPlanFromTemplate', () => {
 
   it('rejects an unknown template', async () => {
     await expect(createPlanFromTemplate('nope')).rejects.toThrow();
+  });
+});
+
+describe('fresh install', () => {
+  it('a template added while the catalogue is still loading waits for it (it was saved empty)', async () => {
+    await db.exercises.clear();
+    startSeeding(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+      await db.exercises.bulkPut(allIds.map(fakeExercise));
+    });
+    const plan = await createPlanFromTemplate(PLAN_TEMPLATES[0].id);
+    expect(plan.days.map((d) => d.items.length)).toEqual(PLAN_TEMPLATES[0].days.map((d) => d.items.length));
   });
 });

@@ -231,6 +231,21 @@ export async function seedExercises(
   await updateSettings({ exerciseDbVersion: EXERCISE_DB_VERSION });
 }
 
+let seeding: Promise<void> = Promise.resolve();
+
+/** App start: fills the catalogue in the background (a few seconds on the first run). */
+export function startSeeding(seed: () => Promise<void> = seedExercises): void {
+  seeding = seed();
+}
+
+/**
+ * Wait for the catalogue before saving anything that looks exercises up. On a fresh install a template
+ * or shared plan added right away found no exercises and was saved empty. Never call inside a transaction.
+ */
+export function exercisesReady(): Promise<void> {
+  return seeding.catch(() => {});
+}
+
 export type ExerciseFilter = {
   query?: string;
   muscle?: string | null;

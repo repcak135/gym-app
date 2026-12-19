@@ -5,7 +5,7 @@ import './theme/global.css'
 import './theme/motion.css'
 import App from './App.tsx'
 import { requestPersistentStorage } from './data/storage'
-import { seedExercises } from './data/exercises'
+import { startSeeding } from './data/exercises'
 import { listenForInstallPrompt } from './data/installGuide'
 import { applyTheme } from './theme/themes'
 import { getSettings } from './data/settings'
@@ -19,7 +19,7 @@ listenForInstallPrompt()
 
 function start() {
   void requestPersistentStorage()
-  void seedExercises()
+  startSeeding()
   // Before the first tap: with sound off the app must never start audio (iPhone would pause music).
   void getSettings().then((s) => {
     setSoundWanted(presetHasSound(s.restSoundPreset))

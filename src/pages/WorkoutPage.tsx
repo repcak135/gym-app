@@ -170,12 +170,12 @@ export default function WorkoutPage() {
     el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
   };
 
-  // A newly added exercise: show it.
+  // Newly added exercises: show the first of them.
   const prevCount = useRef<number | null>(null);
   useEffect(() => {
     if (!workout) return;
     if (prevCount.current !== null && items.length > prevCount.current) {
-      const i = items.length - 1;
+      const i = prevCount.current;
       requestAnimationFrame(() => goTo(i));
     }
     prevCount.current = items.length;

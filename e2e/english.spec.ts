@@ -33,8 +33,11 @@ test('English: a new install follows the phone, key screens read in English, swi
   await page.getByRole('button', { name: 'Start workout' }).click();
   await expect(page.getByRole('button', { name: 'Complete set' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Barbell Squat' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Complete set' }).first().click();
+  await expect(page.getByRole('button', { name: /^Set 1/ }).first()).toHaveClass(/done/);
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await page.getByRole('button', { name: 'Finish workout' }).click();
+  await expect(page).toHaveURL(/podsumowanie/); // saved before we leave
 
   // Stats and settings.
   await page.goto('/#/statystyki');

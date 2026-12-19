@@ -1,7 +1,7 @@
 import LZString from 'lz-string';
 import { db } from './db';
 import { S } from '../i18n';
-import { canonicalExerciseId } from './exercises';
+import { canonicalExerciseId, exercisesReady } from './exercises';
 import { getSettings, updateSettings } from './settings';
 import { groupsOf, normalizeGroups } from './supersets';
 import type { Exercise, Plan, PlanItem } from './types';
@@ -230,6 +230,7 @@ function todayLocal(): string {
 }
 
 export async function importSharedPlan(sp: SharedPlan): Promise<Plan> {
+  await exercisesReady();
   return db.transaction('rw', db.plans, db.exercises, db.settings, async () => {
     const resolved = await resolveExercises(sp);
     const idMap = new Map<string, string>();

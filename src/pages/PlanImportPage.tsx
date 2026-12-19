@@ -1,3 +1,4 @@
+import { exercisesReady } from '../data/exercises';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -46,7 +47,7 @@ export default function PlanImportPage() {
   useEffect(() => {
     if (!('plan' in decoded)) return;
     let alive = true;
-    void resolveExercises(decoded.plan).then((m) => alive && setStatuses(m));
+    void exercisesReady().then(() => resolveExercises(decoded.plan)).then((m) => alive && setStatuses(m));
     return () => {
       alive = false;
     };

@@ -60,8 +60,6 @@ test('edytor serii otwiera się pod dotkniętą serią', async ({ page }) => {
   await page.getByRole('button', { name: 'Gotowe (1)' }).click();
   const panel = page.getByRole('region', { name: BENCH });
   const items = panel.getByRole('list', { name: 'Serie' }).getByRole('listitem');
-  // the empty workout starts with one set; add two more
-  while ((await items.count()) < 3) await panel.getByRole('button', { name: '+ Seria' }).click();
   await expect(items).toHaveCount(3);
 
   // default: the first undone set (1) is open, under its row
