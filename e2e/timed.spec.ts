@@ -52,7 +52,24 @@ test('deska z planu: czas, stoper, zaliczenie, podsumowanie', async ({ page }) =
   await plank.getByRole('button', { name: 'Zalicz serię' }).click();
   await expect(plank.getByRole('button', { name: /Seria 1: .*zaliczona/ })).toBeVisible();
 
+  // "Zalicz serię" with the stopwatch still running saves its time, not the planned 0:30 (0.9.47).
+  await plank.getByRole('button', { name: 'Start' }).click();
+  await page.waitForTimeout(1500);
+  await plank.getByRole('button', { name: 'Zalicz serię' }).click();
+  await expect(plank.getByRole('button', { name: /Seria 2: 0:0[1-9], zaliczona/ })).toBeVisible();
+  await expect(plank.getByRole('button', { name: 'Start' })).toBeVisible();
+
   await finish(page);
+
+  // A timed set can be corrected in Historia: time, not reps.
+  await page.goto('/#/historia');
+  await page.getByRole('link', { name: /Core/ }).first().click();
+  await page.getByRole('button', { name: /Seria 2/ }).click();
+  const edit = page.getByRole('dialog', { name: 'Edytuj serię' });
+  await expect(edit.getByLabel('Powtórzenia')).toHaveCount(0);
+  await edit.getByLabel('Czas').fill('1:15');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('button', { name: /Seria 2.*1:15/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

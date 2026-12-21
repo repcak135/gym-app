@@ -14,6 +14,7 @@ import { formatReps, formatRest } from '../../data/plans';
 import { setsLabel } from '../../data/plural';
 import {
   addSet,
+  bumpSet,
   completeSet,
   removeSet,
   replaceWarmups,
@@ -190,6 +191,9 @@ export default function ExercisePanel({
   const [diffSetId, setDiffSetId] = useState<string | null>(null);
   const pendingDone = useRef(false);
   const completing = useRef(new Set<string>()); // a quick double tap on "done" must count a set once
+  // "Zalicz serię" with the stopwatch still running saves its time; then the stopwatch starts afresh.
+  const stopwatchSec = useRef<(() => number) | null>(null);
+  const [stopwatchRun, setStopwatchRun] = useState(0);
   const pendingExerciseDone = useRef(false);
   const diffSet = sets.find((s) => s.id === diffSetId);
   // The set just ticked off plays the green fill + check pop once.
@@ -279,12 +283,15 @@ export default function ExercisePanel({
     unlockAudio(); // must stay synchronous inside the tap (iOS audio unlock)
     if (completing.current.has(set.id)) return; // only the same set is blocked, never the next one
     completing.current.add(set.id);
+    const sec = stopwatchSec.current?.() ?? 0;
     try {
+      if (sec > 0) await updateSet(set.id, { durationSec: sec });
       await completeSet(set.id);
     } finally {
       completing.current.delete(set.id);
     }
     haptic('tick');
+    setStopwatchRun((n) => n + 1);
     setJustDone(set.id);
     revealEditor.current = true;
     setSelectedId(null); // move on to the next undone set
@@ -323,7 +330,7 @@ export default function ExercisePanel({
         <button
           type="button"
           aria-label={S.workout.panel.lessKg}
-          onClick={() => void updateSet(selected.id, { weight: Math.max(0, selected.weight - step) })}
+          onClick={() => void bumpSet(selected.id, 'weight', -step)}
         >
           <Minus size={22} aria-hidden="true" />
         </button>
@@ -336,7 +343,7 @@ export default function ExercisePanel({
         <button
           type="button"
           aria-label={S.workout.panel.moreKg}
-          onClick={() => void updateSet(selected.id, { weight: selected.weight + step })}
+          onClick={() => void bumpSet(selected.id, 'weight', step)}
         >
           <Plus size={22} aria-hidden="true" />
         </button>
@@ -380,7 +387,7 @@ export default function ExercisePanel({
                 <button
                   type="button"
                   aria-label={S.workout.panel.fewerReps}
-                  onClick={() => void updateSet(selected.id, { reps: Math.max(0, selected.reps - 1) })}
+                  onClick={() => void bumpSet(selected.id, 'reps', -1)}
                 >
                   <Minus size={22} aria-hidden="true" />
                 </button>
@@ -393,7 +400,7 @@ export default function ExercisePanel({
                 <button
                   type="button"
                   aria-label={S.workout.panel.moreReps}
-                  onClick={() => void updateSet(selected.id, { reps: selected.reps + 1 })}
+                  onClick={() => void bumpSet(selected.id, 'reps', 1)}
                 >
                   <Plus size={22} aria-hidden="true" />
                 </button>
@@ -408,7 +415,7 @@ export default function ExercisePanel({
                     <button
                       type="button"
                       aria-label={S.workout.panel.lessTime}
-                      onClick={() => void updateSet(selected.id, { durationSec: Math.max(0, (selected.durationSec ?? 0) - timeStep) })}
+                      onClick={() => void bumpSet(selected.id, 'durationSec', -timeStep)}
                     >
                       <Minus size={22} aria-hidden="true" />
                     </button>
@@ -423,7 +430,7 @@ export default function ExercisePanel({
                     <button
                       type="button"
                       aria-label={S.workout.panel.moreTime}
-                      onClick={() => void updateSet(selected.id, { durationSec: (selected.durationSec ?? 0) + timeStep })}
+                      onClick={() => void bumpSet(selected.id, 'durationSec', timeStep)}
                     >
                       <Plus size={22} aria-hidden="true" />
                     </button>
@@ -437,7 +444,7 @@ export default function ExercisePanel({
                     <button
                       type="button"
                       aria-label={S.workout.panel.lessDistance}
-                      onClick={() => void updateSet(selected.id, { distanceM: Math.max(0, (selected.distanceM ?? 0) - distStep) })}
+                      onClick={() => void bumpSet(selected.id, 'distanceM', -distStep)}
                     >
                       <Minus size={22} aria-hidden="true" />
                     </button>
@@ -459,7 +466,7 @@ export default function ExercisePanel({
                     <button
                       type="button"
                       aria-label={S.workout.panel.moreDistance}
-                      onClick={() => void updateSet(selected.id, { distanceM: (selected.distanceM ?? 0) + distStep })}
+                      onClick={() => void bumpSet(selected.id, 'distanceM', distStep)}
                     >
                       <Plus size={22} aria-hidden="true" />
                     </button>
@@ -469,6 +476,8 @@ export default function ExercisePanel({
               {weightField}
               {measure !== 'distance' && selected.completedAt === undefined && (
                 <Stopwatch
+                  key={stopwatchRun}
+                  runningSec={stopwatchSec}
                   targetSec={measure === 'time' ? (timeT[Math.max(0, selectedWorkingIndex)]?.durationSec ?? item.targetSec) : item.targetSec}
                   preset={restSoundPreset}
                   vibration={restVibration}

@@ -227,6 +227,20 @@ export async function updateItem(
   });
 }
 
+/** The − / + buttons: counts from the stored value, so quick taps all count (0.9.47). */
+export async function bumpItem(
+  planId: string,
+  dayId: string,
+  index: number,
+  field: 'sets' | 'warmupSets',
+  delta: number,
+): Promise<void> {
+  await db.transaction('rw', db.plans, async () => {
+    const item = (await db.plans.get(planId))?.days.find((d) => d.id === dayId)?.items[index];
+    if (item) await updateItem(planId, dayId, index, { [field]: item[field] + delta });
+  });
+}
+
 export async function moveItem(planId: string, dayId: string, from: number, to: number): Promise<void> {
   await mutateDay(planId, dayId, (day) => {
     day.items = moveGrouped(day.items, from, to);

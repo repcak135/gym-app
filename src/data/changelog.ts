@@ -19,6 +19,17 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.47',
+    date: '2026-12-21',
+    items: [
+      'Szybkie stukanie w „+” i „−” liczy każde stuknięcie: ciężar, powtórzenia i czas w treningu oraz liczba serii w planie.',
+      'Zapomniany trening, zakończony dopiero po godzinie lub następnego dnia, ma czas do ostatniej serii i nie psuje statystyk.',
+      '„Zalicz serię” przy włączonym stoperze zapisuje czas ze stopera. Cofnięcie serii zatrzymuje też przerwę.',
+      'W Historii można poprawić czas i dystans serii, np. deski albo biegania.',
+      'Trening zapisany jako dzień planu zachowuje superserie i cele czasowe. Dziesięć ćwiczeń z dopiskiem „wer. 2” ma normalne nazwy.',
+    ],
+  },
+  {
     version: '0.9.46',
     date: '2026-12-19',
     items: [

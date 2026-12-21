@@ -1,4 +1,11 @@
 {
+  "0.9.47": [
+    "Quick taps on “+” and “−” all count: weight, reps and time in a workout, and the number of sets in a plan.",
+    "A forgotten workout, finished an hour later or the next day, is timed up to its last set and no longer skews your statistics.",
+    "Completing a set while the stopwatch runs saves the stopwatch time. Undoing a set also stops the rest.",
+    "In History you can now correct the time and distance of a set, such as a plank or a run.",
+    "A workout saved as a plan day keeps its supersets and time targets."
+  ],
   "0.9.46": [
     "A plan from a template or a friend, added right after the first launch, is no longer saved empty.",
     "After adding several exercises at once to a workout you see the first of them, not the last."

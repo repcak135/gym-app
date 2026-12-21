@@ -341,6 +341,21 @@ export async function updateSet(
   });
 }
 
+/**
+ * The − / + buttons: changes the value as stored now, not as last drawn. Quick taps used to be lost,
+ * because the second one still added to the number from before the first (0.9.47).
+ */
+export async function bumpSet(
+  setId: string,
+  field: 'weight' | 'reps' | 'durationSec' | 'distanceM',
+  delta: number,
+): Promise<void> {
+  await db.transaction('rw', db.workouts, db.sets, async () => {
+    const set = await db.sets.get(setId);
+    if (set) await updateSet(setId, { [field]: Math.max(0, (set[field] ?? 0) + delta) });
+  });
+}
+
 /** Sets suggested weight on all not-yet-done working sets of one exercise. */
 export async function applyWeight(workoutId: string, exerciseId: string, weight: number): Promise<void> {
   await db.transaction('rw', db.sets, async () => {
@@ -480,11 +495,15 @@ export async function completeSet(setId: string, now = Date.now()): Promise<void
 }
 
 export async function uncompleteSet(setId: string): Promise<void> {
-  await db.transaction('rw', db.sets, async () => {
+  await db.transaction('rw', db.workouts, db.sets, async () => {
     const set = await db.sets.get(setId);
     if (!set) return;
+    const doneAt = set.completedAt ?? 0;
     delete set.completedAt;
     await db.sets.put(set);
+    // The rest running now was started by the newest set: taking that one back stops it too (0.9.47).
+    const others = await db.sets.where('workoutId').equals(set.workoutId).toArray();
+    if (others.every((s) => (s.completedAt ?? 0) <= doneAt)) await skipRest(set.workoutId);
   });
 }
 
@@ -522,6 +541,9 @@ export async function extendRest(workoutId: string, sec: number, now = Date.now(
   });
 }
 
+/** "Zakończ" pressed this long after the last set means it was forgotten: the workout ended at that set. */
+export const FORGOTTEN_AFTER_MS = 60 * 60 * 1000;
+
 /** 'empty' = nothing was completed; the workout is left untouched for the UI to offer discarding. */
 export async function finishWorkout(workoutId: string, now = Date.now()): Promise<'finished' | 'empty'> {
   return db.transaction('rw', db.workouts, db.sets, async () => {
@@ -530,9 +552,12 @@ export async function finishWorkout(workoutId: string, now = Date.now()): Promis
     const sets = await db.sets.where('workoutId').equals(workoutId).toArray();
     if (!sets.some((s) => s.completedAt !== undefined)) return 'empty';
     await db.sets.bulkDelete(sets.filter((s) => s.completedAt === undefined).map((s) => s.id));
-    w.endedAt = now;
+    // Finished the next morning used to count as a 14-hour workout in every statistic (0.9.47).
+    const lastDone = Math.max(...sets.map((s) => s.completedAt ?? 0));
+    w.endedAt = now - lastDone > FORGOTTEN_AFTER_MS ? Math.max(lastDone, w.startedAt) : now;
     w.restEndsAt = undefined;
     w.restTotalSec = undefined;
+    w.restEndedAt = undefined;
     await db.workouts.put(w);
     return 'finished';
   });

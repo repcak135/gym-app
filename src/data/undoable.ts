@@ -4,6 +4,7 @@ import { deletePlan, deleteDay, removeItem } from './plans';
 import { deleteWorkout } from './history';
 import { deleteBodyEntry } from './body';
 import { deleteCustomExercise } from './exercises';
+import { normalizeGroups } from './supersets';
 import { S } from '../i18n';
 
 export type Restore = () => Promise<void>;
@@ -51,13 +52,24 @@ export async function removeItemUndoable(planId: string, dayId: string, index: n
   const item = day.items[index];
   if (!item) throw new Error(S.settings.undoable.exerciseNotFound);
   const snapshot = clone(item);
+  const before = clone(day.items);
+  const idsAfter = before.filter((_, i) => i !== index).map((it) => it.exerciseId).join('|');
   await removeItem(planId, dayId, index);
   return async () => {
     await db.transaction('rw', db.plans, async () => {
       const current = await db.plans.get(planId);
       const curDay = current?.days.find((d) => d.id === dayId);
       if (!current || !curDay) return;
+      const sameList = curDay.items.map((it) => it.exerciseId).join('|') === idsAfter;
       curDay.items.splice(Math.min(index, curDay.items.length), 0, clone(snapshot));
+      // Removing one of two dissolved the superset: undo joins the partner again (0.9.47).
+      if (sameList) {
+        curDay.items.forEach((it, i) => {
+          if (before[i].group) it.group = before[i].group;
+          else delete it.group;
+        });
+      }
+      curDay.items = normalizeGroups(curDay.items);
       await db.plans.put(current);
     });
   };

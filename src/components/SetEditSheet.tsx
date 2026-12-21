@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { WorkoutSet } from '../data/types';
 import { updateSet, removeSet } from '../data/workouts';
 import { formatKg, parseWeight } from '../data/progression';
+import { formatDuration, parseDuration } from '../data/measure';
 import { rirToRpeLabel } from '../data/difficulty';
 import DifficultySheet from './workout/DifficultySheet';
 import { S } from '../i18n';
@@ -18,6 +19,11 @@ interface SetEditSheetProps {
 export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProps) {
   const [weightText, setWeightText] = useState(formatKg(set.weight));
   const [repsText, setRepsText] = useState(String(set.reps));
+  // Time / distance sets (plank, running) hold those instead of reps (editable since 0.9.47).
+  const hasTime = (set.durationSec ?? 0) > 0;
+  const hasDistance = (set.distanceM ?? 0) > 0;
+  const [timeText, setTimeText] = useState(formatDuration(set.durationSec ?? 0));
+  const [distText, setDistText] = useState(String(set.distanceM ?? 0));
   const [warmup, setWarmup] = useState(set.warmup);
   const [rir, setRir] = useState<number | undefined>(set.rir);
   const [diffOpen, setDiffOpen] = useState(false);
@@ -26,7 +32,15 @@ export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProp
     const weight = parseWeight(weightText) ?? set.weight;
     const parsedReps = Number.parseInt(repsText, 10);
     const reps = Number.isFinite(parsedReps) && parsedReps >= 0 ? parsedReps : set.reps;
-    await updateSet(set.id, { weight, reps, warmup, rir: rir ?? null });
+    await updateSet(set.id, {
+      weight,
+      reps,
+      warmup,
+      rir: rir ?? null,
+      // An empty or unreadable value keeps the old one.
+      ...(hasTime ? { durationSec: parseDuration(timeText) || set.durationSec } : {}),
+      ...(hasDistance ? { distanceM: parseWeight(distText) || set.distanceM } : {}),
+    });
     onClose();
   }
 
@@ -56,18 +70,45 @@ export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProp
                 onChange={(e) => setWeightText(e.target.value)}
               />
             </label>
-            <label className="name-sheet__label">
-              {S.workout.setEdit.reps}
-              <input
-                className="name-sheet__input"
-                aria-label={S.workout.setEdit.reps}
-                type="number"
-                inputMode="numeric"
-                min={0}
-                value={repsText}
-                onChange={(e) => setRepsText(e.target.value)}
-              />
-            </label>
+            {hasTime && (
+              <label className="name-sheet__label">
+                {S.workout.panel.time}
+                <input
+                  className="name-sheet__input"
+                  aria-label={S.workout.panel.time}
+                  type="text"
+                  value={timeText}
+                  onChange={(e) => setTimeText(e.target.value)}
+                />
+              </label>
+            )}
+            {hasDistance && (
+              <label className="name-sheet__label">
+                {S.workout.panel.distanceM}
+                <input
+                  className="name-sheet__input"
+                  aria-label={S.workout.panel.distanceM}
+                  type="text"
+                  inputMode="decimal"
+                  value={distText}
+                  onChange={(e) => setDistText(e.target.value)}
+                />
+              </label>
+            )}
+            {!hasTime && !hasDistance && (
+              <label className="name-sheet__label">
+                {S.workout.setEdit.reps}
+                <input
+                  className="name-sheet__input"
+                  aria-label={S.workout.setEdit.reps}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={repsText}
+                  onChange={(e) => setRepsText(e.target.value)}
+                />
+              </label>
+            )}
           </div>
 
           <label className="set-edit__switch">

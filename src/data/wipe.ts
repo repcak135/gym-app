@@ -50,7 +50,7 @@ export async function deleteImportedHistory(): Promise<{ workouts: number; sets:
 /**
  * Deletes all user data (also clears any unfinished workout, which is a workout row).
  * The built-in catalogue stays, with its per-exercise settings reset; settings go back
- * to defaults except exerciseDbVersion (the catalogue is not reseeded) and lastSeenVersion ("Co nowego" is not shown again).
+ * to defaults except this phone's own choices (notifications, crash reports), exerciseDbVersion (the catalogue is not reseeded) and lastSeenVersion ("Co nowego" is not shown again).
  */
 export async function deleteAllUserData(): Promise<void> {
   await db.transaction('rw', [db.plans, db.workouts, db.sets, db.notes, db.aliases, db.body, db.exercises, db.settings], async () => {
@@ -67,6 +67,11 @@ export async function deleteAllUserData(): Promise<void> {
     const settings: AppSettings = { ...DEFAULT_SETTINGS, key: 'app' };
     if (device?.exerciseDbVersion !== undefined) settings.exerciseDbVersion = device.exerciseDbVersion;
     if (device?.lastSeenVersion !== undefined) settings.lastSeenVersion = device.lastSeenVersion;
+    // Notifications stay as they were: without the push id the server could not be told to stop and
+    // kept sending the monthly summary. Turned-off crash reports must not come back on (0.9.47).
+    for (const k of ['restPush', 'pushId', 'pushPromptDone', 'monthPush', 'errorReports'] as const) {
+      if (device?.[k] !== undefined) Object.assign(settings, { [k]: device[k] });
+    }
     await db.settings.clear();
     await db.settings.put(settings);
   });

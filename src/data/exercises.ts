@@ -19,7 +19,7 @@ import { readBaseline, writeBaseline } from '../cloud/stats';
 // 5: exercise measure (time / distance / cardio) from exercise-measure.json; the user's choice is kept.
 // 6: deltoid heads (przód / bok / tył) from deltHeads.ts for built-in exercises.
 // 9: second duplicate review (scripts/merge-exercises.ts, 165 more merged); the map moved to exercise-merged.json.
-export const EXERCISE_DB_VERSION = 9;
+export const EXERCISE_DB_VERSION = 10;
 
 /** Removed duplicate id → kept id (old ids keep working: upgrade, old backups, old share links, import aliases). */
 export const MERGED_EXERCISES = mergedData as Record<string, string>;

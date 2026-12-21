@@ -4,18 +4,22 @@ import { S } from '../i18n';
 import { canonicalExerciseId, exercisesReady } from './exercises';
 import { getSettings, updateSettings } from './settings';
 import { groupsOf, normalizeGroups } from './supersets';
-import type { Exercise, Plan, PlanItem } from './types';
+import type { Exercise, Measure, Plan, PlanItem } from './types';
 
 export const SHARE_ROUTE = '/plan';
 export const QR_MAX_URL = 1800;
 
 export const CORRUPTED = S.plans.corrupted;
 
-/** Optional 7th element: group index within the day (g), time target (s) and distance target (m). */
+const MEASURES: Measure[] = ['reps', 'time', 'distance', 'timeDistance'];
+
+/** Optional 7th element: group index within the day (g), time target (s), distance target (m) and how a
+ *  custom exercise is measured (k, 0.9.47; older apps ignore it). */
 interface PayloadItemExtra {
   g?: number;
   s?: number;
   m?: number;
+  k?: Measure;
 }
 type PayloadItem =
   | [number, number, number, number, number, number]
@@ -35,6 +39,7 @@ export interface SharedExercise {
   primaryMuscles: string[];
   secondaryMuscles: string[];
   equipment: string | null;
+  measure?: Measure;
 }
 
 export type SharedPlan = {
@@ -66,6 +71,9 @@ export function encodePlan(plan: Plan, exercises: Map<string, Exercise>): string
       if (grp >= 0) extra.g = grp + 1;
       if (it.targetSec) extra.s = it.targetSec;
       if (it.targetM) extra.m = it.targetM;
+      const own = exercises.get(it.exerciseId);
+      const measure = own?.custom ? (own.measureOverride ?? own.measure) : undefined;
+      if (measure && measure !== 'reps') extra.k = measure;
       const base: [number, number, number, number, number, number] = [
         idx, it.sets, it.warmupSets, it.repsMin, it.repsMax, it.restSec,
       ];
@@ -140,6 +148,8 @@ export function decodePlan(data: string): SharedPlan {
           if (typeof x.m === 'number' && Number.isFinite(x.m) && x.m > 0) extra.targetM = num(x.m, 1, 100000);
         }
         if (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 0 || idx >= exercises.length) bad();
+        const k = (rawExtra as Record<string, unknown> | undefined)?.k;
+        if (exercises[idx].custom && k !== 'reps' && MEASURES.includes(k as Measure)) exercises[idx].measure = k as Measure;
         let repsMin = num(rMin, 1, 100);
         let repsMax = num(rMax, 1, 100);
         if (repsMin > repsMax) repsMin = repsMax = Math.min(repsMin, repsMax);
@@ -257,6 +267,7 @@ export async function importSharedPlan(sp: SharedPlan): Promise<Plan> {
         instructions: [],
         images: [],
         custom: true,
+        ...(ex.measure ? { measure: ex.measure } : {}),
       });
     }
     const plan: Plan = {

@@ -1,6 +1,7 @@
 import { db } from './db';
 import { S } from '../i18n';
 import { createPlan } from './plans';
+import { normalizeGroups } from './supersets';
 import type { PlanDay, PlanItem, Workout, WorkoutExercise } from './types';
 
 export type PlanChange =
@@ -44,6 +45,9 @@ function itemFromDone(ex: WorkoutExercise, done: DoneCounts | undefined): PlanIt
     repsMin: ex.repsMin,
     repsMax: ex.repsMax,
     restSec: ex.restSec,
+    // Time / distance targets went missing here, so a saved plank had no "0:45" (0.9.47).
+    ...(ex.targetSec ? { targetSec: ex.targetSec } : {}),
+    ...(ex.targetM ? { targetM: ex.targetM } : {}),
   };
 }
 
@@ -165,6 +169,8 @@ export async function applyPlanChanges(planId: string, dayId: string, changes: P
         day.items[slot] = sorted[k];
       });
     }
+    // A removed or moved partner leaves no half of a superset behind.
+    day.items = normalizeGroups(day.items);
     await db.plans.put(plan);
   });
 }
@@ -177,11 +183,12 @@ export async function saveWorkoutAsDay(
   const w: Workout | undefined = await db.workouts.get(workoutId);
   if (!w) throw new Error(S.plans.workoutNotFound);
   const done = await completedCounts(workoutId);
-  const items: PlanItem[] = [];
+  const kept: PlanItem[] = [];
   for (const ex of w.exercises ?? []) {
     const item = itemFromDone(ex, done.get(ex.exerciseId));
-    if (item) items.push(item);
+    if (item) kept.push(ex.group ? { ...item, group: ex.group } : item);
   }
+  const items = normalizeGroups(kept);
   if (items.length === 0) throw new Error(S.plans.noCompletedSets);
 
   // createPlan makes the new plan active when there is no active one yet.

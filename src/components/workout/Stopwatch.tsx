@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { formatDuration } from '../../data/measure';
 import { playAlarmNow, presetHasSound, unlockAudio, vibrateRestEnd } from '../../audio/beep';
 import type { RestSoundPreset } from '../../data/types';
@@ -11,10 +11,12 @@ interface Props {
   vibration: boolean;
   /** Called with the elapsed whole seconds when the user taps Stop. */
   onStop: (sec: number) => void;
+  /** Filled while running: reads the elapsed whole seconds (for "Zalicz serię" without Stop). */
+  runningSec?: RefObject<(() => number) | null>;
 }
 
 /** Count-up timer based on Date.now() deltas, so it stays right when the app was in the background. */
-export default function Stopwatch({ targetSec, preset, vibration, onStop }: Props) {
+export default function Stopwatch({ targetSec, preset, vibration, onStop, runningSec }: Props) {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [stoppedMs, setStoppedMs] = useState(0);
   const [, setTick] = useState(0);
@@ -29,6 +31,12 @@ export default function Stopwatch({ targetSec, preset, vibration, onStop }: Prop
     const id = setInterval(() => setTick((t) => t + 1), 250);
     return () => clearInterval(id);
   }, [running]);
+
+  useEffect(() => {
+    if (!runningSec || startedAt === null) return;
+    runningSec.current = () => Math.round((Date.now() - startedAt) / 1000);
+    return () => { runningSec.current = null; };
+  }, [runningSec, startedAt]);
 
   const reached = running && targetSec !== undefined && targetSec > 0 && elapsedSec >= targetSec;
   useEffect(() => {

@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { S } from '../i18n';
+import { useToday } from '../hooks/useNow';
 import { listFinishedWorkouts, workoutDays, type WorkoutListItem } from '../data/history';
 import { formatClock } from '../data/progression';
 import { exercisesLabel, formatDay } from './planFormat';
@@ -20,7 +21,7 @@ const WEEK_HEADER = S.history.historyPage.weekHeader;
 
 export default function HistoryPage() {
   const items = useLiveQuery(() => listFinishedWorkouts(), []);
-  const [now] = useState(() => new Date());
+  const now = new Date(useToday());
   const [view, setView] = useState(() =>
     historyView.last ? { year: historyView.last.year, month: historyView.last.month } : { year: now.getFullYear(), month: now.getMonth() },
   );

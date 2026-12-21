@@ -392,7 +392,7 @@ describe('dodatkowe ćwiczenia (wersja 4 bazy)', () => {
 
     await seedExercises();
 
-    expect(EXERCISE_DB_VERSION).toBe(9);
+    expect(EXERCISE_DB_VERSION).toBe(10);
     expect((await db.settings.get('app'))?.exerciseDbVersion).toBe(EXERCISE_DB_VERSION);
     const fly = (await db.exercises.get('Butterfly'))!;
     expect(fly.weightStep).toBe(5);

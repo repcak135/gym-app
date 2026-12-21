@@ -10,6 +10,7 @@ import {
   renameDay,
   addItems,
   updateItem,
+  bumpItem,
   moveItem,
   linkWithNext,
   unlinkItem,
@@ -31,16 +32,16 @@ import './ExercisesPage.css';
 import './PlansPage.css';
 import './PlanDayPage.css';
 
-function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function Stepper({ label, value, onStep }: { label: string; value: number; onStep: (delta: 1 | -1) => void }) {
   return (
     <div className="item-field">
       <span className="item-field__label">{label}</span>
       <div className="stepper">
-        <button type="button" className="stepper__btn" aria-label={S.plans.day.less(label)} onClick={() => onChange(value - 1)}>
+        <button type="button" className="stepper__btn" aria-label={S.plans.day.less(label)} onClick={() => onStep(-1)}>
           <Minus size={18} aria-hidden="true" />
         </button>
         <output className="stepper__value" aria-label={label}>{value}</output>
-        <button type="button" className="stepper__btn" aria-label={S.plans.day.more(label)} onClick={() => onChange(value + 1)}>
+        <button type="button" className="stepper__btn" aria-label={S.plans.day.more(label)} onClick={() => onStep(1)}>
           <Plus size={18} aria-hidden="true" />
         </button>
       </div>
@@ -191,8 +192,8 @@ function ItemCard({ planId, dayId, index, count, item, items, exercise }: ItemCa
       </div>
 
       <div className="item-card__grid">
-        <Stepper label={S.plans.day.sets} value={item.sets} onChange={(v) => patch({ sets: v })} />
-        <Stepper label={S.plans.day.warmup} value={item.warmupSets} onChange={(v) => patch({ warmupSets: v })} />
+        <Stepper label={S.plans.day.sets} value={item.sets} onStep={(d) => void bumpItem(planId, dayId, index, 'sets', d)} />
+        <Stepper label={S.plans.day.warmup} value={item.warmupSets} onStep={(d) => void bumpItem(planId, dayId, index, 'warmupSets', d)} />
 
         {measure === 'reps' ? (
           <RepsFields key={`${item.repsMin}-${item.repsMax}`} item={item} onSave={patch} />

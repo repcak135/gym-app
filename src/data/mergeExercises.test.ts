@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import { getSettings, updateSettings } from './settings';
-import { MERGED_EXERCISES, canonicalExerciseId, seedExercises } from './exercises';
+import { EXERCISE_DB_VERSION, MERGED_EXERCISES, canonicalExerciseId, seedExercises } from './exercises';
 import { createBackup, restoreBackup } from './backup';
 import { commitImport, prepareImport } from './importHistory';
 import { resolveExercises, type SharedPlan } from './planShare';
@@ -96,7 +96,7 @@ describe('scalanie duplikatów (katalog 9)', () => {
     await seedExercises();
 
     expect(await summary()).toEqual(before);
-    expect((await getSettings()).exerciseDbVersion).toBe(9);
+    expect((await getSettings()).exerciseDbVersion).toBe(EXERCISE_DB_VERSION);
     expect(await db.exercises.get('og-1030')).toBeUndefined();
     const w1 = await db.sets.where('workoutId').equals('w1').sortBy('setOrder');
     expect(w1.map((s) => [s.exerciseId, s.exerciseOrder])).toEqual(Array(4).fill(['Butterfly', 0]));
