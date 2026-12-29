@@ -37,4 +37,30 @@ describe('historySessions', () => {
     expect(rows[1]).toMatchObject({ weight: 42.5, rpe: 'RPE 8', record: true }); // heaviest
     expect(rows[2]).toMatchObject({ weight: 40, reps: 9, record: true }); // more reps at 40 kg
   });
+
+  /** Trophies ("weight×reps") of the newest session after one earlier session. */
+  const trophies = (before: [number, number][], now: [number, number][]) => {
+    const a = w(d(2026, 12, 13));
+    const b = w(d(2026, 12, 20));
+    const [newest] = historySessions([
+      { workout: b, sets: now.map(([kg, reps]) => s(b.id, kg, reps)) },
+      { workout: a, sets: before.map(([kg, reps]) => s(a.id, kg, reps)) },
+    ]);
+    return newest.rows.filter((r) => r.record).map((r) => `${r.weight}×${r.reps}`);
+  };
+
+  it('a lighter set is no record when a heavier one already had as many reps', () => {
+    // Owner's screenshot: 27,5 × 12 had the trophy, 30 × 12 right below it had none.
+    expect(trophies([[27.5, 10], [30, 12]], [[27.5, 12], [30, 12]])).toEqual([]);
+  });
+
+  it('the trophy goes to the heavier of two sets with the same reps', () => {
+    expect(trophies([[27.5, 10], [30, 10]], [[27.5, 12], [30, 12]])).toEqual(['30×12']);
+    // 30 kg never used before, 40 kg stays the heaviest and the best 1RM.
+    expect(trophies([[27.5, 10], [40, 10]], [[27.5, 12], [30, 12]])).toEqual(['30×12']);
+  });
+
+  it('more reps at a lighter weight still count when no heavier set had that many', () => {
+    expect(trophies([[27.5, 10], [40, 10]], [[27.5, 12], [30, 9]])).toEqual(['27.5×12']);
+  });
 });

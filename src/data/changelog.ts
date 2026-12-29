@@ -19,6 +19,13 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.49',
+    date: '2026-12-30',
+    items: [
+      'Pucharek w historii ćwiczenia nie trafia już do lżejszej serii, gdy cięższą udało się zrobić z tą samą liczbą powtórzeń. Poprawia się to też w starych treningach.',
+    ],
+  },
+  {
     version: '0.9.48',
     date: '2026-12-29',
     items: [

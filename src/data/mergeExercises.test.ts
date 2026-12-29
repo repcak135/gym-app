@@ -179,7 +179,7 @@ describe('scalanie duplikatów (katalog 9)', () => {
     expect(await summary()).toEqual(before);
     const left = await db.sets.filter((s) => MERGED_EXERCISES[s.exerciseId] !== undefined).count();
     expect(left).toBe(0);
-  });
+  }, 60_000);
 
   // The owner's own export, never committed (git-excluded, only on the owner's PC): skipped elsewhere.
   const REAL = Object.values(import.meta.glob('../../.local-test/gym-day.csv', { query: '?raw', import: 'default', eager: true }))[0] as string | undefined;

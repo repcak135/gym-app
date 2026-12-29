@@ -1,4 +1,7 @@
 {
+  "0.9.49": [
+    "The trophy in exercise history no longer goes to a lighter set when a heavier one was done with the same number of reps. Past workouts are corrected too."
+  ],
   "0.9.48": [
     "A new phone will not overwrite your cloud backup or lower your ranking results. If the account has a backup, the app asks after login whether to restore it. You can also pick an earlier backup.",
     "A damaged or incomplete backup file is rejected before it changes any of your data.",

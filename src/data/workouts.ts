@@ -603,23 +603,25 @@ export function findNewRecords(exerciseId: string, nowSets: WorkoutSet[], earlie
   for (const kind of ['weight', 'e1rm', 'volume'] as const) {
     if (now[kind] > before[kind]) records.push({ exerciseId, kind, value: Math.round(now[kind] * 10) / 10 });
   }
-  // Most reps at a weight: best new set beating the old best at that same weight.
-  const bestReps = new Map<number, number>();
-  for (const sets of earlier) {
-    for (const s of sets) {
-      if (s.warmup || s.completedAt === undefined || s.reps <= 0) continue;
-      bestReps.set(s.weight, Math.max(bestReps.get(s.weight) ?? 0, s.reps));
-    }
-  }
+  // Most reps at a weight used before. A set is no record when a heavier one already had as many reps;
+  // when that heavier set is from this workout, the record is its.
+  const done = working.filter((s) => s.reps > 0);
+  const past = earlier.flat().filter((s) => !s.warmup && s.completedAt !== undefined && s.reps > 0);
+  const usedWeights = new Set(past.map((s) => s.weight));
   let repsRecord: { weight: number; reps: number } | null = null;
-  for (const s of working) {
-    const prev = bestReps.get(s.weight);
-    if (prev === undefined || s.reps <= prev) continue;
-    if (!repsRecord || s.weight > repsRecord.weight || (s.weight === repsRecord.weight && s.reps > repsRecord.reps)) {
-      repsRecord = { weight: s.weight, reps: s.reps };
+  for (const s of done) {
+    if (!usedWeights.has(s.weight) || past.some((p) => p.weight >= s.weight && p.reps >= s.reps)) continue;
+    for (const c of done) {
+      if (c.weight < s.weight || c.reps < s.reps) continue;
+      if (!repsRecord || c.weight > repsRecord.weight || (c.weight === repsRecord.weight && c.reps > repsRecord.reps)) {
+        repsRecord = { weight: c.weight, reps: c.reps };
+      }
     }
   }
-  if (repsRecord) records.push({ exerciseId, kind: 'reps', value: repsRecord.reps, ...repsRecord });
+  // At a new heaviest weight the 'weight' record already says it.
+  if (repsRecord && repsRecord.weight <= before.weight) {
+    records.push({ exerciseId, kind: 'reps', value: repsRecord.reps, ...repsRecord });
+  }
   return records;
 }
 
