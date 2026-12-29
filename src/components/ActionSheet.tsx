@@ -1,3 +1,4 @@
+import { useSheetFocus } from '../hooks/useSheetFocus';
 import './Sheet.css';
 
 export interface SheetAction {
@@ -15,13 +16,13 @@ interface ActionSheetProps {
 }
 
 export default function ActionSheet({ title, message, actions, onCancel }: ActionSheetProps) {
+  const sheet = useSheetFocus(onCancel);
   return (
     <div
       className="sheet-backdrop"
       onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
-      onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
     >
-      <div role="dialog" aria-label={title} aria-modal="true" className="sheet">
+      <div ref={sheet} tabIndex={-1} role="dialog" aria-label={title} aria-modal="true" className="sheet">
         <div className="sheet__handle" aria-hidden="true" />
         <div className="confirm-sheet__body">
           <p className="confirm-sheet__title">{title}</p>

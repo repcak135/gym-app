@@ -5,6 +5,8 @@ import { api, ApiError } from './api';
 import { lastSent, markSent, signOutLocally } from './account';
 import { BENCH_IDS, computeScores, monthKey } from './scores';
 import { RANK_FIRST_MONTH } from './periods';
+import { hasFinishedWorkout, recheckHold } from '../cloud/hold';
+import { updateSettings } from '../data/settings';
 
 /**
  * Earliest workout that counts: the current ISO week or month, and every month since the ranking
@@ -18,10 +20,14 @@ function periodStart(now: number): number {
   return Math.min(monday, first, new Date(y, m - 1, 1).getTime());
 }
 
-/** The scores this phone should have on the server right now, or null when not in the ranking. */
+/**
+ * The scores this phone should have on the server right now, or null when not in the ranking or when
+ * this phone does not hold the account's history yet (its zeros would wipe the results, 0.9.48).
+ */
 export async function currentScores(now = Date.now()) {
   const s = await db.settings.get('app');
-  if (!s?.rankToken) return null;
+  if (!s?.rankToken || s.syncHold === 'restore') return null;
+  if (s.syncHold === 'empty' && !(await hasFinishedWorkout())) return null;
   const recent = await db.workouts.where('startedAt').aboveOrEqual(periodStart(now)).toArray();
   // The bench record is all-time: every flat barbell bench set ever, with its workout.
   const sets = await db.sets.where('exerciseId').anyOf([...BENCH_IDS]).toArray();
@@ -31,6 +37,7 @@ export async function currentScores(now = Date.now()) {
   const workouts = [...recent, ...older];
   const body = await db.body.toArray();
   const payload = computeScores({ workouts, sets, body }, now, { workouts: !!s.rankShareWorkouts, bench: !!s.rankShareBench }, s.rankSex);
+  if (s.syncHold) payload.partial = true;
   return { token: s.rankToken, nick: s.rankNick ?? '', payload };
 }
 
@@ -48,12 +55,17 @@ export function syncScores(now = Date.now()): Promise<'sent' | 'same' | 'off' | 
 }
 
 async function syncScoresNow(now: number): Promise<'sent' | 'same' | 'off' | 'failed'> {
+  await recheckHold();
   const cur = await currentScores(now);
   if (!cur) return 'off';
+  // The first finished workout ends the 'empty' hold; from now on this phone may raise the results.
+  if ((await db.settings.get('app'))?.syncHold === 'empty') await updateSettings({ syncHold: 'partial' });
   const json = JSON.stringify({ nick: cur.nick, ...cur.payload });
   if (json === lastSent()) return 'same';
   try {
     await api.scores(cur.token, cur.payload);
+    // All data deleted or logged out while the request ran: leave nothing behind.
+    if ((await db.settings.get('app'))?.rankToken !== cur.token) return 'off';
     markSent(json);
     window.dispatchEvent(new Event(RANK_SENT_EVENT)); // an open ranking table reloads
     return 'sent';

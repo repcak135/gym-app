@@ -15,7 +15,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: false,
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Banana Gym',
@@ -36,6 +36,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // 0.9.48: with injection off the plugin no longer sets these for autoUpdate.
+        skipWaiting: true,
+        clientsClaim: true,
         // Rest-end push (notification + click); see public/push-sw.js.
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],

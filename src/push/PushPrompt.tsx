@@ -28,8 +28,8 @@ export function shouldAskPush(
 export default function PushPrompt() {
   const { pathname } = useLocation();
   const ask = useLiveQuery(async () => {
-    if (!(await getActiveWorkout())) return false;
-    return shouldAskPush(await db.settings.get('app'), pushSupport(), standalone());
+    if (!shouldAskPush(await db.settings.get('app'), pushSupport(), standalone())) return false;
+    return !!(await getActiveWorkout());
   }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

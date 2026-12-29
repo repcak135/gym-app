@@ -231,11 +231,15 @@ export async function seedExercises(
   await updateSettings({ exerciseDbVersion: EXERCISE_DB_VERSION });
 }
 
-let seeding: Promise<void> = Promise.resolve();
+let seeding: Promise<void> | null = Promise.resolve();
+let retrySeed = seedExercises;
 
 /** App start: fills the catalogue in the background (a few seconds on the first run). */
 export function startSeeding(seed: () => Promise<void> = seedExercises): void {
+  retrySeed = seed;
   seeding = seed();
+  // Startup has no waiter yet. Keep the failure for the first plan action (0.9.48).
+  void seeding.catch(() => {});
 }
 
 /**
@@ -243,7 +247,11 @@ export function startSeeding(seed: () => Promise<void> = seedExercises): void {
  * or shared plan added right away found no exercises and was saved empty. Never call inside a transaction.
  */
 export function exercisesReady(): Promise<void> {
-  return seeding.catch(() => {});
+  const pending = seeding ??= retrySeed();
+  return pending.catch(() => {
+    if (pending === seeding) seeding = null;
+    throw new Error(S.plans.catalogueFailed);
+  });
 }
 
 export type ExerciseFilter = {
@@ -324,6 +332,11 @@ export function isAdvanced(ex: Exercise, usedIds?: Set<string>): boolean {
   return !ex.custom && classicRank(ex.id) === undefined && !usedIds?.has(ex.id);
 }
 
+/** Other names used by the search. "(Inside Squat Cage)" is a place: "barbell squat" found a shoulder press (0.9.48). */
+function akaNames(ex: Exercise): string[] {
+  return (ex.aka ?? []).map((n) => n.replace(/\s*\(inside squat cage\)/i, ''));
+}
+
 export function filterExercises(
   list: Exercise[],
   f: ExerciseFilter,
@@ -342,7 +355,7 @@ export function filterExercises(
     .filter((ex) => {
       if (tokens.length > 0) {
         // Polish name, English name, other names (e.g. "Pec Deck"), slang and the user's names all count.
-        const own = matches(normalizeName([ex.name, ex.nameEn ?? '', ...(ex.aka ?? [])].join(' | ')), tokens);
+        const own = matches(normalizeName([ex.name, ex.nameEn ?? '', ...akaNames(ex)].join(' | ')), tokens);
         const alt = searchNames(ex).map(normalizeName).filter((n) => matches(n, tokens));
         const byMuscle = muscles !== undefined && ex.primaryMuscles.some((m) => muscles.includes(m));
         if (!own && alt.length === 0 && !byMuscle) return false;
@@ -350,7 +363,7 @@ export function filterExercises(
         if (alt.length > 0) aliasRank.set(ex.id, alt.includes(whole) ? 2 : 1);
         // Own names (Polish or English) that equal / start with the query go first:
         // "leg press" → "Wypychanie nóg na suwnicy" (Leg Press) before "Sled Side Leg Press".
-        const names = [ex.name, ex.nameEn ?? '', ...(ex.aka ?? [])].map(normalizeName);
+        const names = [ex.name, ex.nameEn ?? '', ...akaNames(ex)].map(normalizeName);
         if (names.includes(whole)) aliasRank.set(ex.id, 3);
         else if (!aliasRank.has(ex.id) && names.some((n) => n.startsWith(whole))) aliasRank.set(ex.id, 1.5);
       }
@@ -565,7 +578,10 @@ let instructionsPl: Promise<InstructionsPl> | null = null;
 
 /** Polish translations of the database instructions (own lazy chunk, ~0.7 MB). */
 export function loadPolishInstructions(): Promise<InstructionsPl> {
-  instructionsPl ??= import('./instructions-pl.json').then((m) => m.default as InstructionsPl);
+  instructionsPl ??= import('./instructions-pl.json').then((m) => m.default as InstructionsPl).catch((error) => {
+    instructionsPl = null;
+    throw error;
+  });
   return instructionsPl;
 }
 
@@ -579,7 +595,10 @@ let englishContent: Promise<EnglishContent> | null = null;
 
 /** English instructions and tips (own lazy chunk, loaded only in the English version). */
 export function loadEnglishContent(): Promise<EnglishContent> {
-  englishContent ??= import('./content-en.json').then((m) => m.default as EnglishContent);
+  englishContent ??= import('./content-en.json').then((m) => m.default as EnglishContent).catch((error) => {
+    englishContent = null;
+    throw error;
+  });
   return englishContent;
 }
 

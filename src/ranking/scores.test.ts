@@ -104,7 +104,7 @@ describe('computeScores', () => {
   });
 
   it('sends only what is shared', () => {
-    expect(computeScores(input, now, { workouts: false, bench: false }, 'm')).toEqual({ week: '2026-W48', month: '2026-11' });
+    expect(computeScores(input, now, { workouts: false, bench: false }, 'm')).toEqual({ week: '2026-W48', month: '2026-11', benchOff: true });
     expect(computeScores(input, now, { workouts: true, bench: false }, 'f')).not.toHaveProperty('benchBest');
     expect(computeScores(input, now, { workouts: false, bench: true }, 'f')).not.toHaveProperty('workoutsWeek');
   });

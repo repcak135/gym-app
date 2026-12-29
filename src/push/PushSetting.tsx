@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { registrationFailed, watchRegistration } from '../errors/registration';
+import { useState, useSyncExternalStore } from 'react';
 import { disablePush, enablePush, pushSupport, PUSH_ERRORS as ERRORS } from './client';
 import { pushConfigured } from './config';
 import { S } from '../i18n';
@@ -9,6 +10,7 @@ import { updateSettings } from '../data/settings';
 export default function PushSetting({ on, pushId, monthPush }: { on: boolean; pushId?: string; monthPush?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSyncExternalStore(watchRegistration, registrationFailed);
   if (!pushConfigured()) return null;
   const support = pushSupport();
 
@@ -40,7 +42,7 @@ export default function PushSetting({ on, pushId, monthPush }: { on: boolean; pu
         <p className="settings-group__hint">{S.settings.push.iosNeedsInstall}</p>
       )}
       {support === 'unsupported' && <p className="settings-group__hint">{ERRORS.unsupported}</p>}
-      {error && (
+      {error && support === 'ok' && (
         <p className="settings-group__hint settings-push-error" role="alert">
           {error}
         </p>

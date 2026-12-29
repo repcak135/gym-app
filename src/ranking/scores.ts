@@ -20,6 +20,11 @@ export type ScorePayload = {
   workoutsMonth?: number;
   /** All-time best bench DOTS points (owner, 2026-11-28: the bench table is all-time). */
   benchBest?: number;
+  /** 0.9.48: this phone does not share the bench, so a missing benchBest must not delete the record
+   *  another phone (where the switch is on) sent. */
+  benchOff?: true;
+  /** 0.9.48: this phone may lack the account's older workouts, so the server only raises its results. */
+  partial?: true;
   /** 0.9.30: finished workouts in each past month since the ranking started (0 included), oldest first. */
   history?: Record<string, number>;
 };
@@ -112,6 +117,7 @@ export function computeScores(
       out.history = history;
     }
   }
+  if (!share.bench) out.benchOff = true;
   if (share.bench && sex) {
     const best = bestBenchPoints(input.sets, new Map(input.workouts.map((w) => [w.id, w])), input.body, sex);
     if (best !== undefined) out.benchBest = best;

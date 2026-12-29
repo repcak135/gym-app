@@ -20,8 +20,7 @@ function byOrder(a: WorkoutSet, b: WorkoutSet): number {
 }
 
 export async function getActiveWorkout(): Promise<Workout | undefined> {
-  const open = await db.workouts.filter((w) => w.source === 'app' && w.endedAt === undefined).toArray();
-  return open.sort((a, b) => b.startedAt - a.startedAt)[0];
+  return db.workouts.orderBy('startedAt').reverse().filter((w) => w.source === 'app' && w.endedAt === undefined).first();
 }
 
 export async function getWorkoutSets(workoutId: string): Promise<WorkoutSet[]> {
@@ -67,30 +66,18 @@ async function prefilledSets(workoutId: string, ex: WorkoutExercise, exerciseOrd
   });
   if (measure !== 'reps') {
     const lastWork = last.filter((s) => !s.warmup);
-    const lastSet = lastWork.at(-1);
-    const out: WorkoutSet[] = [];
-    if (measure === 'time') {
-      // Same as last time (or the plan's target); the progression hint is only a suggestion in the editor.
-      for (let i = 0; i < ex.sets; i++) {
-        const from = lastWork[i] ?? lastSet;
-        out.push(mk(i, { weight: from?.weight ?? 0, reps: 0, warmup: false, durationSec: from?.durationSec || ex.targetSec || 30 }));
-      }
-    } else {
-      for (let i = 0; i < ex.sets; i++) {
-        const from = lastWork[i] ?? lastSet;
-        const v: Partial<WorkoutSet> & { weight: number; reps: number; warmup: boolean } = {
-          weight: from?.weight ?? 0,
-          reps: 0,
-          warmup: false,
-        };
-        const sec = from ? from.durationSec : measure === 'timeDistance' ? ex.targetSec : undefined;
-        const m = from ? from.distanceM : measure === 'distance' ? ex.targetM : undefined;
-        if (sec) v.durationSec = sec;
-        if (m) v.distanceM = m;
-        out.push(mk(i, v));
-      }
-    }
-    return out;
+    const lastWarm = last.filter((s) => s.warmup);
+    // Warm-ups must not shift last session's working values (0.9.48).
+    return Array.from({ length: ex.warmupSets + ex.sets }, (_, i) => {
+      const warmup = i < ex.warmupSets;
+      const previous = warmup ? lastWarm : lastWork;
+      const from = previous[warmup ? i : i - ex.warmupSets] ?? previous.at(-1);
+      const base = { weight: from?.weight ?? 0, reps: 0, warmup };
+      if (measure === 'time') return mk(i, { ...base, durationSec: from?.durationSec || ex.targetSec || 30 });
+      const sec = from ? from.durationSec : measure === 'timeDistance' ? ex.targetSec : undefined;
+      const m = from ? from.distanceM : ex.targetM;
+      return mk(i, { ...base, ...(sec ? { durationSec: sec } : {}), ...(m ? { distanceM: m } : {}) });
+    });
   }
   // Exactly what was done last time. The per-set target (setTargets) is only a suggestion with a
   // "Zastosuj" button in the set editor — the owner wants nothing changed automatically (0.9.10).
@@ -187,7 +174,8 @@ async function addExercisesNow(workoutId: string, exerciseIds: string[]): Promis
     if (list.some((e) => e.exerciseId === exerciseId)) continue;
     const ex: WorkoutExercise = {
       exerciseId,
-      warmupSets: s.defaultWarmupSets,
+      // As in addItems: the default warm-ups are only for exercises counted in reps (0.9.48).
+      warmupSets: measureOf(await db.exercises.get(exerciseId)) === 'reps' ? s.defaultWarmupSets : 0,
       sets: s.defaultSets,
       repsMin: s.defaultRepsMin,
       repsMax: s.defaultRepsMax,
@@ -524,9 +512,10 @@ export async function skipRest(workoutId: string): Promise<void> {
 }
 
 /** The rest ran out on its own: clear it but remember when, for the "Koniec przerwy" bar. */
-export async function endRest(workoutId: string): Promise<void> {
+export async function endRest(workoutId: string, expectedEndsAt: number): Promise<void> {
   await mutateIfExists(workoutId, (w) => {
-    if (w.restEndsAt !== undefined) w.restEndedAt = w.restEndsAt;
+    if (w.restEndsAt !== expectedEndsAt) return;
+    w.restEndedAt = expectedEndsAt;
     w.restEndsAt = undefined;
     w.restTotalSec = undefined;
   });

@@ -2,6 +2,7 @@
 const pl = {
   // Shared by several plan screens
   loading: 'Ładowanie…',
+  catalogueFailed: 'Nie udało się pobrać ćwiczeń. Sprawdź połączenie i spróbuj ponownie.',
   planNotFound: 'Nie znaleziono planu',
   dayNotFound: 'Nie znaleziono dnia',
   workoutNotFound: 'Nie znaleziono treningu',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { WorkoutSet } from '../data/types';
+import type { Measure, WorkoutSet } from '../data/types';
 import { updateSet, removeSet } from '../data/workouts';
 import { formatKg, parseWeight } from '../data/progression';
 import { formatDuration, parseDuration } from '../data/measure';
@@ -12,16 +12,17 @@ import './SetEditSheet.css';
 
 interface SetEditSheetProps {
   set: WorkoutSet;
+  measure?: Measure;
   showRir: boolean;
   onClose: () => void;
 }
 
-export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProps) {
+export default function SetEditSheet({ set, measure = 'reps', showRir, onClose }: SetEditSheetProps) {
   const [weightText, setWeightText] = useState(formatKg(set.weight));
   const [repsText, setRepsText] = useState(String(set.reps));
-  // Time / distance sets (plank, running) hold those instead of reps (editable since 0.9.47).
-  const hasTime = (set.durationSec ?? 0) > 0;
-  const hasDistance = (set.distanceM ?? 0) > 0;
+  // Keep old values editable even after a measure override (0.9.48).
+  const hasTime = measure === 'time' || measure === 'timeDistance' || set.durationSec !== undefined;
+  const hasDistance = measure === 'distance' || measure === 'timeDistance' || set.distanceM !== undefined;
   const [timeText, setTimeText] = useState(formatDuration(set.durationSec ?? 0));
   const [distText, setDistText] = useState(String(set.distanceM ?? 0));
   const [warmup, setWarmup] = useState(set.warmup);
@@ -32,14 +33,16 @@ export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProp
     const weight = parseWeight(weightText) ?? set.weight;
     const parsedReps = Number.parseInt(repsText, 10);
     const reps = Number.isFinite(parsedReps) && parsedReps >= 0 ? parsedReps : set.reps;
+    const sec = parseDuration(timeText);
+    const meters = parseWeight(distText);
     await updateSet(set.id, {
       weight,
       reps,
       warmup,
       rir: rir ?? null,
       // An empty or unreadable value keeps the old one.
-      ...(hasTime ? { durationSec: parseDuration(timeText) || set.durationSec } : {}),
-      ...(hasDistance ? { distanceM: parseWeight(distText) || set.distanceM } : {}),
+      ...(hasTime ? { durationSec: sec === 0 ? null : sec ?? set.durationSec } : {}),
+      ...(hasDistance ? { distanceM: meters === 0 ? null : meters ?? set.distanceM } : {}),
     });
     onClose();
   }
@@ -95,7 +98,7 @@ export default function SetEditSheet({ set, showRir, onClose }: SetEditSheetProp
                 />
               </label>
             )}
-            {!hasTime && !hasDistance && (
+            {(measure === 'reps' || set.reps > 0) && (
               <label className="name-sheet__label">
                 {S.workout.setEdit.reps}
                 <input

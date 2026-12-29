@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 
 import { S } from '../i18n';
 import { db } from '../data/db';
@@ -13,6 +13,7 @@ import { formatClock, formatSetLine } from '../data/progression';
 import { rirToRpeLabel } from '../data/difficulty';
 import type { WorkoutSet } from '../data/types';
 import ConfirmSheet from '../components/ConfirmSheet';
+import { measureOf } from '../data/measure';
 import SetEditSheet from '../components/SetEditSheet';
 import { formatDay } from './planFormat';
 import { WEEKDAYS_SHORT } from './historyFormat';
@@ -31,7 +32,7 @@ export default function WorkoutDetailPage() {
     const exs = await db.exercises.bulkGet(ids);
     const names = new Map<string, string>();
     ids.forEach((eid, i) => names.set(eid, exs[i]?.name ?? eid));
-    return { d, names };
+    return { d, names, measures: new Map(ids.map((eid, i) => [eid, measureOf(exs[i])])) };
   }, [id]);
   const settings = useLiveQuery(() => getSettings(), []);
   const [editing, setEditing] = useState<WorkoutSet | null>(null);
@@ -101,6 +102,7 @@ export default function WorkoutDetailPage() {
                         <span>{text}</span>
                         {meta && <span className="wd-set__meta">{meta}</span>}
                       </span>
+                      <Pencil size={16} className="wd-set__edit" aria-hidden="true" />
                     </button>
                   </li>
                 );
@@ -117,7 +119,7 @@ export default function WorkoutDetailPage() {
       </button>
 
       {editing && settings && (
-        <SetEditSheet set={editing} showRir={settings.showRir} onClose={() => setEditing(null)} />
+        <SetEditSheet set={editing} measure={detail.measures.get(editing.exerciseId)} showRir={settings.showRir} onClose={() => setEditing(null)} />
       )}
 
       {confirmDelete && (

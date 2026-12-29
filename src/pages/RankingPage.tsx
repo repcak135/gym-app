@@ -11,7 +11,7 @@ import Segmented from '../components/stats/Segmented';
 import DotsHelpSheet from '../ranking/DotsHelpSheet';
 import { CloudRestoreHint } from './CloudPage';
 import { api, ApiError, type Ranking, type Row } from '../ranking/api';
-import { changePassword, errorText, joinRanking, loginRanking, MIN_PASSWORD, NICK_RE, signOutLocally } from '../ranking/account';
+import { adoptSharing, changePassword, errorText, joinRanking, loginRanking, MIN_PASSWORD, NICK_RE, signOutLocally } from '../ranking/account';
 import { hasBodyWeight, isoWeekKey, monthKey } from '../ranking/scores';
 import { RANK_SENT_EVENT, syncScores } from '../ranking/RankingSync';
 import { monthLabel, pickerMonths, weekDays } from '../ranking/periods';
@@ -237,27 +237,29 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
   // Miesiąc view: the month shown (current by default) and the finished months fetched so far.
   const [viewMonth, setViewMonth] = useState(keys.month);
   const [past, setPast] = useState<Record<string, Row[]>>({});
-  const [pastError, setPastError] = useState(false);
+  const [pastError, setPastError] = useState<string | null>(null); // the month that failed
+  const [pastTry, setPastTry] = useState(0);
   useEffect(() => {
     if (viewMonth === keys.month || past[viewMonth]) return;
     let live = true;
-    setPastError(false);
+    setPastError(null);
     api
       .ranking(token, isoWeekKey(Date.now()), monthKey(Date.now()), viewMonth)
       .then((r) => {
         if (live && r.view) setPast((p) => ({ ...p, [r.view!.month]: r.view!.workouts }));
       })
-      .catch(() => live && setPastError(true));
+      .catch(() => live && setPastError(viewMonth));
     return () => {
       live = false;
     };
-  }, [viewMonth, keys.month, past, token]);
+  }, [viewMonth, keys.month, past, token, pastTry]);
 
   const load = useCallback(async () => {
     setError(null);
     try {
       const me = await api.me(token);
       if (me.mustChange) return onMustChange();
+      await adoptSharing(me);
       await syncScores(); // own row up to date before showing the table
       setData(await api.ranking(token, isoWeekKey(Date.now()), monthKey(Date.now())));
     } catch (err) {
@@ -338,7 +340,8 @@ function Tables({ settings, onMustChange }: { settings: AppSettings; onMustChang
           <Table
             title={S.data.ranking.workoutsTitle}
             rows={workoutRows(data)}
-            loading={showingPast && !past[viewMonth] && !pastError}
+            loading={showingPast && !past[viewMonth] && pastError !== viewMonth}
+            failed={showingPast && !past[viewMonth] && pastError === viewMonth ? () => setPastTry((n) => n + 1) : undefined}
             me={data.me}
             prev={showingPast ? undefined : seen[`${keys[period]}:workouts`]}
             format={(v) => String(v)}
@@ -421,6 +424,7 @@ function Table({
   title,
   rows,
   loading,
+  failed,
   me,
   prev,
   format,
@@ -431,6 +435,8 @@ function Table({
   title: string;
   rows: Row[];
   loading?: boolean;
+  /** The rows could not be loaded ("nobody has a result" would be untrue): shows a retry. */
+  failed?: () => void;
   me: string;
   prev?: number;
   format: (v: number) => string;
@@ -449,6 +455,11 @@ function Table({
       {head}
       {loading ? (
         <p className="rank-hint">{S.data.ranking.loading}</p>
+      ) : failed ? (
+        <p className="rank-hint" role="alert">
+          {S.data.ranking.pastError}{' '}
+          <button type="button" className="plan-btn" onClick={failed}>{S.data.ranking.retry}</button>
+        </p>
       ) : rows.length === 0 ? (
         <p className="rank-hint">{S.data.ranking.nobody}</p>
       ) : (

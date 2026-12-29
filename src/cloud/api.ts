@@ -28,8 +28,9 @@ export const cloudApi = {
   putKeys: (token: string, pwWrapped: string, adminWrapped: string, keyId: string) => req('POST', '/backup/keys', token, JSON.stringify({ pwWrapped, adminWrapped, keyId })),
   upload: async (token: string, data: Uint8Array<ArrayBuffer>, keyId: string) =>
     (await (await req('PUT', '/backup', token, data, 'application/octet-stream', { 'X-Key-Id': keyId })).json()) as { at: number; size: number },
-  latest: async (token: string) => {
-    const res = await req('GET', '/backup/latest', token);
+  /** The newest backup, or the kept one made at `at` (from `list`). */
+  latest: async (token: string, at?: number) => {
+    const res = await req('GET', at ? `/backup/latest?at=${at}` : '/backup/latest', token);
     return { at: Number(res.headers.get('X-Backup-At')) || 0, data: new Uint8Array(await res.arrayBuffer()) };
   },
   list: async (token: string) => (await (await req('GET', '/backup/list', token)).json()) as { at: number; size: number }[],

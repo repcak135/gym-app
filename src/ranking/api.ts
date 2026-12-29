@@ -56,8 +56,9 @@ export const api = {
     call<{ token: string; nick: string }>('POST', '/account/join', b),
   login: (b: { nick: string; key: string }) => call<Me & { token: string }>('POST', '/account/login', b),
   me: (token: string) => call<Me>('GET', '/account/me', undefined, token),
-  password: (token: string, b: { salt: string; iterations: number; key: string; pwWrapped?: string }) => call<void>('POST', '/account/password', b, token),
-  sharing: (token: string, b: { shareWorkouts: boolean; shareBench: boolean }) => call<void>('POST', '/account/sharing', b, token),
+  password: (token: string, b: { salt: string; iterations: number; key: string; pwWrapped?: string; keyId?: string }) => call<void>('POST', '/account/password', b, token),
+  /** Only the switches being changed; the reply holds both as they are now. */
+  sharing: (token: string, b: { shareWorkouts?: boolean; shareBench?: boolean }) => call<{ shareWorkouts: boolean; shareBench: boolean } | undefined>('POST', '/account/sharing', b, token),
   logout: (token: string) => call<void>('DELETE', '/account/session', undefined, token),
   leave: (token: string) => call<void>('DELETE', '/account', undefined, token),
   scores: (token: string, b: ScorePayload) => call<void>('POST', '/scores', b, token),

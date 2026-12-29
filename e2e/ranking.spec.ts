@@ -52,8 +52,8 @@ async function mockServer(page: Page, seed: Member[] = []) {
         Object.assign(m, { key: body!.key, salt: body!.salt, mustChange: false });
         return json(204);
       case 'POST /account/sharing':
-        Object.assign(m, { shareWorkouts: body!.shareWorkouts, shareBench: body!.shareBench });
-        return json(204);
+        Object.assign(m, body);
+        return json(200, { shareWorkouts: m.shareWorkouts, shareBench: m.shareBench });
       case 'POST /scores':
         scores.set(who, body as Record<string, number>);
         return json(204);
@@ -153,7 +153,7 @@ test('konto: sharing switch, leave ranking returns to the join form', async ({ p
   await expect(page.getByText('Kuba', { exact: true })).toBeVisible();
   await page.getByRole('switch', { name: 'Pokazuj punkty z ławki' }).click();
   await expect(page.getByRole('switch', { name: 'Pokazuj punkty z ławki' })).not.toBeChecked();
-  expect(calls.find((c) => c.path === '/account/sharing')!.body).toEqual({ shareWorkouts: true, shareBench: false });
+  expect(calls.find((c) => c.path === '/account/sharing')!.body).toEqual({ shareBench: false }); // only the changed switch (0.9.48)
   await page.getByRole('button', { name: 'Opuść ranking i usuń konto' }).click();
   await page.getByRole('button', { name: 'Tak, opuść ranking' }).click();
   await expect(page.getByRole('link', { name: 'Ranking znajomych' })).toBeVisible();

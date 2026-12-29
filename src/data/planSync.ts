@@ -2,7 +2,8 @@ import { db } from './db';
 import { S } from '../i18n';
 import { createPlan } from './plans';
 import { normalizeGroups } from './supersets';
-import type { PlanDay, PlanItem, Workout, WorkoutExercise } from './types';
+import { measureOf } from './measure';
+import type { WorkoutSet, PlanDay, PlanItem, Workout, WorkoutExercise } from './types';
 
 export type PlanChange =
   | { kind: 'swap'; index: number; fromExerciseId: string; toExerciseId: string }
@@ -14,6 +15,9 @@ export type PlanChange =
   | { kind: 'order'; order: string[] }; // workout's exercise ids in their new order
 
 interface DoneCounts {
+  first?: WorkoutSet;
+  targetSec?: number;
+  targetM?: number;
   working: number;
   warmup: number;
 }
@@ -23,10 +27,23 @@ async function completedCounts(workoutId: string): Promise<Map<string, DoneCount
   const map = new Map<string, DoneCounts>();
   for (const s of sets) {
     if (s.completedAt === undefined) continue;
-    const c = map.get(s.exerciseId) ?? { working: 0, warmup: 0 };
+    const c: DoneCounts = map.get(s.exerciseId) ?? { working: 0, warmup: 0 };
     if (s.warmup) c.warmup++;
-    else c.working++;
+    else {
+      c.working++;
+      if (!c.first || s.setOrder < c.first.setOrder) c.first = s;
+    }
     map.set(s.exerciseId, c);
+  }
+  // Free workouts store targets only on sets (0.9.48).
+  const measured = [...map.values()].filter((c) => c.first?.durationSec || c.first?.distanceM);
+  if (measured.length) {
+    const exercises = await db.exercises.bulkGet(measured.map((c) => c.first!.exerciseId));
+    measured.forEach((c, i) => {
+      const m = measureOf(exercises[i]);
+      if (m === 'time' || m === 'timeDistance') c.targetSec = c.first?.durationSec;
+      if (m === 'distance' || m === 'timeDistance') c.targetM = c.first?.distanceM;
+    });
   }
   return map;
 }
@@ -38,6 +55,8 @@ function clamp(v: number, min: number, max: number): number {
 /** A plan item built from what was actually done; null when nothing was completed. */
 function itemFromDone(ex: WorkoutExercise, done: DoneCounts | undefined): PlanItem | null {
   if (!done || done.working + done.warmup === 0) return null;
+  const targetSec = ex.targetSec ?? done.targetSec;
+  const targetM = ex.targetM ?? done.targetM;
   return {
     exerciseId: ex.exerciseId,
     sets: clamp(done.working, 1, 20),
@@ -45,9 +64,8 @@ function itemFromDone(ex: WorkoutExercise, done: DoneCounts | undefined): PlanIt
     repsMin: ex.repsMin,
     repsMax: ex.repsMax,
     restSec: ex.restSec,
-    // Time / distance targets went missing here, so a saved plank had no "0:45" (0.9.47).
-    ...(ex.targetSec ? { targetSec: ex.targetSec } : {}),
-    ...(ex.targetM ? { targetM: ex.targetM } : {}),
+    ...(targetSec ? { targetSec } : {}),
+    ...(targetM ? { targetM } : {}),
   };
 }
 

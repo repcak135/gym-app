@@ -132,3 +132,22 @@ describe('/errors routes', () => {
     expect((await handle(new Request('https://w.example/errors', { headers: { Authorization: 'Bearer ' } }), e, NOW)).status).toBe(401);
   });
 });
+
+it('hides expired reports without writes', async () => {
+  let now = NOW;
+  const core = new ErrorLogCore(new MemList(), () => now);
+  await core.add(report(now));
+  now += MAX_AGE_MS + 1;
+  expect(await core.list()).toEqual([]);
+});
+
+it('the internal cron route removes only stale reports', async () => {
+  const { ErrorLog } = await import('./index');
+  const storage = new MemList();
+  await storage.put('e:old', report(Date.now() - MAX_AGE_MS - 1));
+  await storage.put('e:new', report(Date.now()));
+  const log = new ErrorLog({ storage } as unknown as DurableObjectState);
+  const response = await log.fetch(new Request('https://log/prune', { method: 'POST' }));
+  expect(response.status).toBe(204);
+  expect([...storage.map.keys()]).toEqual(['e:new']);
+});

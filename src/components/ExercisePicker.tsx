@@ -1,3 +1,4 @@
+import { useSheetFocus } from '../hooks/useSheetFocus';
 import { Fragment, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, Plus, X } from 'lucide-react';
@@ -49,6 +50,8 @@ export default function ExercisePicker({
   const [selected, setSelected] = useState<string[]>([]);
   // "Utwórz własne ćwiczenie": the custom exercise form on top of the picker.
   const [creating, setCreating] = useState(false);
+  const picker = useSheetFocus(onClose);
+  const form = useSheetFocus(() => setCreating(false), creating);
   const existing = useMemo(() => new Set(existingIds), [existingIds]);
 
   const { filtered, recent, isFiltered, classicCount, split } = useExerciseFinder(all, finder);
@@ -125,11 +128,12 @@ export default function ExercisePicker({
 
   return (
     <div
+      ref={picker}
+      tabIndex={-1}
       className="picker"
       role="dialog"
       aria-label={title}
       aria-modal="true"
-      onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
     >
       <div className="picker__bar">
         <button type="button" className="picker__close" aria-label={S.exercises.picker.close} onClick={onClose}>
@@ -142,7 +146,7 @@ export default function ExercisePicker({
         <div className="picker__finder">
           <ExerciseFinder state={finder} onChange={changeFinder} />
         </div>
-        <button type="button" className="picker__create" onClick={() => setCreating(true)}>
+        <button type="button" className={`picker__create${finder.query.trim() && filtered && filtered.length > 0 ? ' picker__create--small' : ''}`} onClick={() => setCreating(true)}>
           <Plus size={20} aria-hidden="true" />
           <span>
             {S.exercises.picker.createOwn}
@@ -189,10 +193,8 @@ export default function ExercisePicker({
           role="dialog"
           aria-label={S.exercises.picker.newExercise}
           aria-modal="true"
-          onKeyDown={(e) => {
-            // Escape closes only the form, not the picker under it.
-            if (e.key === 'Escape') { e.stopPropagation(); setCreating(false); }
-          }}
+          ref={form}
+          tabIndex={-1}
         >
           <div className="picker__bar">
             <button type="button" className="picker__close" aria-label={S.exercises.picker.backToList} onClick={() => setCreating(false)}>

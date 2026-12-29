@@ -180,3 +180,53 @@ describe('feedback (0.9.39)', () => {
     expect(r2.objects.has(`feedback/${a}/1.mp4`)).toBe(false);
   });
 });
+
+it('hides expired feedback and direct downloads', async () => {
+  const id = await send();
+  await upload(id, 'image/jpeg', 8);
+  now += 181 * 86400_000;
+  expect.soft(await list()).toEqual([]);
+  expect((await admin('/feedback/' + id + '/file/1')).status).toBe(404);
+});
+
+it('cron survives bad push credentials and retries failed R2 deletes', async () => {
+  const worker = (await import('./index')).default;
+  const id = await send();
+  await upload(id, 'image/jpeg', 8);
+  await env.DB.prepare("INSERT INTO import_samples (received_at, version, kind, app, sample) VALUES (?, '', 'csv', '', 'x')").bind(now).run();
+  let pruned = false;
+  env.ERRORS = { idFromName: () => 'log', get: () => ({ fetch: async () => {
+    pruned = true;
+    return new Response(null, { status: 204 });
+  } }) } as unknown as Env['ERRORS'];
+  const run = async () => {
+    const tasks: Promise<unknown>[] = [];
+    worker.scheduled({ scheduledTime: Date.UTC(2027, 6, 1, 16), cron: '0 16-19 1 * *' } as ScheduledController, env,
+      { waitUntil: (p: Promise<unknown>) => tasks.push(p) } as unknown as ExecutionContext);
+    await Promise.allSettled(tasks);
+  };
+  const remove = r2.delete.bind(r2);
+  r2.delete = async () => { throw new Error('offline'); };
+  await run();
+  expect(await list()).toHaveLength(1);
+  expect(pruned).toBe(true);
+  expect(await env.DB.prepare('SELECT id FROM import_samples').first()).toBeNull();
+  r2.delete = remove;
+  await run();
+  expect(r2.objects.size).toBe(0);
+  expect(await list()).toEqual([]);
+});
+
+it('a failed log cleanup leaves the monthly push running and later runs skip cleanup', async () => {
+  const worker = (await import('./index')).default;
+  env.VAPID_PRIVATE_KEY = '{}';
+  for (const hour of [16, 17]) {
+    const tasks: Promise<unknown>[] = [];
+    worker.scheduled({ scheduledTime: Date.UTC(2027, 6, 1, hour) } as ScheduledController, env,
+      { waitUntil: (p: Promise<unknown>) => tasks.push(p) } as unknown as ExecutionContext);
+    const results = await Promise.allSettled(tasks);
+    expect(results[0].status).toBe('fulfilled');
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(hour === 16 ? 1 : 0);
+    if (hour === 17) expect(results).toHaveLength(1);
+  }
+});

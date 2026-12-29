@@ -113,6 +113,15 @@
   cursor: pointer;
 }
 
+/* The search found something: creating an own exercise is the second choice (0.9.48). */
+.picker__create--small {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: none;
+  border-color: var(--border);
+  font-size: 0.85rem;
+}
+
 .picker__create svg {
   color: var(--accent);
   flex-shrink: 0;

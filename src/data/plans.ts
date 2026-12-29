@@ -191,7 +191,8 @@ export async function addItems(planId: string, dayId: string, exerciseIds: strin
       day.items.push({
         exerciseId,
         sets: s.defaultSets,
-        warmupSets: s.defaultWarmupSets,
+        // The default is about weights: no warm-up planks or runs unless the user adds them (0.9.48).
+        warmupSets: m && m !== 'reps' ? 0 : s.defaultWarmupSets,
         repsMin: s.defaultRepsMin,
         repsMax: s.defaultRepsMax,
         restSec: s.defaultRestSec,

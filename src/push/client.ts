@@ -1,3 +1,4 @@
+import { registrationFailed, watchRegistration } from '../errors/registration';
 import { updateSettings } from '../data/settings';
 import { isIOS } from '../audio/backgroundRest';
 import { PUSH_URL, VAPID_PUBLIC_KEY, pushConfigured } from './config';
@@ -22,7 +23,7 @@ export function standalone(): boolean {
 }
 
 export function pushSupport(): PushSupport {
-  if (!pushConfigured()) return 'unsupported';
+  if (registrationFailed() || !pushConfigured()) return 'unsupported';
   // iPhone: web push exists only in the app added to the Home Screen (iOS 16.4+).
   if (isIOS() && !standalone()) return 'needs-install';
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window ? 'ok' : 'unsupported';
@@ -52,8 +53,19 @@ async function rememberId(id: string | null): Promise<void> {
 }
 
 async function registration(): Promise<ServiceWorkerRegistration | null> {
-  const timeout = new Promise<null>((r) => setTimeout(() => r(null), 10_000));
-  return Promise.race([navigator.serviceWorker.ready, timeout]);
+  if (registrationFailed()) return null;
+  let stop: () => void;
+  let timer: ReturnType<typeof setTimeout>;
+  const unavailable = new Promise<null>((resolve) => {
+    stop = watchRegistration(() => resolve(null));
+    timer = setTimeout(() => resolve(null), 10_000);
+  });
+  try {
+    return await Promise.race([navigator.serviceWorker.ready, unavailable]);
+  } finally {
+    clearTimeout(timer!);
+    stop!();
+  }
 }
 
 export async function enablePush(): Promise<EnableResult> {
@@ -61,7 +73,7 @@ export async function enablePush(): Promise<EnableResult> {
   try {
     if ((await Notification.requestPermission()) !== 'granted') return 'denied';
     const reg = await registration();
-    if (!reg) return 'error';
+    if (!reg) return registrationFailed() ? 'unsupported' : 'error';
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
     const res = await post('/subscribe', { subscription: sub.toJSON() });
     if (!res.ok) return 'error';

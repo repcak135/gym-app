@@ -38,8 +38,8 @@ export default function PlanTemplatesPage() {
       const settings = await db.settings.get('app');
       if (!settings?.activePlanId) await setActivePlan(plan.id);
       navigate(`/plany/${plan.id}`);
-    } catch {
-      setError(S.plans.tplPage.addFailed);
+    } catch (e) {
+      setError(e instanceof Error && e.message === S.plans.catalogueFailed ? e.message : S.plans.tplPage.addFailed);
       setSaving(false);
     }
   };

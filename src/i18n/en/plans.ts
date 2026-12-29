@@ -3,6 +3,7 @@ import type pl from '../pl/plans';
 
 const en: typeof pl = {
   loading: 'Loading…',
+  catalogueFailed: 'Could not load exercises. Check your connection and try again.',
   planNotFound: 'Plan not found',
   dayNotFound: 'Day not found',
   workoutNotFound: 'Workout not found',

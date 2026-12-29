@@ -42,7 +42,7 @@ test.describe('bez udostępniania plików (pobranie)', () => {
     // Ustawienia > Kopia zapasowa shows the last backup
     await page.getByRole('link', { name: 'Ustawienia' }).click();
     await page.getByRole('link', { name: 'Kopia zapasowa' }).click();
-    await expect(page.getByText(/Ostatnia kopia:.*dzisiaj/)).toBeVisible();
+    await expect(page.getByText(/Ostatnia kopia do pliku:.*dzisiaj/)).toBeVisible();
 
     // a bad file changes nothing
     await page.getByLabel('Plik kopii').setInputFiles({ name: 'zly.json', mimeType: 'application/json', buffer: Buffer.from('nie json') });
@@ -98,14 +98,14 @@ test('iPhone: kopia przez arkusz udostępniania', async ({ page }) => {
     });
   });
   await page.goto('/#/ustawienia/kopia');
-  await expect(page.getByText('Ostatnia kopia: jeszcze nie było')).toBeVisible();
+  await expect(page.getByText('Ostatnia kopia do pliku: jeszcze nie było')).toBeVisible();
   await page.getByRole('button', { name: 'Zrób kopię' }).click();
   await expect(page.getByRole('status')).toContainText('Kopia zapisana');
   const shared = await page.evaluate(() => (window as unknown as { sharedFiles: { name: string; size: number }[] }).sharedFiles);
   expect(shared).toHaveLength(1);
   expect(shared[0].name).toMatch(/^gym-kopia-\d{4}-\d{2}-\d{2}\.json$/);
   expect(shared[0].size).toBeGreaterThan(50);
-  await expect(page.getByText(/Ostatnia kopia:.*dzisiaj/)).toBeVisible();
+  await expect(page.getByText(/Ostatnia kopia do pliku:.*dzisiaj/)).toBeVisible();
 });
 
 test('kalkulator talerzy z Ustawień i lista talerzy', async ({ page }) => {

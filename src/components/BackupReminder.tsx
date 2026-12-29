@@ -6,6 +6,7 @@ import { backupReminderDue, snoozeBackupReminder } from '../data/backup';
 import { useMakeBackup } from '../data/backupShare';
 import BackupStatusText from './BackupStatusText';
 import { backupButtonLabel, daysAgo } from '../pages/backupFormat';
+import { cloudStatusText } from '../pages/CloudPage';
 import '../pages/PlansPage.css';
 import '../pages/ImportPage.css';
 import '../pages/BackupPage.css';
@@ -31,7 +32,13 @@ export default function BackupReminder() {
         <>
           <p className="bk-banner__title">{S.data.backup.reminderTitle}</p>
           <p className="bk-banner__text">
-            {last ? S.data.backup.lastBackup(daysAgo(last)) : S.data.backup.noBackupYet} {S.data.backup.dataOnlyHere}
+            {state.s.cloudOn && state.s.cloudLastAt ? (
+              cloudStatusText(state.s.cloudLastAt) // the reminder is about an old cloud backup
+            ) : (
+              <>
+                {last ? S.data.backup.lastBackup(daysAgo(last)) : S.data.backup.noBackupYet} {S.data.backup.dataOnlyHere}
+              </>
+            )}
           </p>
           <div className="bk-banner__actions">
             <button type="button" className="plan-btn plan-btn--primary" disabled={status.kind === 'busy'} onClick={() => void run()}>

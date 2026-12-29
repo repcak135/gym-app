@@ -55,7 +55,7 @@ export default function AccountSection({ settings }: { settings: AppSettings }) 
               role="switch"
               checked={!!settings.rankShareWorkouts}
               disabled={busy}
-              onChange={(e) => void run(() => updateSharing(token, e.target.checked, !!settings.rankShareBench))}
+              onChange={(e) => void run(() => updateSharing(token, { shareWorkouts: e.target.checked }))}
             />
           </label>
           <label className="settings-row settings-toggle">
@@ -65,7 +65,7 @@ export default function AccountSection({ settings }: { settings: AppSettings }) 
               role="switch"
               checked={!!settings.rankShareBench}
               disabled={busy}
-              onChange={(e) => void run(() => updateSharing(token, !!settings.rankShareWorkouts, e.target.checked))}
+              onChange={(e) => void run(() => updateSharing(token, { shareBench: e.target.checked }))}
             />
           </label>
           <p className="settings-group__hint">

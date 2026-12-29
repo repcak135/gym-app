@@ -210,7 +210,7 @@ const pl = {
   },
   restEnd: {
     title: 'Koniec przerwy',
-    hint: 'Na koniec przerwy zawsze pojawia się duży napis „Koniec przerwy!”. Dźwięk gra też przy wyciszonym iPhonie, gdy aplikacja jest otwarta. Wibracja działa tylko na Androidzie (na iPhonie przy „Tylko wibracja” zobaczysz sam napis).',
+    hint: 'Na koniec przerwy zawsze pojawia się duży napis „Koniec przerwy!”. Wibracja działa tylko na Androidzie (na iPhonie przy „Tylko wibracja” zobaczysz sam napis).',
     previewAria: (label: string) => `Posłuchaj: ${label}`,
     preview: 'Posłuchaj',
     ticks: 'Odliczanie 3-2-1 (ciche tyknięcia)',

@@ -10,10 +10,14 @@ import { listenForInstallPrompt } from './data/installGuide'
 import { applyTheme } from './theme/themes'
 import { getSettings } from './data/settings'
 import { presetHasSound, setBreakSilent, setSoundWanted } from './audio/beep'
+import { registerWorker } from './errors/registration'
 import { installErrorReporting, setErrorReports } from './errors/reporter'
 import { initLang, storedLang } from './i18n/lang'
 
 installErrorReporting()
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', registerWorker, { once: true })
+}
 applyTheme()
 listenForInstallPrompt()
 

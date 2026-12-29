@@ -17,9 +17,19 @@ export function workoutDurationSec(w: Workout): number | undefined {
   return Math.max(0, Math.round((w.endedAt - w.startedAt) / 1000));
 }
 
-/** All finished workouts, newest first, with set/exercise counts. */
-export async function listFinishedWorkouts(): Promise<WorkoutListItem[]> {
-  const [workouts, sets] = await Promise.all([db.workouts.toArray(), db.sets.toArray()]);
+export interface HistoryRange { start: number; end: number }
+
+/** Bound both reads by workout start, even for sets completed after midnight (0.9.48). */
+export async function historyRows(range?: HistoryRange) {
+  if (!range) return Promise.all([db.workouts.toArray(), db.sets.toArray()]);
+  const workouts = await db.workouts.where('startedAt').between(range.start, range.end, true, false).toArray();
+  const sets = await db.sets.where('workoutId').anyOf(workouts.map((w) => w.id)).toArray();
+  return [workouts, sets] as const;
+}
+
+/** Finished workouts, newest first, with set/exercise counts. */
+export async function listFinishedWorkouts(range?: HistoryRange): Promise<WorkoutListItem[]> {
+  const [workouts, sets] = await historyRows(range);
   const counts = new Map<string, { sets: number; ex: Set<string> }>();
   for (const s of sets) {
     if (s.completedAt === undefined) continue;

@@ -39,6 +39,7 @@ bucket_name = "banana-gym-backups"
 enabled = true
 
 # Monthly summary push (0.9.34): 1st of the month, 16–19 UTC; the code sends from 18:00 Europe/Warsaw
-# (17 UTC in winter, 16 UTC in summer). Four runs a month: far inside the free plan.
+# (17 UTC in winter, 16 UTC in summer). The 16 UTC run is daily and also deletes expired reports,
+# samples and feedback (0.9.48). About 33 short runs a month: far inside the free plan.
 [triggers]
-crons = ["0 16-19 1 * *"]
+crons = ["0 16 * * *", "0 17-19 1 * *"]

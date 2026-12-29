@@ -29,6 +29,8 @@ export default function MiniChart({ points, labelA, labelB }: Props) {
   const y = (v: number) => PAD.t + (1 - (v - lo) / (hi - lo || 1)) * (H - PAD.t - PAD.b);
   const path = (key: 'a' | 'b') => points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(' ');
   const labelEvery = Math.max(1, Math.ceil(points.length / 5));
+  const last = points.length - 1;
+  const dots = points.length <= 30; // a long history is a line, not a string of beads
 
   return (
     <figure className="mini-chart">
@@ -40,13 +42,14 @@ export default function MiniChart({ points, labelA, labelB }: Props) {
           </g>
         ))}
         {points.map((p, i) =>
-          i % labelEvery === 0 || i === points.length - 1 ? (
-            <text key={i} x={x(i)} y={H - 6} textAnchor="middle" className="mini-chart__axis">{p.label}</text>
+          // The last date ends at the edge (it was cut off) and never covers the one before it.
+          i === last || (i % labelEvery === 0 && x(last) - x(i) >= 72) ? (
+            <text key={i} x={x(i)} y={H - 6} textAnchor={i === last && i > 0 ? 'end' : 'middle'} className="mini-chart__axis">{p.label}</text>
           ) : null,
         )}
         <path d={path('b')} className="mini-chart__line mini-chart__line--b" />
         <path d={path('a')} className="mini-chart__line mini-chart__line--a" />
-        {points.map((p, i) => (
+        {dots && points.map((p, i) => (
           <g key={i}>
             <circle cx={x(i)} cy={y(p.b)} r={3} className="mini-chart__dot--b" />
             <circle cx={x(i)} cy={y(p.a)} r={3} className="mini-chart__dot--a" />

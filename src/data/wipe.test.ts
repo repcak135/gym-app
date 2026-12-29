@@ -64,3 +64,13 @@ describe('import: all duplicates', () => {
     expect(again).toMatchObject({ newWorkouts: 0, existingWorkouts: 3 });
   });
 });
+
+it('deleting all data also removes an unsent report and ranking leftovers, not the look (0.9.48)', async () => {
+  localStorage.setItem('gym.feedbackDraft', JSON.stringify({ text: 'x', contact: 'ktos@example.com' }));
+  localStorage.setItem('gym.rankLastSent', '{}');
+  localStorage.setItem('gym.theme', 'banan');
+  await deleteAllUserData();
+  expect(localStorage.getItem('gym.feedbackDraft')).toBeNull();
+  expect(localStorage.getItem('gym.rankLastSent')).toBeNull();
+  expect(localStorage.getItem('gym.theme')).toBe('banan');
+});

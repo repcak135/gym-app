@@ -164,7 +164,7 @@
 
 .confirm-sheet__btn--danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 
 .confirm-sheet__btn--primary {
@@ -218,3 +218,5 @@
   padding-left: calc(var(--space-5) + var(--space-5));
   font-size: 0.95rem;
 }
+
+[role="dialog"][tabindex="-1"]:focus { outline: none; }

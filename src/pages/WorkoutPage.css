@@ -396,8 +396,8 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.stopwatch__btn--start { background: var(--accent); color: #fff; border-color: var(--accent); }
-.stopwatch__btn--stop { background: var(--danger, #c0392b); color: #fff; border-color: transparent; }
+.stopwatch__btn--start { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.stopwatch__btn--stop { background: var(--danger); color: var(--on-danger); border-color: transparent; }
 
 /* ---- rest bar ---- */
 .rest-bar {

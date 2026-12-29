@@ -25,7 +25,7 @@ import Segmented from '../components/stats/Segmented';
 import BodyStats from './BodyStats';
 import MuscleWeek from './MuscleWeek';
 import YearCalendar from '../components/stats/YearCalendar';
-import { yearActivity, type DayActivity } from '../data/motivation';
+import { dayKey, yearActivity, type DayActivity } from '../data/motivation';
 import { openHistoryDay } from './historyView';
 import { setsLabel } from './historyFormat';
 import './StatsPage.css';
@@ -359,6 +359,7 @@ function ActivityCard({ input, firstAt, now }: { input: StatsInput; firstAt: num
       <YearCalendar
         year={year}
         days={days}
+        todayKey={dayKey(now)}
         canPrev={year > firstYear}
         canNext={year < thisYear}
         onPrev={() => setYear((y) => y - 1)}

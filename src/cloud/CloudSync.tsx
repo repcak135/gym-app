@@ -17,7 +17,7 @@ export function nextUploadDelay(lastAt: number | undefined, now: number): number
 export default function CloudSync() {
   const due = useLiveQuery(async () => {
     const s = await db.settings.get('app');
-    if (!s?.cloudOn || !s.cloudKey || !s.rankToken) return null;
+    if (!s?.cloudOn || !s.cloudKey || !s.rankToken || s.syncHold === 'restore') return null;
     if (await getActiveWorkout()) return null; // upload after the workout, not in the middle of it
     const fp = await dataFingerprint();
     return fp === s.cloudFingerprint ? null : { fp, lastAt: s.cloudLastAt };

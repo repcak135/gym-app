@@ -19,6 +19,17 @@ export function entryItems(entry: ChangelogEntry, lang = getLang()): string[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.48',
+    date: '2026-12-29',
+    items: [
+      'Nowy telefon nie nadpisze kopii w chmurze ani nie obniży wyników w rankingu. Gdy konto ma kopię, po zalogowaniu aplikacja pyta, czy ją przywrócić. Można też wybrać wcześniejszą kopię.',
+      'Uszkodzony albo niepełny plik kopii jest odrzucany, zanim cokolwiek zmieni w Twoich danych.',
+      'Koniec przerwy działa pewniej, gdy wracasz do aplikacji z innego ekranu. Seria poprawiana w Historii ma właściwe pola: czas, dystans albo powtórzenia.',
+      'Deska, bieganie i podobne: serie rozgrzewkowe z planu działają, a wolny trening zapisany jako plan zachowuje czas i dystans. Import przyjmuje też serie z samym dystansem.',
+      'Wygodniej: dłuższe nazwy ćwiczeń w dwóch liniach, czytelniejsze daty na wykresie i liczba zaliczonych serii przy kończeniu treningu.',
+    ],
+  },
+  {
     version: '0.9.47',
     date: '2026-12-21',
     items: [

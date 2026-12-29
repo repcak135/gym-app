@@ -4,8 +4,11 @@ import { getSettings, updateSettings } from '../data/settings';
 import { backupReminderDue, createBackup } from '../data/backup';
 import { changePassword, deriveKey, loginRanking } from '../ranking/account';
 import { b64u, decryptBackup, newAdminKeyPair, newBackupKey, unwrapForAdmin, unwrapWithPassword, wrapWithPassword } from './crypto';
-import { cloudErrorText, dataFingerprint, downloadLatest, enableCloud, uploadNow } from './cloud';
-import { nextUploadDelay } from './CloudSync';
+import { cloudErrorText, dataFingerprint, disableCloud, downloadLatest, enableCloud, keepPhoneData, restoreFromCloud, uploadNow } from './cloud';
+import CloudSync, { nextUploadDelay } from './CloudSync';
+import { currentScores, syncScores } from '../ranking/RankingSync';
+import { cleanup, render } from '@testing-library/react';
+import { createElement } from 'react';
 import { readBaseline, statsDelta } from './stats';
 import { ApiError } from '../ranking/api';
 
@@ -16,7 +19,7 @@ const PASSWORD = 'moje-haslo-1';
 
 type Call = { method: string; path: string; body: unknown; auth?: string };
 let calls: Call[];
-let server: { pwWrapped?: string; adminWrapped?: string; keyId?: string; objects: Uint8Array[]; key: string; puts: (string | undefined)[] };
+let server: { lastBackupAt: number | null; pwWrapped?: string; adminWrapped?: string; keyId?: string; objects: Uint8Array[]; key: string; puts: (string | undefined)[] };
 
 function respond(status: number, body?: unknown, headers: Record<string, string> = {}) {
   if (body instanceof Uint8Array) return new Response(body as Uint8Array<ArrayBuffer>, { status, headers });
@@ -27,7 +30,7 @@ beforeEach(async () => {
   await Promise.all([db.settings.clear(), db.workouts.clear(), db.sets.clear(), db.body.clear(), db.plans.clear()]);
   localStorage.clear();
   calls = [];
-  server = { objects: [], puts: [], key: await deriveKey(PASSWORD, SALT, 1000) };
+  server = { lastBackupAt: null, objects: [], puts: [], key: await deriveKey(PASSWORD, SALT, 1000) };
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -40,7 +43,7 @@ beforeEach(async () => {
       if (path === '/account/salt') return respond(200, { salt: SALT, iterations: 1000 });
       if (path === '/account/login') return body.key === server.key ? respond(200, { token: NEW_TOKEN, nick: 'Ola', shareWorkouts: true, shareBench: false, mustChange: false }) : respond(401);
       if (path === '/account/session') return respond(204);
-      if (path === '/backup/keys' && method === 'GET') return server.pwWrapped ? respond(200, { pwWrapped: server.pwWrapped, lastBackupAt: null }) : respond(404);
+      if (path === '/backup/keys' && method === 'GET') return server.pwWrapped ? respond(200, { pwWrapped: server.pwWrapped, lastBackupAt: server.lastBackupAt }) : respond(404);
       if (path === '/backup/keys') {
         if (server.pwWrapped) return respond(409, { error: 'exists' });
         server.pwWrapped = body.pwWrapped;
@@ -56,7 +59,7 @@ beforeEach(async () => {
         return respond(200, { at: 1234, size: body.length });
       }
       if (path === '/backup/latest') return respond(200, server.objects.at(-1), { 'X-Backup-At': '1234' });
-      if (path === '/stats/exercises') return respond(204);
+      if (path === '/stats/exercises' || path === '/scores' || (path === '/backup' && method === 'DELETE')) return respond(204);
       if (path === '/account/password') return respond(204);
       return respond(404);
     }),
@@ -198,5 +201,120 @@ describe('dataFingerprint', () => {
     expect(await dataFingerprint()).toBe(before);
     await db.sets.update('s1', { weight: 100 });
     expect(await dataFingerprint()).not.toBe(before);
+  });
+});
+
+// 0.9.48: a new phone uploaded its empty database as the newest backup and zeroed the ranking.
+describe('login on a phone without the account history', () => {
+  const uploads = () => calls.filter((c) => c.path === '/backup' && c.method === 'PUT').length;
+  const scores = () => calls.filter((c) => c.path === '/scores').length;
+
+  /** An account whose backup (an hour old) holds one workout; this phone is then empty and logged out. */
+  async function accountWithBackup() {
+    const bk = newBackupKey();
+    server.pwWrapped = await wrapWithPassword(bk, PASSWORD);
+    await seedWorkout();
+    const { encryptBackup } = await import('./crypto');
+    server.objects.push(await encryptBackup(JSON.stringify(await createBackup(99)), bk));
+    server.lastBackupAt = Date.now() - 3_600_000;
+    await db.workouts.clear();
+    await db.sets.clear();
+    await updateSettings({ rankToken: undefined });
+  }
+  const login = () => loginRanking({ nick: 'Ola', password: PASSWORD, sex: 'f' });
+
+  it('sends neither a backup nor scores until the user decides', async () => {
+    await accountWithBackup();
+    await login();
+    expect((await getSettings()).syncHold).toBe('restore');
+    render(createElement(CloudSync));
+    await new Promise((r) => setTimeout(r, 2600)); // the automatic upload waits 2 s
+    cleanup();
+    expect(await syncScores()).toBe('off');
+    await expect(uploadNow()).rejects.toThrow(/Najpierw wybierz/);
+    // Also with one workout already done on the new phone: the history is still missing.
+    await db.workouts.add({ id: 'new', name: 'B', startedAt: 5, endedAt: 6, source: 'app' });
+    expect(await syncScores()).toBe('off');
+    expect([uploads(), scores()]).toEqual([0, 0]);
+  }, 10_000);
+
+  it('restore ends the hold and scores go out with the real history', async () => {
+    await accountWithBackup();
+    await login();
+    await restoreFromCloud((await downloadLatest()).file);
+    expect((await getSettings()).syncHold).toBeUndefined();
+    expect(await db.workouts.count()).toBe(1);
+    expect(await syncScores()).toBe('sent');
+    expect(uploads()).toBe(0);
+  });
+
+  it('"keep this phone" uploads the phone data and ends the hold', async () => {
+    await accountWithBackup();
+    await login();
+    await keepPhoneData();
+    expect((await getSettings()).syncHold).toBe('empty'); // the ranking results stay
+    expect(uploads()).toBe(1);
+  });
+
+  it('the same phone logging in again holds everything already: no question', async () => {
+    await accountWithBackup();
+    await seedWorkout();
+    await login();
+    expect((await getSettings()).syncHold).toBeUndefined();
+  });
+
+  it('the same workouts but an older version of a set: asks, never overwrites the newer backup', async () => {
+    await accountWithBackup();
+    await seedWorkout();
+    await db.sets.update('s1', { weight: 100 });
+    await login();
+    expect((await getSettings()).syncHold).toBe('restore');
+  });
+
+  it('no network while asking about the backup: waits; ends once the server says there is none', async () => {
+    await db.workouts.add({ id: 'w', name: 'A', startedAt: Date.now() - 9, endedAt: Date.now(), source: 'app' });
+    await updateSettings({ rankToken: undefined });
+    const real = globalThis.fetch;
+    let down = true;
+    vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit) => (down && url.includes('/backup/keys') ? Promise.reject(new TypeError('offline')) : real(url, init))));
+    await login();
+    expect(await syncScores()).toBe('off');
+    down = false;
+    expect(await syncScores()).toBe('sent');
+    expect((await getSettings()).syncHold).toBe('partial');
+  });
+
+  it('switching cloud backup on with the password asks too, instead of uploading', async () => {
+    await accountWithBackup();
+    await updateSettings({ rankToken: TOKEN });
+    expect(await enableCloud(PASSWORD, true)).toBe(false);
+    expect((await getSettings()).syncHold).toBe('restore');
+    expect(uploads()).toBe(0);
+  });
+
+  it('no cloud backup: an empty phone sends no zeros; from the first workout on it only raises results', async () => {
+    await updateSettings({ rankToken: undefined });
+    await login();
+    expect((await getSettings()).syncHold).toBe('empty');
+    expect(await syncScores()).toBe('off');
+    await db.workouts.add({ id: 'w', name: 'A', startedAt: Date.now() - 9, endedAt: Date.now(), source: 'app' });
+    expect(await syncScores()).toBe('sent');
+    expect((await getSettings()).syncHold).toBe('partial');
+    expect((await currentScores())?.payload).toMatchObject({ workoutsWeek: 1, partial: true });
+  });
+
+  it('switching cloud off during the hold still protects the ranking', async () => {
+    await accountWithBackup();
+    await login();
+    await disableCloud();
+    expect((await getSettings()).syncHold).toBe('empty');
+  });
+
+  it('password change sends the id of the key it wrapped', async () => {
+    const bk = newBackupKey();
+    const { backupKeyId } = await import('./crypto');
+    await updateSettings({ cloudKey: b64u(bk), cloudOn: true });
+    await changePassword(TOKEN, 'nowe-haslo-22');
+    expect((calls.find((c) => c.path === '/account/password')!.body as { keyId: string }).keyId).toBe(await backupKeyId(bk));
   });
 });

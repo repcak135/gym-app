@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { TouchEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { S } from '../../i18n';
@@ -13,6 +13,8 @@ const MONTHS_GEN = S.history.dates.monthsGen;
 interface Props {
   year: number;
   days: Map<string, DayActivity>;
+  /** From the parent, which follows midnight (it stayed on yesterday, 0.9.48). */
+  todayKey: string;
   canPrev: boolean;
   canNext: boolean;
   onPrev: () => void;
@@ -20,9 +22,8 @@ interface Props {
   onOpenDay: (key: string, a: DayActivity) => void;
 }
 
-export default function YearCalendar({ year, days, canPrev, canNext, onPrev, onNext, onOpenDay }: Props) {
+export default function YearCalendar({ year, days, todayKey, canPrev, canNext, onPrev, onNext, onOpenDay }: Props) {
   const start = useRef<{ x: number; y: number } | null>(null);
-  const [todayKey] = useState(() => dayKey(Date.now()));
 
   const onTouchStart = (e: TouchEvent) => {
     const t = e.touches[0];

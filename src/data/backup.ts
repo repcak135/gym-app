@@ -28,7 +28,7 @@ export interface ExerciseOverride {
 /** Settings that travel with the data (device-only fields stay on the device). */
 export type BackupSettings = Partial<Omit<AppSettings, 'key' | 'exerciseDbVersion' | 'lastBackupAt' | 'backupReminderSnoozedUntil' | 'lastSeenVersion' | 'restPush' | 'pushId' | 'pushPromptDone' | 'errorReports' | RankKey>>;
 
-const RANK_KEYS = ['rankToken', 'rankNick', 'rankSex', 'rankShareWorkouts', 'rankShareBench', 'cloudKey', 'cloudOn', 'cloudLastAt', 'cloudShareStats', 'cloudFingerprint', 'monthCardDismissed', 'monthPush'] as const;
+const RANK_KEYS = ['rankToken', 'rankNick', 'rankSex', 'rankShareWorkouts', 'rankShareBench', 'cloudKey', 'cloudOn', 'cloudLastAt', 'cloudShareStats', 'cloudFingerprint', 'syncHold', 'monthCardDismissed', 'monthPush'] as const;
 type RankKey = (typeof RANK_KEYS)[number];
 
 export interface BackupData {
@@ -127,10 +127,14 @@ const TABLE_CHECKS: Record<Exclude<keyof BackupData, 'settings'>, [label: string
 
 /** Upgrades an older file to the current layout. Tables added later are empty in older files. */
 function migrate(raw: Row): Row {
-  const data: Row = isObj(raw.data) ? { ...raw.data } : {};
-  for (const table of Object.keys(TABLE_CHECKS)) if (data[table] === undefined) data[table] = [];
-  if (data.settings === undefined) data.settings = {};
-  // Future: if (version < 2) { ...upgrade v1 → v2... }
+  if (!isObj(raw.data)) throw new BackupError(S.data.backup.errUnreadable);
+  const data = { ...raw.data };
+  // Only legacy v0 predates these fields (0.9.48).
+  if (raw.formatVersion === 0) {
+    if (data.body === undefined) data.body = [];
+    if (data.exerciseOverrides === undefined) data.exerciseOverrides = [];
+    if (data.settings === undefined) data.settings = {};
+  }
   return { ...raw, data, formatVersion: BACKUP_FORMAT_VERSION };
 }
 
@@ -158,7 +162,11 @@ export function parseBackup(text: string): BackupFile {
   } catch {
     throw new BackupError(S.data.backup.errUnreadable);
   }
-  if (!isObj(raw) || raw.app !== 'gym-app' || !num(raw.formatVersion)) {
+  return validateBackup(raw);
+}
+
+function validateBackup(raw: unknown): BackupFile {
+  if (!isObj(raw) || raw.app !== 'gym-app' || !num(raw.formatVersion) || !Number.isInteger(raw.formatVersion) || (raw.formatVersion as number) < 0) {
     throw new BackupError(S.data.backup.errNotThisApp);
   }
   if ((raw.formatVersion as number) > BACKUP_FORMAT_VERSION) {
@@ -169,7 +177,9 @@ export function parseBackup(text: string): BackupFile {
   const data = file.data as Row;
   for (const [table, [label, ok]] of Object.entries(TABLE_CHECKS)) {
     const rows = data[table];
-    if (!Array.isArray(rows) || !rows.every((r) => isObj(r) && ok(r))) {
+    const key = table === 'notes' ? 'exerciseId' : table === 'aliases' ? 'sourceName' : 'id';
+    if (!Array.isArray(rows) || !rows.every((r) => isObj(r) && ok(r)) ||
+        new Set(rows.map((r) => r[key])).size !== rows.length) {
       throw new BackupError(S.data.backup.errCorrupt(label));
     }
   }
@@ -223,7 +233,8 @@ export async function currentSummary(): Promise<Omit<BackupSummary, 'exportedAt'
  * nothing changes. The built-in exercise catalogue stays; its per-exercise
  * settings are replaced by the ones from the backup.
  */
-export async function restoreBackup(f: BackupFile): Promise<void> {
+export async function restoreBackup(file: BackupFile): Promise<void> {
+  const f = validateBackup(file);
   const d = f.data;
   await db.transaction('rw', [db.plans, db.workouts, db.sets, db.notes, db.aliases, db.body, db.exercises, db.settings], async () => {
     const device = await db.settings.get('app');

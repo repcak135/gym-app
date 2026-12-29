@@ -96,22 +96,28 @@ export default function RestBar({ workoutId, restEndsAt, restTotalSec, restEnded
 
   // End of rest: alert once, then clear the rest so a reload does not alert again.
   useEffect(() => {
-    if (restEndsAt === undefined || remaining > 0 || handled.current === restEndsAt) return;
-    if (document.visibilityState !== 'visible') return; // handled when the app comes back
-    handled.current = restEndsAt;
-    const lateMs = Date.now() - restEndsAt;
-    const late = lateMs > LATE_MS;
-    if (!late) {
-      if (sound && playsLive()) void playAlarmNow(preset);
-      if (vibrate) vibrateRestEnd();
-    } else if (lateMs <= RETURN_ALERT_MS && !backgroundCovers(restEndsAt)) {
-      // Back in the app after the rest ended (the scheduled sound may not have played): once now.
-      cancelScheduled();
-      if (sound) void playAlarmNow(preset, { missed: true });
-      if (vibrate) vibrateRestEnd();
-    }
-    onEnd(late ? lateMs : 0);
-    void endRest(workoutId);
+    if (restEndsAt === undefined || remaining > 0) return;
+    // Hidden timers can reach zero before visibility changes (0.9.48).
+    const complete = () => {
+      if (handled.current === restEndsAt || document.visibilityState !== 'visible') return;
+      handled.current = restEndsAt;
+      const lateMs = Date.now() - restEndsAt;
+      const late = lateMs > LATE_MS;
+      if (!late) {
+        if (sound && playsLive()) void playAlarmNow(preset);
+        if (vibrate) vibrateRestEnd();
+      } else if (lateMs <= RETURN_ALERT_MS && !backgroundCovers(restEndsAt)) {
+        // Back in the app after the rest ended (the scheduled sound may not have played): once now.
+        cancelScheduled();
+        if (sound) void playAlarmNow(preset, { missed: true });
+        if (vibrate) vibrateRestEnd();
+      }
+      onEnd(late ? lateMs : 0);
+      void endRest(workoutId, restEndsAt);
+    };
+    complete();
+    document.addEventListener('visibilitychange', complete);
+    return () => document.removeEventListener('visibilitychange', complete);
   }, [remaining, restEndsAt, sound, preset, vibrate, onEnd, workoutId]);
 
   // After the rest ran out: keep the bar, counting up, until the next set or "Zamknij" (max 30 min).

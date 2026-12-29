@@ -48,13 +48,18 @@ export async function addSample(db: D1Database, b: Record<string, unknown>, ip: 
   return 204;
 }
 
+export async function pruneSamples(db: D1Database, now: number) {
+  await db.prepare('DELETE FROM import_samples WHERE id IN (SELECT id FROM import_samples WHERE received_at < ? LIMIT ?)')
+    .bind(now - SAMPLE_MAX_AGE_MS, KEEP_SAMPLES).run();
+}
+
 /** Newest first, for server/read-import-samples.mjs. */
-export async function listSamples(db: D1Database, limit: number) {
+export async function listSamples(db: D1Database, limit: number, now = Date.now()) {
   const n = Math.min(Math.max(Number.isFinite(limit) ? limit : 20, 1), KEEP_SAMPLES);
   return (
     await db
-      .prepare('SELECT id, received_at AS receivedAt, version, kind, app, sample FROM import_samples ORDER BY id DESC LIMIT ?')
-      .bind(n)
+      .prepare('SELECT id, received_at AS receivedAt, version, kind, app, sample FROM import_samples WHERE received_at >= ? ORDER BY id DESC LIMIT ?')
+      .bind(now - SAMPLE_MAX_AGE_MS, n)
       .all<{ id: number; receivedAt: number; version: string; kind: string; app: string; sample: string }>()
   ).results;
 }

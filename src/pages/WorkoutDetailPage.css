@@ -65,4 +65,5 @@
 }
 
 .wd-set__body { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.wd-set__edit { margin-left: auto; flex-shrink: 0; color: var(--text-muted); }
 .wd-set__meta { font-size: 0.8rem; color: var(--text-muted); }

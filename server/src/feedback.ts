@@ -55,6 +55,22 @@ export function parseFeedback(b: Record<string, unknown>): FeedbackItem | null {
 type Db = D1Database;
 type Bucket = Pick<R2Bucket, 'put' | 'delete' | 'get'>;
 
+// 0.9.48: one R2 call for up to 200 objects. Keep the keys in D1 if it fails.
+export async function pruneFeedback(db: Db, r2: Bucket, now: number) {
+  const { results } = await db.prepare('SELECT id FROM feedback WHERE received_at < ? ORDER BY received_at LIMIT 50')
+    .bind(now - MAX_AGE_MS).all<{ id: string }>();
+  if (!results.length) return;
+  const ids = results.map((r) => r.id);
+  const slots = ids.map(() => '?').join(',');
+  const files = await db.prepare(`SELECT object_key FROM feedback_files WHERE feedback_id IN (${slots})`)
+    .bind(...ids).all<{ object_key: string }>();
+  if (files.results.length) await r2.delete(files.results.map((r) => r.object_key));
+  await db.batch([
+    db.prepare(`DELETE FROM feedback_files WHERE feedback_id IN (${slots})`).bind(...ids),
+    db.prepare(`DELETE FROM feedback WHERE id IN (${slots})`).bind(...ids),
+  ]);
+}
+
 /** Old items, items past the newest 300, then media past 2 GB (oldest first): rows and R2 objects. */
 async function prune(db: Db, r2: Bucket, now: number): Promise<void> {
   const gone = (
@@ -166,12 +182,12 @@ export async function addFile(db: Db, r2: Bucket, id: string, contentType: strin
 }
 
 /** Newest first, for server/read-feedback.mjs. */
-export async function listFeedback(db: Db, limit: number) {
+export async function listFeedback(db: Db, limit: number, now = Date.now()) {
   const n = Math.min(Math.max(Number.isFinite(limit) ? limit : 20, 1), KEEP_ITEMS);
   const items = (
     await db
-      .prepare('SELECT id, received_at AS receivedAt, kind, text, contact, version, device, lang, screen FROM feedback ORDER BY received_at DESC, rowid DESC LIMIT ?')
-      .bind(n)
+      .prepare('SELECT id, received_at AS receivedAt, kind, text, contact, version, device, lang, screen FROM feedback WHERE received_at >= ? ORDER BY received_at DESC, rowid DESC LIMIT ?')
+      .bind(now - MAX_AGE_MS, n)
       .all<Record<string, unknown> & { id: string }>()
   ).results;
   if (!items.length) return [];
@@ -187,7 +203,7 @@ export async function listFeedback(db: Db, limit: number) {
   }));
 }
 
-export async function fileKey(db: Db, id: string, n: number): Promise<string | null> {
+export async function fileKey(db: Db, id: string, n: number, now = Date.now()): Promise<string | null> {
   if (!isId(id) || !Number.isInteger(n)) return null;
-  return (await db.prepare('SELECT object_key FROM feedback_files WHERE feedback_id = ? AND n = ?').bind(id, n).first<{ object_key: string }>())?.object_key ?? null;
+  return (await db.prepare('SELECT object_key FROM feedback_files WHERE feedback_id = ? AND n = ? AND feedback_id IN (SELECT id FROM feedback WHERE received_at >= ?)').bind(id, n, now - MAX_AGE_MS).first<{ object_key: string }>())?.object_key ?? null;
 }

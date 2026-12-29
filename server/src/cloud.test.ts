@@ -131,6 +131,19 @@ describe('uploads and downloads', () => {
     expect(new Uint8Array(await latest.arrayBuffer())[10]).toBe(4);
   });
 
+  it('an older kept backup can be downloaded by its time; only the member\'s own (0.9.48)', async () => {
+    const t = await withKeys();
+    await call('PUT', '/backup', { token: t, body: blob(50, 1) });
+    now += 1000;
+    await call('PUT', '/backup', { token: t, body: blob(50, 2) });
+    const old = await call('GET', `/backup/latest?at=${NOW}`, { token: t });
+    expect(old.headers.get('X-Backup-At')).toBe(String(NOW));
+    expect(new Uint8Array(await old.arrayBuffer())[10]).toBe(1);
+    expect((await call('GET', '/backup/latest?at=5', { token: t })).status).toBe(404);
+    const other = await withKeys('Ewa');
+    expect((await call('GET', `/backup/latest?at=${NOW}`, { token: other })).status).toBe(404);
+  });
+
   it('refuses a body that is not an encrypted backup, and anything over 10 MB', async () => {
     const t = await withKeys();
     expect((await call('PUT', '/backup', { token: t, body: new TextEncoder().encode('{"plain":"json"}') })).status).toBe(400);
@@ -220,9 +233,21 @@ describe('password change with cloud keys', () => {
   it('with pwWrapped: login hash and wrapped key change together', async () => {
     const t = await withKeys();
     const newWrapped = PW_WRAPPED.replace('C'.repeat(64), 'F'.repeat(64));
-    expect((await change(t, { pwWrapped: newWrapped })).status).toBe(204);
+    expect((await change(t, { pwWrapped: newWrapped })).status).toBe(409); // an app before 0.9.48
+    expect((await change(t, { pwWrapped: newWrapped, keyId: KID })).status).toBe(204);
     expect(await (await call('GET', '/backup/keys', { token: t })).json()).toMatchObject({ pwWrapped: newWrapped });
     expect((await call('POST', '/account/login', { json: { nick: 'Ola', key: 'b'.repeat(43) } })).status).toBe(200);
+  });
+
+  it('a phone with an old key cannot change the password (0.9.48): nothing changes', async () => {
+    const t = await withKeys();
+    const newWrapped = PW_WRAPPED.replace('C'.repeat(64), 'F'.repeat(64));
+    const r = await change(t, { pwWrapped: newWrapped, keyId: 'oldoldold12' });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: 'keys' });
+    expect(await (await call('GET', '/backup/keys', { token: t })).json()).toMatchObject({ pwWrapped: PW_WRAPPED });
+    expect((await call('POST', '/account/login', { json: { nick: 'Ola', key: KEY } })).status).toBe(200);
+    expect((await change(t, { pwWrapped: newWrapped, keyId: KID })).status).toBe(204);
   });
 
   it('members without cloud keys change the password as before', async () => {

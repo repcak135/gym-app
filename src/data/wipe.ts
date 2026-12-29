@@ -75,4 +75,14 @@ export async function deleteAllUserData(): Promise<void> {
     await db.settings.clear();
     await db.settings.put(settings);
   });
+  // Private things kept outside the database: an unsent report with its contact address, ranking
+  // places, sent scores. The look, language and notification marks stay (this phone's choices).
+  for (const k of ['gym.feedbackDraft', 'gym.feedbackScreen', 'gym.rankSeen', 'gym.rankLastSent', 'gym.cloudStatsBaseline']) {
+    try {
+      localStorage.removeItem(k);
+      sessionStorage.removeItem(k);
+    } catch {
+      // private mode
+    }
+  }
 }

@@ -264,6 +264,13 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
       // so the login and the backup can never get out of step. Apps before 0.9.23 do not send it.
       const cloud = await hasBackupKeys(db, m.id);
       if (cloud && !isPwWrapped(b.pwWrapped)) return fail(409, 'update');
+      // The id of the wrapped key is required since 0.9.48: an old key (cloud backup switched on again on
+      // another phone) would make the current backups unreadable after the next login. Older apps get 409.
+      if (cloud && typeof b.keyId !== 'string') return fail(409, 'update');
+      if (cloud) {
+        const k = await db.prepare('SELECT key_id FROM backup_keys WHERE member_id = ?').bind(m.id).first<{ key_id: string }>();
+        if (k?.key_id !== b.keyId) return fail(409, 'keys');
+      }
       const serverSalt = randomHex(16);
       const keep = await sha256Hex((r.auth ?? '').replace(/^Bearer /, ''));
       const stmts = [
@@ -278,13 +285,19 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
     }
 
     case 'POST /account/sharing': {
-      const w = b.shareWorkouts ? 1 : 0;
-      const be = b.shareBench ? 1 : 0;
-      const stmts = [db.prepare('UPDATE members SET share_workouts = ?, share_bench = ? WHERE id = ?').bind(w, be, m.id)];
-      if (!w) stmts.push(db.prepare("DELETE FROM scores WHERE member_id = ? AND metric = 'workouts'").bind(m.id));
-      if (!be) stmts.push(db.prepare('DELETE FROM records WHERE member_id = ?').bind(m.id));
+      // A switch that was not sent keeps its value in the database (0.9.48+ sends only the changed one;
+      // two phones may change one each at the same moment).
+      const flag = (v: unknown) => (v === undefined ? null : v ? 1 : 0);
+      const w = flag(b.shareWorkouts);
+      const be = flag(b.shareBench);
+      const stmts = [
+        db.prepare('UPDATE members SET share_workouts = COALESCE(?, share_workouts), share_bench = COALESCE(?, share_bench) WHERE id = ?').bind(w, be, m.id),
+      ];
+      if (w === 0) stmts.push(db.prepare("DELETE FROM scores WHERE member_id = ? AND metric = 'workouts'").bind(m.id));
+      if (be === 0) stmts.push(db.prepare('DELETE FROM records WHERE member_id = ?').bind(m.id));
       await db.batch(stmts);
-      return ok();
+      const v = await db.prepare('SELECT * FROM members WHERE id = ?').bind(m.id).first<Member>();
+      return ok({ shareWorkouts: !!v?.share_workouts, shareBench: !!v?.share_bench });
     }
 
     case 'DELETE /account/session':
@@ -298,14 +311,16 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
     case 'POST /scores': {
       if (!isWeek(b.week) || !isMonth(b.month)) return fail(400);
       const stmts: D1PreparedStatement[] = [];
+      // 0.9.48: a phone without the account's whole history (logged in with no backup to restore) only raises results.
+      const partial = b.partial === true;
       const put = (metric: string, period: string, value: unknown, max: number) => {
         if (value === undefined || value === null) {
-          stmts.push(db.prepare('DELETE FROM scores WHERE member_id = ? AND metric = ? AND period = ?').bind(m.id, metric, period));
+          if (!partial) stmts.push(db.prepare('DELETE FROM scores WHERE member_id = ? AND metric = ? AND period = ?').bind(m.id, metric, period));
         } else if (count(value, max)) {
           stmts.push(
             db
               .prepare(
-                'INSERT INTO scores (member_id, metric, period, value, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (member_id, metric, period) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+                `INSERT INTO scores (member_id, metric, period, value, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (member_id, metric, period) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at${partial ? ' WHERE excluded.value > scores.value' : ''}`,
               )
               .bind(m.id, metric, period, Math.round(value * 100) / 100, now),
           );
@@ -329,22 +344,22 @@ export async function rankRoute(r: RankRequest, env: RankEnv): Promise<Res | nul
             stmts.push(
               db
                 .prepare(
-                  "INSERT INTO scores (member_id, metric, period, value, updated_at) VALUES (?, 'workouts', ?, ?, ?) ON CONFLICT (member_id, metric, period) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE scores.value != excluded.value",
+                  `INSERT INTO scores (member_id, metric, period, value, updated_at) VALUES (?, 'workouts', ?, ?, ?) ON CONFLICT (member_id, metric, period) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE excluded.value ${partial ? '>' : '!='} scores.value`,
                 )
                 .bind(m.id, period, Math.round((v as number) * 100) / 100, now),
             );
           }
         }
       }
-      if (m.share_bench) {
+      if (m.share_bench && b.benchOff !== true) {
         // All-time best bench DOTS: one row per member; a missing value removes it (an edit can lower it).
         if (b.benchBest === undefined || b.benchBest === null) {
-          stmts.push(db.prepare("DELETE FROM records WHERE member_id = ? AND exercise = 'bench'").bind(m.id));
+          if (!partial) stmts.push(db.prepare("DELETE FROM records WHERE member_id = ? AND exercise = 'bench'").bind(m.id));
         } else if (count(b.benchBest, 1000)) {
           stmts.push(
             db
               .prepare(
-                "INSERT INTO records (member_id, exercise, value, updated_at) VALUES (?, 'bench', ?, ?) ON CONFLICT (member_id, exercise) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                `INSERT INTO records (member_id, exercise, value, updated_at) VALUES (?, 'bench', ?, ?) ON CONFLICT (member_id, exercise) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at${partial ? ' WHERE excluded.value > records.value' : ''}`,
               )
               .bind(m.id, Math.round(b.benchBest * 100) / 100, now),
           );

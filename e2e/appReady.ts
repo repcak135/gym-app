@@ -13,6 +13,8 @@ export async function waitForAppReady(page: Page) {
           () =>
             new Promise<string | null>((resolve) => {
               const open = indexedDB.open('gym-app');
+              // Asked before the app created its database: do not leave an empty one behind, it blocks the app.
+              open.onupgradeneeded = () => open.transaction!.abort();
               open.onerror = () => resolve(null);
               open.onsuccess = () => {
                 try {

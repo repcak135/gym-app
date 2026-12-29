@@ -13,7 +13,6 @@ import {
   finishWorkout,
   getActiveWorkout,
   getExerciseHistory,
-  getLastSets,
   getWorkoutSets,
   linkExercises,
   moveExercise,
@@ -86,34 +85,19 @@ export default function WorkoutPage() {
   // Last session per exercise: history does not change during a workout, so load it once per exercise.
   const [lastSets, setLastSets] = useState<Record<string, WorkoutSet[]>>({});
   const idsKey = items.map((i) => i.exerciseId).join(',');
-  useEffect(() => {
-    if (!workout) return;
-    let alive = true;
-    const missing = items.map((i) => i.exerciseId).filter((id) => !(id in lastSets));
-    if (missing.length === 0) return;
-    void Promise.all(missing.map((id) => getLastSets(id, workout.id))).then((res) => {
-      if (!alive) return;
-      setLastSets((prev) => {
-        const next = { ...prev };
-        missing.forEach((id, i) => (next[id] = res[i]));
-        return next;
-      });
-    });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idsKey, workout?.id]);
-
-  // The 4 newest finished sessions per exercise (working sets) for the stagnation hint; also loaded once.
   const [recent, setRecent] = useState<Record<string, { weight: number; reps: number }[][]>>({});
   useEffect(() => {
     if (!workout) return;
     let alive = true;
-    const missing = items.map((i) => i.exerciseId).filter((id) => !(id in recent));
+    const missing = [...new Set(items.map((i) => i.exerciseId))].filter((id) => !(id in recent));
     if (missing.length === 0) return;
     void Promise.all(missing.map((id) => getExerciseHistory(id, workout.id))).then((res) => {
       if (!alive) return;
+      setLastSets((prev) => {
+        const next = { ...prev };
+        missing.forEach((id, i) => (next[id] = res[i][0]?.sets ?? []));
+        return next;
+      });
       setRecent((prev) => {
         const next = { ...prev };
         missing.forEach((id, i) => {
@@ -577,7 +561,10 @@ export default function WorkoutPage() {
       {sheet?.kind === 'finish' && (
         <ActionSheet
           title={S.workout.page.finishTitle}
-          message={S.workout.page.finishMessage}
+          message={S.workout.page.finishMessage(
+            (data?.sets ?? []).filter((s) => s.completedAt !== undefined).length,
+            data?.sets?.length ?? 0,
+          )}
           onCancel={close}
           actions={[
             { label: S.workout.page.finishWorkout, kind: 'primary', onClick: () => void finish() },

@@ -4,7 +4,7 @@ import { deletePlan, deleteDay, removeItem } from './plans';
 import { deleteWorkout } from './history';
 import { deleteBodyEntry } from './body';
 import { deleteCustomExercise } from './exercises';
-import { normalizeGroups } from './supersets';
+import { groupAt, removeGrouped } from './supersets';
 import { S } from '../i18n';
 
 export type Restore = () => Promise<void>;
@@ -52,24 +52,31 @@ export async function removeItemUndoable(planId: string, dayId: string, index: n
   const item = day.items[index];
   if (!item) throw new Error(S.settings.undoable.exerciseNotFound);
   const snapshot = clone(item);
-  const before = clone(day.items);
-  const idsAfter = before.filter((_, i) => i !== index).map((it) => it.exerciseId).join('|');
+  const group = groupAt(day.items, index);
+  const after = removeGrouped(day.items, index);
   await removeItem(planId, dayId, index);
   return async () => {
     await db.transaction('rw', db.plans, async () => {
       const current = await db.plans.get(planId);
       const curDay = current?.days.find((d) => d.id === dayId);
       if (!current || !curDay) return;
-      const sameList = curDay.items.map((it) => it.exerciseId).join('|') === idsAfter;
-      curDay.items.splice(Math.min(index, curDay.items.length), 0, clone(snapshot));
-      // Removing one of two dissolved the superset: undo joins the partner again (0.9.47).
-      if (sameList) {
-        curDay.items.forEach((it, i) => {
-          if (before[i].group) it.group = before[i].group;
-          else delete it.group;
-        });
+      const items = curDay.items;
+      const restored = clone(snapshot);
+      let at = Math.min(index, items.length);
+      // Rejoin only unchanged partners. Never split a newly formed superset (0.9.48).
+      const partners = group ? after.slice(group.start, group.end) : [];
+      const unchanged = group && partners.every((p, i) => {
+        const cur = items[group.start + i];
+        return cur?.exerciseId === p.exerciseId && cur.group === p.group;
+      }) && items.filter((it) => it.group === snapshot.group).length === (partners.length > 1 ? partners.length : 0);
+      if (group && unchanged) {
+        partners.forEach((_, i) => { items[group.start + i].group = snapshot.group; });
+      } else {
+        delete restored.group;
+        const block = groupAt(items, at);
+        if (block && block.start < at) at = block.end + 1;
       }
-      curDay.items = normalizeGroups(curDay.items);
+      items.splice(at, 0, restored);
       await db.plans.put(current);
     });
   };

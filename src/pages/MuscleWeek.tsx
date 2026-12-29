@@ -19,8 +19,10 @@ let lastWeek: 'this' | 'last' = 'this';
 
 /** Statystyki › Tydzień: working sets per muscle group against the 10–20 sets/week band. */
 export default function MuscleWeek() {
-  const input = useLiveQuery(() => loadStatsInput(), []);
   const now = useToday();
+  const start = weekStartOf(now, -1);
+  const end = weekStartOf(now, 1);
+  const input = useLiveQuery(() => loadStatsInput({ start, end }), [start, end]);
   const [which, setWhich] = useState(lastWeek);
   const offset = which === 'this' ? 0 : -1;
   const label = periodRange('week', offset, now).label;

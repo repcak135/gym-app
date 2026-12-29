@@ -69,8 +69,8 @@ export class ErrorLogCore {
     await this.prune();
   }
 
-  private async prune(): Promise<void> {
-    const all = await this.storage.list<ErrorReport>({ prefix: 'e:' }); // oldest first
+  async prune(limit?: number): Promise<void> {
+    const all = await this.storage.list<ErrorReport>({ prefix: 'e:', limit }); // oldest first
     const cutoff = this.now() - MAX_AGE_MS;
     const keys = [...all.keys()];
     const drop = keys.filter((k, i) => i < keys.length - MAX_REPORTS || (all.get(k)?.receivedAt ?? 0) < cutoff);
@@ -80,6 +80,7 @@ export class ErrorLogCore {
   /** Newest first. */
   async list(limit = 100): Promise<ErrorReport[]> {
     const m = await this.storage.list<ErrorReport>({ prefix: 'e:', reverse: true, limit: Math.min(Math.max(limit, 1), MAX_REPORTS) });
-    return [...m.values()];
+    const cutoff = this.now() - MAX_AGE_MS;
+    return [...m.values()].filter((r) => r.receivedAt >= cutoff);
   }
 }

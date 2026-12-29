@@ -1,6 +1,6 @@
 import { S } from '../i18n';
 import { db } from './db';
-import { workoutDurationSec } from './history';
+import { historyRows, workoutDurationSec, type HistoryRange } from './history';
 import { bodyPartsOf, MUSCLE_GROUPS, muscleGroup, type BodyPart, type MuscleGroup } from './muscleMap';
 import { countedSets } from './records';
 import { weekStartOf } from './motivation';
@@ -216,12 +216,11 @@ export function weeklyCounts(
   });
 }
 
-export async function loadStatsInput(): Promise<StatsInput> {
-  const [workouts, sets, exercises] = await Promise.all([
-    db.workouts.toArray(),
-    db.sets.toArray(),
-    db.exercises.toArray(),
-  ]);
+export async function loadStatsInput(range?: HistoryRange): Promise<StatsInput> {
+  const [workouts, sets] = await historyRows(range);
+  const exercises = range
+    ? (await db.exercises.bulkGet([...new Set(sets.map((s) => s.exerciseId))])).filter((e) => e !== undefined)
+    : await db.exercises.toArray();
   const muscles = new Map(
     exercises.map((e) => [e.id, { primary: e.primaryMuscles, secondary: e.secondaryMuscles, delts: e.delts }] as const),
   );

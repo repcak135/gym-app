@@ -90,6 +90,8 @@ export default function BackupPage() {
       <section className="settings-group" aria-labelledby="bk-make">
         <h2 id="bk-make" className="settings-group__title">{S.data.backupPage.makeTitle}</h2>
         <p className="settings-group__hint">
+          {/* Not true with cloud backup on (0.9.48). */}
+          {settings && !settings.cloudOn && `${S.data.backupPage.localOnly} `}
           {S.data.backupPage.makeHint}
         </p>
         <p className="bk-last">

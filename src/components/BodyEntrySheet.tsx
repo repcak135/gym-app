@@ -15,7 +15,7 @@ function today(): string {
 }
 
 function toText(v: number | undefined): string {
-  return v === undefined ? '' : String(v).replace('.', ',');
+  return v === undefined ? '' : String(v).replace('.', S.history.dates.decimal);
 }
 
 /** Parses "82,5" / "82.5"; empty → undefined; anything else → NaN (reported). */

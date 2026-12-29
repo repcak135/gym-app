@@ -234,13 +234,47 @@ describe('scores and ranking', () => {
   it('turning bench sharing off removes the record at once; leaving removes it too', async () => {
     const a = (await join('Adam')).json.token;
     await call('POST', '/scores', { week: WEEK, month: MONTH, workoutsWeek: 1, workoutsMonth: 1, benchBest: 250 }, { token: a });
-    expect((await call('POST', '/account/sharing', { shareWorkouts: true, shareBench: false }, { token: a })).status).toBe(204);
+    expect((await call('POST', '/account/sharing', { shareWorkouts: true, shareBench: false }, { token: a })).status).toBe(200);
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM records').first<{ n: number }>())!.n).toBe(0);
     expect((await call('GET', '/account/me', undefined, { token: a })).json).toMatchObject({ shareWorkouts: true, shareBench: false });
     await call('POST', '/account/sharing', { shareWorkouts: true, shareBench: true }, { token: a });
     await call('POST', '/scores', { week: WEEK, month: MONTH, benchBest: 250 }, { token: a });
     await call('DELETE', '/account', undefined, { token: a });
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM records').first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it('one switch at a time: the other keeps its value from another phone (0.9.48)', async () => {
+    const a = (await join('Adam')).json.token;
+    await call('POST', '/account/sharing', { shareWorkouts: false }, { token: a });
+    const r = await call('POST', '/account/sharing', { shareBench: false }, { token: a });
+    expect(r.json).toEqual({ shareWorkouts: false, shareBench: false });
+  });
+
+  it('a phone that does not share the bench leaves the record of the other phone (0.9.48)', async () => {
+    const a = (await join('Adam')).json.token;
+    const send = (extra: object) => call('POST', '/scores', { week: WEEK, month: MONTH, workoutsWeek: 1, workoutsMonth: 1, ...extra }, { token: a });
+    const records = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM records').first<{ n: number }>())!.n;
+    await send({ benchBest: 250 });
+    await send({ benchOff: true });
+    expect(await records()).toBe(1);
+    await send({}); // sharing it, but the set was deleted
+    expect(await records()).toBe(0);
+  });
+
+  it('a phone without the whole history only raises results (0.9.48)', async () => {
+    const a = (await join('Adam')).json.token;
+    const send = (extra: object) => call('POST', '/scores', { week: WEEK, month: MONTH, ...extra }, { token: a });
+    const rows = async () => [
+      ...(await env.DB.prepare('SELECT period, value FROM scores ORDER BY period').all<{ period: string; value: number }>()).results.map((r) => r.value),
+      (await env.DB.prepare('SELECT value FROM records').first<{ value: number }>())?.value,
+    ];
+    await send({ workoutsWeek: 3, workoutsMonth: 9, benchBest: 250 });
+    const before = await rows();
+    await send({ partial: true, workoutsWeek: 1, workoutsMonth: 1 });
+    await send({ partial: true, workoutsWeek: 1, workoutsMonth: 1, benchBest: 100 });
+    expect(await rows()).toEqual(before);
+    await send({ partial: true, workoutsWeek: 4, workoutsMonth: 10, benchBest: 260 });
+    expect((await rows()).sort()).toEqual([4, 10, 260].sort());
   });
 
   it('refuses bad periods and absurd values', async () => {

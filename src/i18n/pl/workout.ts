@@ -231,7 +231,8 @@ const pl = {
     removeNamed: (name: string) => `Usuń: ${name}`,
     cancelWorkout: 'Anuluj trening',
     finishTitle: 'Zakończyć trening?',
-    finishMessage: 'Niezaliczone serie nie zostaną zapisane.',
+    finishMessage: (done: number, all: number) =>
+      done < all ? `Zaliczone serie: ${done} z ${all}. Niezaliczone nie zostaną zapisane.` : `Wszystkie serie zaliczone (${all}).`,
     keepGoing: 'Ćwiczę dalej',
     emptyTitle: 'Brak zaliczonych serii',
     emptyMessage: 'Nie ma czego zapisać. Usunąć ten trening?',

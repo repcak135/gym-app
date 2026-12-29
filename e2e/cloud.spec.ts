@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { waitForAppReady } from './appReady';
 
 // Ustawienia › Kopia w chmurze with the server mocked in memory: switch on, encrypted upload,
 // anonymous list without personal data, restore preview with cloud vs phone counts.
@@ -58,6 +59,7 @@ async function mockServer(page: Page) {
 test('kopia w chmurze: włączenie, zaszyfrowana kopia, przywracanie z podglądem', async ({ page }) => {
   const state = await mockServer(page);
   await page.goto('/#/');
+  await waitForAppReady(page);
   await idbPut(page, 'settings', { key: 'app', rankToken: 'a'.repeat(32), rankNick: 'Ola', rankSex: 'f' });
   await idbPut(page, 'body', { id: 'b1', date: '2026-11-01', weightKg: 61.5, measurements: {} });
 
@@ -98,4 +100,48 @@ test('kopia w chmurze: włączenie, zaszyfrowana kopia, przywracanie z podgląde
 test('kopia w chmurze bez konta: najpierw Ranking', async ({ page }) => {
   await page.goto('/#/ustawienia/chmura');
   await expect(page.getByText('Kopia w chmurze działa z kontem z Rankingu')).toBeVisible();
+});
+
+test('nowy telefon: do wyboru nic się nie wysyła; Start prowadzi do wyboru, przywrócenie kończy blokadę', async ({ page }) => {
+  const state = await mockServer(page);
+  await page.goto('/#/');
+  await waitForAppReady(page);
+  // The state right after logging in on a new phone whose account has a backup.
+  await idbPut(page, 'settings', { key: 'app', rankToken: 'a'.repeat(32), rankNick: 'Ola', rankSex: 'f' });
+  await idbPut(page, 'workouts', { id: 'w1', name: 'Stary', startedAt: Date.now() - 7_200_000, endedAt: Date.now() - 3_700_000, source: 'app' });
+  await page.goto('/#/ustawienia/chmura');
+  await page.getByLabel('Twoje hasło do konta').fill('moje-haslo-1');
+  await page.getByRole('button', { name: 'Włącz kopię w chmurze' }).click();
+  await expect(page.getByText('Kopia w chmurze włączona')).toBeVisible({ timeout: 15_000 });
+  expect(state.objects).toHaveLength(1);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open('gym-app');
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['settings', 'workouts'], 'readwrite');
+          tx.objectStore('workouts').clear();
+          const get = tx.objectStore('settings').get('app');
+          get.onsuccess = () => tx.objectStore('settings').put({ ...get.result, syncHold: 'restore', cloudFingerprint: undefined, cloudLastAt: Date.now() - 3_600_000 });
+          tx.oncomplete = () => { open.result.close(); resolve(); };
+        };
+      }),
+  );
+  await page.goto('/#/');
+  await page.reload();
+  const banner = page.getByRole('region', { name: 'W chmurze jest Twoja kopia' });
+  await expect(banner).toBeVisible();
+  await page.waitForTimeout(3000); // the automatic upload would run after 2 s
+  expect(state.objects).toHaveLength(1);
+
+  await banner.getByRole('link', { name: 'Wybierz' }).click();
+  await expect(page.getByRole('button', { name: 'Zostaw dane z tego telefonu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Wyślij kopię teraz' })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/cloud-hold.png' });
+  await page.getByRole('button', { name: 'Przywróć kopię z chmury' }).click();
+  await page.getByRole('dialog', { name: 'Kopia z chmury' }).getByRole('button', { name: 'Przywróć' }).click();
+  await expect(page.getByText('Dane przywrócone z kopii w chmurze.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Wyślij kopię teraz' })).toBeVisible();
+  await page.goto('/#/historia');
+  await expect(page.getByText('Stary').first()).toBeVisible();
 });

@@ -211,7 +211,10 @@ function parseOther(
     let reps = num(r[iR]);
     const sec = iSec >= 0 ? seconds(r[iSec]) : NaN;
     const timed = Number.isFinite(sec) && sec > 0;
-    if (!Number.isFinite(reps) && timed) reps = 0;
+    const km = iKm >= 0 ? num(r[iKm]) : NaN;
+    const m = iDist >= 0 ? num(r[iDist]) : NaN;
+    const distanceM = km > 0 ? Math.round(km * 1000) : m > 0 ? Math.round(m) : undefined;
+    if (!Number.isFinite(reps) && (timed || (distanceM ?? 0) > 0)) reps = 0;
     if (startedAt === null || !exercise || !Number.isFinite(reps) || reps < 0) {
       skipped++;
       continue;
@@ -224,9 +227,6 @@ function parseOther(
     if (!Number.isFinite(weight) || weight < 0) weight = 0;
     const type = iType >= 0 ? (r[iType] ?? '').trim().toLowerCase() : '';
     const warmup = setText.toUpperCase() === 'W' || type.startsWith('warmup') || type.startsWith('warm_up');
-    const km = iKm >= 0 ? num(r[iKm]) : NaN;
-    const m = iDist >= 0 ? num(r[iDist]) : NaN;
-    const distanceM = km > 0 ? Math.round(km * 1000) : m > 0 ? Math.round(m) : undefined;
     const workoutName = (iName >= 0 ? r[iName] : '')?.trim() || S.exercises.csv.defaultWorkout;
     const key = `${date}|${workoutName}`;
     const n = (perWorkout.get(key) ?? 0) + 1;

@@ -18,6 +18,7 @@ import BackupReminder from '../components/BackupReminder';
 import WeekGoalCard from '../components/WeekGoalCard';
 import QuickWeight from '../components/QuickWeight';
 import MonthCard from '../month/MonthCard';
+import { CloudHoldBanner } from './CloudPage';
 import './StartPage.css';
 import './SettingsPage.css';
 
@@ -117,6 +118,7 @@ export default function StartPage() {
       <article>
         <StartHeader />
         <InstallCard />
+        <CloudHoldBanner />
         <BackupReminder />
         <MonthCard />
         <section className="start-card">
@@ -137,7 +139,8 @@ export default function StartPage() {
     <article>
       <StartHeader />
       <InstallCard />
-      <BackupReminder />
+      <CloudHoldBanner />
+        <BackupReminder />
       <MonthCard />
       <section className="start-card" aria-label={S.history.start.nextWorkout}>
         <p className="start-label">{S.history.start.activePlan}</p>

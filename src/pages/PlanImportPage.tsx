@@ -47,7 +47,11 @@ export default function PlanImportPage() {
   useEffect(() => {
     if (!('plan' in decoded)) return;
     let alive = true;
-    void exercisesReady().then(() => resolveExercises(decoded.plan)).then((m) => alive && setStatuses(m));
+    setStatuses(null);
+    setError(null);
+    void exercisesReady().then(() => resolveExercises(decoded.plan))
+      .then((m) => { if (alive) setStatuses(m); })
+      .catch(() => { if (alive) setError(S.plans.catalogueFailed); });
     return () => {
       alive = false;
     };

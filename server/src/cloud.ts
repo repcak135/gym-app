@@ -137,7 +137,10 @@ export async function cloudRoute(req: Request, env: RankEnv, now: number, h: Rec
     }
 
     case 'GET /backup/latest': {
-      const newest = (await memberObjects(db, m.id))[0];
+      // `at` picks one of the kept backups (0.9.48); without it the newest.
+      const at = url.searchParams.get('at');
+      const mine = await memberObjects(db, m.id);
+      const newest = at === null ? mine[0] : mine.find((o) => o.created_at === Number(at));
       if (!newest) return json(404, h);
       if ((await bump(db, `down:${m.id}:${month(now)}`, now)) > DOWNLOADS_PER_MONTH) return json(429, h, { error: 'downloads' });
       const obj = await env.BACKUPS.get(newest.object_key);

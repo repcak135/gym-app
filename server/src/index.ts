@@ -1,10 +1,10 @@
 import { DeviceCore, type DeviceEnv, type StorageLike } from './device';
 import { isId, MAX_BODY, newId, ORIGINS, parseSchedule, parseSubscription } from './validate';
-import { ErrorLogCore, parseReport, type ListStorage } from './errors';
+import { ErrorLogCore, MAX_REPORTS, parseReport, type ListStorage } from './errors';
 import { rankRoute, type RankEnv } from './accounts';
 import { cloudAdminRoute, cloudRoute } from './cloud';
-import { addSample, listSamples, MAX_SAMPLE_BODY } from './importSamples';
-import { addFeedback, addFile, canUpload, fileKey, fileType, listFeedback, MAX_FEEDBACK_BODY, removeItem } from './feedback';
+import { addSample, listSamples, pruneSamples, MAX_SAMPLE_BODY } from './importSamples';
+import { addFeedback, addFile, canUpload, fileKey, fileType, listFeedback, pruneFeedback, MAX_FEEDBACK_BODY, removeItem } from './feedback';
 import { asLang, forgetMonthPush, refreshMonthPush, runMonthPush, saveMonthPush } from './monthPush';
 import type { PushSub, Vapid } from './webpush';
 
@@ -23,6 +23,10 @@ export class ErrorLog {
   }
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname === '/prune' && req.method === 'POST') {
+      await this.core.prune(MAX_REPORTS);
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname === '/list') return Response.json(await this.core.list(Number(url.searchParams.get('limit') ?? 100)));
     const { ip, report } = (await req.json()) as { ip: string; report: Parameters<ErrorLogCore['add']>[0] };
     if (!this.core.allow(ip)) return new Response(null, { status: 429 });
@@ -73,16 +77,16 @@ async function readCapped(req: Request, cap: number): Promise<ArrayBuffer | null
 }
 
 /** GET /feedback?limit, GET /feedback/<id>/file/<n>, DELETE /feedback/<id>: Bearer ERRORS_TOKEN, no Origin. */
-async function feedbackAdmin(req: Request, env: Env, pathname: string): Promise<Response | null> {
+async function feedbackAdmin(req: Request, env: Env, pathname: string, now: number): Promise<Response | null> {
   if (req.method !== 'GET' && req.method !== 'DELETE') return null;
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
   if (!env.ERRORS_TOKEN || !sameSecret(token, env.ERRORS_TOKEN)) return new Response('unauthorized', { status: 401 });
   if (req.method === 'GET' && pathname === '/feedback') {
-    return Response.json(await listFeedback(env.DB, Number(new URL(req.url).searchParams.get('limit') ?? 20)));
+    return Response.json(await listFeedback(env.DB, Number(new URL(req.url).searchParams.get('limit') ?? 20), now));
   }
   const file = /^\/feedback\/([0-9a-f]{32})\/file\/(\d+)$/.exec(pathname);
   if (req.method === 'GET' && file) {
-    const key = await fileKey(env.DB, file[1], Number(file[2]));
+    const key = await fileKey(env.DB, file[1], Number(file[2]), now);
     const obj = key ? await env.BACKUPS.get(key) : null;
     if (!obj) return new Response(null, { status: 404 });
     return new Response(obj.body as BodyInit, { headers: { 'Content-Type': 'application/octet-stream' } });
@@ -157,11 +161,11 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
     // CLI only (server/read-import-samples.mjs), same token as the crash reports.
     const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
     if (!env.ERRORS_TOKEN || !sameSecret(token, env.ERRORS_TOKEN)) return new Response('unauthorized', { status: 401 });
-    return Response.json(await listSamples(env.DB, Number(new URL(req.url).searchParams.get('limit') ?? 20)));
+    return Response.json(await listSamples(env.DB, Number(new URL(req.url).searchParams.get('limit') ?? 20), now));
   }
   if (pathname === '/feedback' || pathname.startsWith('/feedback/')) {
     // CLI only (server/read-feedback.mjs): list, download a file, delete an item. Same token as crash reports.
-    const admin = await feedbackAdmin(req, env, pathname);
+    const admin = await feedbackAdmin(req, env, pathname, now);
     if (admin) return admin;
   }
   // Admin scripts run from the computer (no Origin); the admin token protects them.
@@ -296,8 +300,24 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
 
 export default {
   fetch: (req: Request, env: Env) => handle(req, env),
-  // Cron "0 16-19 1 * *" (UTC): the run at 18:00 Warsaw sends, later ones pick up anything left.
-  scheduled: (_c: ScheduledController, env: Env, ctx: ExecutionContext) => {
-    ctx.waitUntil(runMonthPush(env.DB, vapidOf(env), Date.now()).then((r) => console.log(JSON.stringify({ monthPush: r }))));
+  scheduled: (c: ScheduledController, env: Env, ctx: ExecutionContext) => {
+    const now = c.scheduledTime;
+    const date = new Date(now);
+    // 0.9.48: independent jobs, including synchronous failures reading VAPID keys.
+    if (date.getUTCDate() === 1) {
+      ctx.waitUntil((async () => {
+        const monthPush = await runMonthPush(env.DB, vapidOf(env), now);
+        console.log(JSON.stringify({ monthPush }));
+      })());
+    }
+    // Only the first of the four monthly push runs also does maintenance.
+    if (date.getUTCHours() !== 16) return;
+    ctx.waitUntil(pruneFeedback(env.DB, env.BACKUPS, now));
+    ctx.waitUntil(pruneSamples(env.DB, now));
+    ctx.waitUntil((async () => {
+      const log = env.ERRORS.get(env.ERRORS.idFromName('log'));
+      const res = await log.fetch('https://log/prune', { method: 'POST' });
+      if (!res.ok) throw new Error('Error log cleanup failed');
+    })());
   },
 };

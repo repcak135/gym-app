@@ -229,7 +229,8 @@ const en: typeof pl = {
     removeNamed: (name) => `Remove: ${name}`,
     cancelWorkout: 'Cancel workout',
     finishTitle: 'Finish workout?',
-    finishMessage: 'Sets you haven’t completed won’t be saved.',
+    finishMessage: (done, all) =>
+      done < all ? `Completed sets: ${done} of ${all}. The rest won’t be saved.` : `All sets completed (${all}).`,
     keepGoing: 'Keep training',
     emptyTitle: 'No completed sets',
     emptyMessage: 'There’s nothing to save. Delete this workout?',

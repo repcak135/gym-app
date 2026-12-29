@@ -73,3 +73,9 @@ describe('import samples (0.9.32)', () => {
     expect(all[0].sample).toBe(`s${KEEP_SAMPLES + 4}`);
   });
 });
+
+it('hides expired samples without writes', async () => {
+  await post({ sample: SAMPLE });
+  now += 91 * 86400_000;
+  expect(await (await read()).json()).toEqual([]);
+});

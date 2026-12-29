@@ -133,7 +133,7 @@ export function ExerciseTips({ exerciseId }: { exerciseId: string }) {
   useEffect(() => {
     if (!en) return;
     let cancelled = false;
-    void loadEnglishContent().then((c) => { if (!cancelled) setEnTips(c.tips); });
+    void loadEnglishContent().then((c) => { if (!cancelled) setEnTips(c.tips); }).catch(() => { /* Tips are optional offline. */ });
     return () => { cancelled = true; };
   }, [en]);
   const tips = en ? (enTips?.[exerciseId] ?? []) : getTips(exerciseId);
@@ -153,7 +153,7 @@ export function ExerciseInstructions({ exercise }: { exercise: Exercise }) {
   useEffect(() => {
     let cancelled = false;
     const load = getLang() === 'en' ? loadEnglishContent().then((c) => c.instructions) : loadPolishInstructions();
-    void load.then((v) => { if (!cancelled) setPl(v); });
+    void load.then((v) => { if (!cancelled) setPl(v); }).catch(() => { /* Keep the catalogue instructions. */ });
     return () => { cancelled = true; };
   }, []);
   const steps = pickInstructions(exercise, pl, getLang() === 'pl');

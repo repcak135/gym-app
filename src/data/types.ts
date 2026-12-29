@@ -210,4 +210,8 @@ export interface AppSettings {
   cloudShareStats?: boolean;
   /** Device-only: data fingerprint of the last upload (a new one after a workout triggers the next upload). */
   cloudFingerprint?: string;
+  /** Set after logging in on a phone that does not hold the account's history (0.9.48). While set, nothing
+   *  is sent: an empty phone used to replace the good cloud backup and zero the ranking. 'restore' = the
+   *  account has a cloud backup, the user must choose; 'empty' = no backup, cleared by the first workout. */
+  syncHold?: 'restore' | 'empty' | 'partial';
 }

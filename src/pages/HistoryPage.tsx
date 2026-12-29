@@ -20,7 +20,6 @@ const WEEK_HEADER = S.history.historyPage.weekHeader;
 // Coming back from a workout's details returns to the month and day you were looking at.
 
 export default function HistoryPage() {
-  const items = useLiveQuery(() => listFinishedWorkouts(), []);
   const now = new Date(useToday());
   const [view, setView] = useState(() =>
     historyView.last ? { year: historyView.last.year, month: historyView.last.month } : { year: now.getFullYear(), month: now.getMonth() },
@@ -31,10 +30,17 @@ export default function HistoryPage() {
   }, [view, selectedDay]);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
+  // Only the shown month is read. The title follows the tap at once; days and list come with the data (0.9.48).
   const { year, month } = view;
+  const loaded = useLiveQuery(async () => {
+    const start = +new Date(year, month, 1);
+    const end = +new Date(year, month + 1, 1);
+    return { year, month, items: await listFinishedWorkouts({ start, end }) };
+  }, [year, month]);
+  const items = loaded?.year === year && loaded.month === month ? loaded.items : undefined;
 
   function shiftMonth(delta: number) {
-    const d = new Date(year, month + delta, 1);
+    const d = new Date(view.year, view.month + delta, 1);
     setView({ year: d.getFullYear(), month: d.getMonth() });
     setSelectedDay(null);
   }

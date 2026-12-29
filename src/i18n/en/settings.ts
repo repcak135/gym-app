@@ -211,7 +211,7 @@ const en: typeof pl = {
   },
   restEnd: {
     title: 'End of rest',
-    hint: 'A large “Rest over!” banner always appears when rest ends. Sound also plays on a muted iPhone when the app is open. Vibration only works on Android (on iPhone, “Vibrate only” shows the banner alone).',
+    hint: 'A large “Rest over!” banner always appears when rest ends. Vibration only works on Android (on iPhone, “Vibrate only” shows the banner alone).',
     previewAria: (label) => `Preview: ${label}`,
     preview: 'Preview',
     ticks: '3-2-1 countdown (soft ticks)',

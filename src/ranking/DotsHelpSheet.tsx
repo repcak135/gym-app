@@ -7,7 +7,7 @@ import '../components/workout/ProgressionHelpSheet.css';
 
 /** Example in the sheet: 100 kg at 80 kg body weight (man), computed with the real formula. */
 export const EXAMPLE_POINTS = dots(100, 80, 'm');
-const fmt = (v: number) => v.toFixed(1).replace('.', ',');
+const fmt = (v: number) => v.toFixed(1).replace('.', S.history.dates.decimal);
 
 /** Ranking › Ławka (DOTS) › "i": how the points are counted, in plain Polish. */
 export default function DotsHelpSheet({ onClose }: { onClose: () => void }) {

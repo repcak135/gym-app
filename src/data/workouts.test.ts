@@ -77,7 +77,7 @@ describe('startWorkout', () => {
   });
 
   it('a rest timer or swipe that lands after the workout was deleted does nothing', async () => {
-    await expect(endRest('gone')).resolves.toBeUndefined();
+    await expect(endRest('gone', 1)).resolves.toBeUndefined();
     await expect(skipRest('gone')).resolves.toBeUndefined();
     await expect(extendRest('gone', 15)).resolves.toBeUndefined();
     await expect(setCurrentIndex('gone', 1)).resolves.toBeUndefined();
